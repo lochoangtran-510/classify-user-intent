@@ -1,0 +1,28 @@
+policy_id: qwen3-4b-continual-qlora-v2
+base_model: Qwen/Qwen3-4B-Instruct-2507
+strategy: qlora_continual
+initialization: champion_adapter
+
+# This file is deliberately separate from retrain_policy_stage1.yaml.
+# Fill/freeze these values from the controlled training experiment.
+hyperparameters:
+  # Frozen from V0 while Stage 1 isolates replay/data-readiness effects.
+  lora_rank: 8
+  lora_alpha: 16
+  lora_dropout: 0.05
+  learning_rate: 0.0001
+  epochs: 3
+  batch_size_per_gpu: 8
+  gradient_accumulation_steps: 2
+
+data:
+  replay_per_old_intent: 10
+  replay_oos_samples: 25
+  require_disjoint_validation: true
+  include_future_intents: false
+
+checkpoint_selection:
+  metric: harmonic_old_new_macro_f1
+  old_macro_f1_floor: 0.0
+  new_macro_f1_floor: 0.0
+  early_stopping_patience: 3

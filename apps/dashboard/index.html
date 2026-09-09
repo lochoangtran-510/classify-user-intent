@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Intent MLOps Control Room</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f2f6ed;
+      --muted: #9aa99e;
+      --panel: rgba(20, 27, 24, .88);
+      --line: rgba(198, 255, 80, .16);
+      --lime: #c6ff50;
+      --teal: #4df0c0;
+      --orange: #ff9f43;
+      --red: #ff6b6b;
+      --bg: #090d0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background:
+        radial-gradient(circle at 80% 0%, rgba(77, 240, 192, .10), transparent 28%),
+        radial-gradient(circle at 8% 18%, rgba(198, 255, 80, .08), transparent 23%),
+        var(--bg);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .22;
+      background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    button, input { font: inherit; }
+    .shell { width: min(1500px, calc(100% - 32px)); margin: 0 auto; padding: 24px 0 54px; }
+    header { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
+    .eyebrow { color: var(--lime); text-transform: uppercase; letter-spacing: .15em; font-size: 11px; }
+    h1 { margin: 5px 0 7px; font: 700 clamp(28px, 4vw, 52px)/1.05 system-ui, sans-serif; letter-spacing: -.045em; }
+    .subtitle { color: var(--muted); max-width: 720px; margin: 0; }
+    .live { display: flex; align-items: center; gap: 9px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); white-space: nowrap; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 16px var(--teal); animation: blink 1.5s infinite; }
+    @keyframes blink { 50% { opacity: .35; } }
+    .notice { margin: 20px 0; border: 1px solid rgba(255,159,67,.32); background: rgba(255,159,67,.08); color: #ffd3a6; padding: 11px 14px; border-radius: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; }
+    .panel { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); backdrop-filter: blur(12px); padding: 16px; min-width: 0; }
+    .panel h2 { margin: 0 0 12px; font: 650 15px/1.2 system-ui, sans-serif; }
+    .controls { grid-column: span 4; }
+    .metrics { grid-column: span 8; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .metric { border-left: 2px solid var(--lime); padding: 8px 11px; background: rgba(255,255,255,.025); }
+    .metric span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .metric strong { display: block; margin-top: 3px; font: 650 24px/1 system-ui, sans-serif; }
+    .composer { display: flex; gap: 8px; }
+    input { width: 100%; color: var(--ink); background: #0a0f0c; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 10px 11px; outline: none; }
+    input:focus { border-color: var(--lime); box-shadow: 0 0 0 3px rgba(198,255,80,.08); }
+    button { cursor: pointer; border: 0; border-radius: 8px; padding: 10px 13px; font-weight: 700; color: #10150f; background: var(--lime); }
+    button.secondary { color: var(--ink); background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.12); }
+    button:disabled { opacity: .45; cursor: wait; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .flow { grid-column: 1 / -1; overflow: hidden; }
+    .pipeline { display: grid; grid-template-columns: repeat(8, minmax(110px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .stage { position: relative; padding: 13px 11px; min-height: 78px; border-radius: 9px; border: 1px solid rgba(255,255,255,.09); background: #0b100d; color: var(--muted); }
+    .stage::after { content: "→"; position: absolute; right: -8px; top: 25px; z-index: 2; color: rgba(255,255,255,.28); }
+    .stage:last-child::after { display: none; }
+    .stage b { display: block; color: inherit; font: 700 13px system-ui, sans-serif; margin-bottom: 5px; }
+    .stage small { font-size: 10px; }
+    .stage.done { color: var(--teal); border-color: rgba(77,240,192,.35); background: rgba(77,240,192,.06); }
+    .stage.alert { color: var(--orange); border-color: rgba(255,159,67,.40); background: rgba(255,159,67,.07); animation: stagePulse 1.2s ease-out; }
+    @keyframes stagePulse { 0% { box-shadow: 0 0 0 0 rgba(255,159,67,.5); } 100% { box-shadow: 0 0 0 18px transparent; } }
+    .events { grid-column: span 8; }
+    .side { grid-column: span 4; display: grid; gap: 14px; align-content: start; }
+    .scroll { overflow: auto; max-height: 360px; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+    th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.06); }
+    th { position: sticky; top: 0; color: var(--muted); background: #121914; text-transform: uppercase; font-size: 10px; letter-spacing: .08em; }
+    td.text { max-width: 290px; overflow: hidden; text-overflow: ellipsis; }
+    .badge { display: inline-block; border-radius: 999px; padding: 3px 7px; font-size: 10px; border: 1px solid rgba(255,255,255,.12); }
+    .badge.ood { color: #ffb0b0; border-color: rgba(255,107,107,.35); background: rgba(255,107,107,.08); }
+    .badge.known { color: var(--teal); border-color: rgba(77,240,192,.3); }
+    .empty { color: var(--muted); padding: 16px 0; }
+    .stack { display: grid; gap: 8px; }
+    .stack-row { display: grid; grid-template-columns: 115px 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .stack-row:last-child { border: 0; }
+    .stack-row span { color: var(--muted); }
+    .status { color: var(--lime); font-size: 10px; text-transform: uppercase; }
+    .status.mock { color: var(--orange); }
+    .log { margin-top: 10px; color: var(--muted); min-height: 21px; }
+    .log.error { color: var(--red); }
+    @media (max-width: 980px) {
+      .controls, .metrics, .events, .side { grid-column: 1 / -1; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      header { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">Monitoring · Review · Model registry</div>
+        <h1>Intent MLOps, đang chạy.</h1>
+        <p class="subtitle">Quan sát request đi qua inference, OOD detector, monitoring, review queue và retraining lifecycle theo thời gian thực.</p>
+      </div>
+      <div class="live"><span class="dot"></span><span id="connection">Đang kết nối…</span></div>
+    </header>
+
+    <div class="notice" id="modeNotice">Đang đọc runtime mode…</div>
+
+    <section class="grid">
+      <div class="panel controls">
+        <h2>Gửi request thử nghiệm</h2>
+        <div class="composer">
+          <input id="utterance" aria-label="Nội dung request" value="Please cancel my transfer">
+          <button id="send">Gửi</button>
+        </div>
+        <div class="button-row">
+          <button class="secondary preset" data-text="Show my account balance">Known</button>
+          <button class="secondary preset" data-text="I want to connect my crypto wallet">OOD</button>
+          <button class="secondary" id="monitor">Chạy monitoring</button>
+          <button id="autoDemo">Chạy demo tự động</button>
+          <button class="secondary" id="mockRetrain">Chạy mock retrain</button>
+        </div>
+        <div class="log" id="actionLog">Sẵn sàng.</div>
+      </div>
+
+      <div class="panel metrics">
+        <div class="metric"><span>Requests</span><strong id="requestCount">0</strong></div>
+        <div class="metric"><span>OOD gần đây</span><strong id="oodRate">—</strong></div>
+        <div class="metric"><span>Review queue</span><strong id="reviewCount">0</strong></div>
+        <div class="metric"><span>Lifecycle</span><strong id="lifecycle">STABLE</strong></div>
+      </div>
+
+      <div class="panel flow">
+        <h2>Model registry</h2>
+        <p id="registryState">Đang đọc trạng thái model…</p>
+        <p id="servingState"></p>
+        <h2>Luồng hệ thống</h2>
+        <div class="pipeline">
+          <div class="stage" id="stageRequest"><b>01 · Request</b><small>Text từ người dùng</small></div>
+          <div class="stage" id="stageInference"><b>02 · Inference</b><small>Model dự đoán intent</small></div>
+          <div class="stage" id="stageOOD"><b>03 · OOD</b><small>Score và reject</small></div>
+          <div class="stage" id="stageMonitor"><b>04 · Monitor</b><small>Window + persistence</small></div>
+          <div class="stage" id="stageReview"><b>05 · Review</b><small>Discovery + audit</small></div>
+          <div class="stage" id="stageRetrain"><b>06 · Retrain</b><small>Decision policy</small></div>
+          <div class="stage" id="stageCandidate"><b>07 · Candidate</b><small>QLoRA adapter</small></div>
+          <div class="stage" id="stagePromote"><b>08 · Champion</b><small>G1–G5 promotion</small></div>
+        </div>
+      </div>
+
+      <div class="panel events">
+        <h2>Request gần đây</h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Text</th><th>Intent</th><th>Confidence</th><th>OOD score</th><th>Kết quả</th></tr></thead>
+            <tbody id="eventsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="panel">
+          <h2>Review & monitoring</h2>
+          <div id="monitoringState" class="empty">Chưa có monitoring window.</div>
+          <div id="reviewState" class="empty">Chưa có mẫu review.</div>
+        </div>
+        <div class="panel">
+          <h2>Tech stack đã chốt</h2>
+          <div class="stack">
+            <div class="stack-row"><b>Model</b><span>Qwen3-4B + QLoRA</span><i class="status mock">GPU khi train</i></div>
+            <div class="stack-row"><b>Backend</b><span>Python · FastAPI</span><i class="status">đang dùng</i></div>
+            <div class="stack-row"><b>Storage</b><span>SQLite + JSON artifacts</span><i class="status">miễn phí</i></div>
+            <div class="stack-row"><b>Training</b><span>Kaggle API · 2×T4</span><i class="status mock">batch job</i></div>
+            <div class="stack-row"><b>Registry</b><span>Local · MLflow optional</span><i class="status">local trước</i></div>
+            <div class="stack-row"><b>Dashboard</b><span>HTML/CSS/JS trong FastAPI</span><i class="status">không phí</i></div>
+            <div class="stack-row"><b>Quality</b><span>Pytest · Ruff · SHA-256</span><i class="status">đang dùng</i></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let busy = false;
+    const known = ["Please cancel my transfer", "Show my account balance", "Where is my card?"];
+    const ood = ["Connect a crypto wallet", "Pay with bitcoin", "Move USDT to my wallet"];
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {headers: {"Content-Type": "application/json"}, ...options});
+      if (!response.ok) throw new Error((await response.text()) || response.statusText);
+      return response.json();
+    }
+
+    function log(message, error = false) {
+      $("actionLog").textContent = message;
+      $("actionLog").className = error ? "log error" : "log";
+    }
+
+    async function sendText(text) {
+      $("stageRequest").classList.add("alert");
+      const result = await api("/predict", {method: "POST", body: JSON.stringify({text})});
+      setTimeout(() => $("stageRequest").classList.remove("alert"), 900);
+      log(`Đã lưu local · ${result.ood ? "OOD" : "KNOWN"} · ${result.intent} · score ${result.ood_score.toFixed(3)}`);
+      await refresh();
+      return result;
+    }
+
+    async function runMonitoring() {
+      const result = await api("/monitoring/run", {method: "POST", body: "{}"});
+      log(result.trigger_reasons.length ? `Alert: ${result.trigger_reasons.join(", ")}` : "Monitoring: STABLE");
+      await refresh();
+    }
+
+    async function autoDemo() {
+      if (busy) return;
+      busy = true;
+      $("autoDemo").disabled = true;
+      try {
+        const sequence = [...known, ...ood, ...ood];
+        for (let index = 0; index < sequence.length; index++) {
+          log(`Đang phát event ${index + 1}/${sequence.length}…`);
+          await sendText(sequence[index]);
+          await new Promise(resolve => setTimeout(resolve, 420));
+        }
+        await runMonitoring();
+      } catch (error) {
+        log(error.message, true);
+      } finally {
+        busy = false;
+        $("autoDemo").disabled = false;
+      }
+    }
+
+    async function mockRetrain() {
+      if (busy) return;
+      busy = true;
+      $("mockRetrain").disabled = true;
+      try {
+        log("Đang chạy fake trainer local — không dùng GPU…");
+        const result = await api("/dashboard/demo/retrain", {method: "POST", body: "{}"});
+        log(`Mock lifecycle hoàn tất: ${result.outcome.status}`);
+        await refresh();
+      } catch (error) {
+        log(error.message, true);
+      } finally {
+        busy = false;
+        $("mockRetrain").disabled = false;
+      }
+    }
+
+    function render(state) {
+      $("connection").textContent = "Live · cập nhật 1,5 giây";
+      const isMock = state.mode.model_backend === "mock";
+      const isBatch = state.mode.model_backend === "batch_replay";
+      $("modeNotice").textContent = isBatch
+        ? `BATCH REPLAY — ${state.mode.model_version}. Kết quả GPU đã nhập; monitoring và review theo thứ tự stream. Confidence là xác suất thuộc phạm vi known, không phải xác suất đúng của intent.`
+        : isMock
+        ? `DEMO MODE — ${state.mode.model_version}. Không dùng Qwen/GPU; dữ liệu được ghi local để bạn thử an toàn.`
+        : `MODEL MODE — ${state.mode.model_version}. Dashboard đang đọc inference backend thật.`;
+      ["send", "monitor", "autoDemo"].forEach(id => { $(id).disabled = isBatch; });
+      $("mockRetrain").disabled = !isMock;
+      $("requestCount").textContent = state.counts.prediction_events;
+      $("reviewCount").textContent = state.counts.review_queue;
+      const latestWindow = state.monitoring[0];
+      $("oodRate").textContent = latestWindow ? `${(latestWindow.ood_rate * 100).toFixed(1)}%` : "—";
+      const latestJob = state.retrain_jobs[0];
+      const retrainDecision = state.experiment?.first_retrain_request?.decision;
+      $("lifecycle").textContent = latestJob?.status || retrainDecision?.action || latestWindow?.trigger_status || "STABLE";
+
+      const hasEvents = state.events.length > 0;
+      const hasOod = state.events.some(event => event.is_ood);
+      const hasMonitor = state.monitoring.length > 0;
+      const hasReview = state.reviews.length > 0;
+      const hasRetrain = state.retrain_jobs.length > 0 || Boolean(retrainDecision);
+      const registry = state.registry;
+      const champion = registry?.champion;
+      $("registryState").textContent = registry?.available
+        ? `${registry.backend} · ${registry.model_name} · ${registry.versions.length} phiên bản · Champion: ${champion?.metadata?.source_model_version || champion?.version || "chưa có"}`
+        : "Chưa đọc được model registry. Kiểm tra cấu hình và dịch vụ MLflow.";
+      if (registry?.candidate?.metadata?.evaluation_status) {
+        const candidate = registry.candidate;
+        $("registryState").textContent += ` · Candidate: ${candidate.metadata.source_model_version} (${candidate.metadata.evaluation_status})`;
+        const reasons = candidate.metadata.promotion_reasons || [];
+        if (reasons.length) $("registryState").textContent += ` · Lý do: ${reasons.join(", ")}`;
+      }
+      $("servingState").textContent = isBatch
+        ? "Đang xem kết quả batch đã lưu. Chưa có model phục vụ request trực tuyến trong chế độ này."
+        : `Model nhận request: ${state.mode.model_version} (${state.mode.model_backend}). Champion trong registry được quản lý riêng với model đang phục vụ.`;
+      const hasCandidate = Boolean(registry?.candidate);
+      const hasChampion = Boolean(champion);
+      [["stageRequest",hasEvents],["stageInference",hasEvents],["stageOOD",hasOod],["stageMonitor",hasMonitor],
+       ["stageReview",hasReview],["stageRetrain",hasRetrain],["stageCandidate",hasCandidate],["stagePromote",hasChampion]]
+        .forEach(([id, done]) => $(id).classList.toggle("done", done));
+      if (latestWindow?.trigger_status === "DRIFT_ALERT") $("stageMonitor").classList.add("alert");
+      else $("stageMonitor").classList.remove("alert");
+
+      $("eventsBody").innerHTML = state.events.length ? state.events.slice(0, 20).map(event => `
+        <tr><td class="text" title="${escapeHtml(event.text)}">${escapeHtml(event.text)}</td>
+        <td>${escapeHtml(event.prediction.predicted_intent)}</td>
+        <td>${(event.prediction.confidence * 100).toFixed(1)}%</td>
+        <td>${event.ood_score.toFixed(3)}</td>
+        <td><span class="badge ${event.is_ood ? "ood" : "known"}">${event.is_ood ? "OOD" : "KNOWN"}</span></td></tr>`).join("")
+        : '<tr><td colspan="5" class="empty">Hãy gửi request hoặc chạy demo tự động.</td></tr>';
+
+      $("monitoringState").innerHTML = latestWindow
+        ? `<span class="badge ${latestWindow.trigger_status === "DRIFT_ALERT" ? "ood" : "known"}">${latestWindow.trigger_status}</span>
+           · ${latestWindow.sample_count} mẫu · confidence TB ${(latestWindow.mean_confidence * 100).toFixed(1)}%`
+        : "Chưa có monitoring window.";
+      const pending = state.reviews.filter(item => item.status === "PENDING").length;
+      $("reviewState").innerHTML = hasReview
+        ? `<br>${state.counts.review_queue} mẫu đã vào queue · <b>${pending}</b> đang chờ trong ${state.reviews.length} mẫu gần nhất`
+        : "Chưa có mẫu review.";
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>'"]/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"})[char]);
+    }
+
+    async function refresh() {
+      try { render(await api("/dashboard/state")); }
+      catch (error) { $("connection").textContent = "Mất kết nối"; log(error.message, true); }
+    }
+
+    $("send").addEventListener("click", () => sendText($("utterance").value).catch(error => log(error.message, true)));
+    $("monitor").addEventListener("click", () => runMonitoring().catch(error => log(error.message, true)));
+    $("autoDemo").addEventListener("click", autoDemo);
+    $("mockRetrain").addEventListener("click", mockRetrain);
+    document.querySelectorAll(".preset").forEach(button => button.addEventListener("click", () => {
+      $("utterance").value = button.dataset.text;
+    }));
+    $("utterance").addEventListener("keydown", event => { if (event.key === "Enter") $("send").click(); });
+    refresh();
+    setInterval(refresh, 1500);
+  </script>
+</body>
+</html>

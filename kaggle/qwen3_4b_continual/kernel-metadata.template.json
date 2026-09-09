@@ -1,0 +1,15 @@
+{
+  "id": "__KAGGLE_OWNER__/qwen3-4b-continual-qlora",
+  "title": "Qwen3 4B Continual QLoRA",
+  "code_file": "qwen3_continual.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

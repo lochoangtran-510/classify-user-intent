@@ -1,0 +1,28 @@
+app:
+  name: intent-mlops-real-stream
+  environment: development
+paths:
+  runtime_dir: runtime/experiments/stream-v1-development
+  database: runtime/experiments/stream-v1-development/app.db
+  artifact_dir: artifacts/models
+  local_registry: runtime/registry.json
+  deployment_pointer: runtime/experiments/stream-v1-development/deployment/current.json
+model:
+  backend: batch_replay
+  version: qwen3-v0-90
+  schema_version: clinc150-cgid-90-20-20-20-v1
+monitoring:
+  window_size: 250
+  ood_threshold: 0.11420935392379761
+  ood_rate_threshold: 0.08
+  minimum_samples: 250
+registry:
+  backend: mlflow
+  model_name: intent-classifier
+  experiment_name: clinc150-continual-qwen3
+  tracking_uri: sqlite:///runtime/mlflow.db
+  artifact_root: runtime/mlartifacts
+quality_gate:
+  max_old_f1_drop: 0.02
+  min_new_f1: 0.80
+  max_overall_f1_drop: 0.01

@@ -1,0 +1,17 @@
+# Initial Stage-1 experiment, not an empirically selected or frozen policy.
+selected:
+  window_size: 250
+  alert_persistence_windows: 1
+  review_budget_per_window: 100
+  min_train_samples_per_new_intent: 5
+  min_total_new_train_samples: 20
+  unsupported_traffic_threshold: 0.05
+  max_ready_wait_windows: 4
+  cooldown_windows: 1
+  min_requests_since_last_retrain: 500
+seed: 42
+# These exploratory alert rates are recorded explicitly; not a fitted baseline.
+development_baseline:
+  oos_rate_threshold: 0.08
+  low_conf_rate_threshold: 0.08
+replay_per_old_intent: 10

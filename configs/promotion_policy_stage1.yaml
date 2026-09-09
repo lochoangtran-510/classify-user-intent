@@ -1,0 +1,63 @@
+policy_id: clinc-generic-promotion-v2
+
+# This is research metadata only. The frozen gate itself compares label sets and
+# does not know benchmark task boundaries.
+development_protocol: clinc-stage1
+
+bootstrap:
+  method: paired_class_stratified_percentile
+  resamples: 2000
+  confidence: 0.95
+  seed: 42
+
+data_gate:
+  # Structural floor only. The task-free retrain/training sensitivity chooses
+  # the actual n_min (5/10/20); G3 determines whether that evidence was useful.
+  min_new_samples_per_intent: 5
+  min_validation_samples_per_new_intent: 10
+  require_disjoint_train_validation: true
+
+# Đây là các điểm cần phân tích ở transition 90 -> 110, không phải ngưỡng
+# "best practice". Lệnh freeze chỉ chấp nhận giá trị đã có trong các grid này.
+sensitivity:
+  old_f1_margin:
+    - 0.005
+    - 0.010
+    - 0.015
+    - 0.020
+    - 0.030
+  new_f1_floor:
+    - 0.70
+    - 0.75
+    - 0.80
+    - 0.85
+    - 0.90
+  ood_f1_drop_margin:
+    - 0.000
+    - 0.005
+    - 0.010
+    - 0.020
+  fpr95_increase_margin:
+    - 0.000
+    - 0.010
+    - 0.020
+    - 0.050
+  known_fpr_budget:
+    - 0.005
+    - 0.010
+    - 0.020
+    - 0.030
+    - 0.050
+  p95_latency_ratio:
+    - 1.05
+    - 1.10
+    - 1.20
+    - 1.30
+    - 1.50
+
+operations:
+  max_invalid_output_rate: 0.0
+  # T4 có 16 GiB; để lại headroom cho runtime/KV cache.
+  max_peak_vram_gb: 15.0
+  require_model_load: true
+  require_api_smoke_test: true

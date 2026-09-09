@@ -1,0 +1,224 @@
+{
+  "scenario": "clinc_cgid_90_20_20_20_v1",
+  "protocol_version": "1.0.0",
+  "seed": 42,
+  "source_sha256": {
+    "data_full.json": "36923c3705a59e08fe9c3883d8bc2dd966ef93e22cb78ac41171782a698d56e0",
+    "domains.json": "b947b579d3b8e74b06f93b01083d8efaff2888b43a3e362533bd88a6e1211b3a"
+  },
+  "stream_start_timestamp": "2026-09-01T08:00:00+07:00",
+  "timestamp_gap_seconds": [1, 3],
+  "label_delay_events": 50,
+  "initial_training": {
+    "samples_per_intent": 80,
+    "oos_samples": 25
+  },
+  "phase_template": [
+    {
+      "name": "stable",
+      "events": 500,
+      "known": 475,
+      "new": 0,
+      "oos": 25
+    },
+    {
+      "name": "early_emergence",
+      "events": 500,
+      "known": 425,
+      "new": 50,
+      "oos": 25
+    },
+    {
+      "name": "strong_emergence",
+      "events": 1000,
+      "known": 675,
+      "new": 275,
+      "oos": 50
+    }
+  ],
+  "intent_groups_by_domain": {
+    "auto_and_commute": {
+      "stage0": [
+        "distance",
+        "jump_start",
+        "last_maintenance",
+        "mpg",
+        "oil_change_how",
+        "oil_change_when",
+        "tire_pressure",
+        "traffic",
+        "uber"
+      ],
+      "stage1": ["gas", "gas_type"],
+      "stage2": ["current_location", "tire_change"],
+      "stage3": ["directions", "schedule_maintenance"]
+    },
+    "banking": {
+      "stage0": [
+        "bill_balance",
+        "freeze_account",
+        "interest_rate",
+        "min_payment",
+        "order_checks",
+        "pin_change",
+        "report_fraud",
+        "spending_history",
+        "transactions"
+      ],
+      "stage1": ["pay_bill", "routing"],
+      "stage2": ["balance", "bill_due"],
+      "stage3": ["account_blocked", "transfer"]
+    },
+    "credit_cards": {
+      "stage0": [
+        "apr",
+        "credit_limit",
+        "credit_score",
+        "expiration_date",
+        "improve_credit_score",
+        "new_card",
+        "redeem_rewards",
+        "report_lost_card",
+        "rewards_balance"
+      ],
+      "stage1": ["card_declined", "damaged_card"],
+      "stage2": ["application_status", "replacement_card_duration"],
+      "stage3": ["credit_limit_change", "international_fees"]
+    },
+    "home": {
+      "stage0": [
+        "next_song",
+        "order",
+        "reminder",
+        "reminder_update",
+        "shopping_list",
+        "smart_home",
+        "todo_list",
+        "todo_list_update",
+        "what_song"
+      ],
+      "stage1": ["calendar", "order_status"],
+      "stage2": ["shopping_list_update", "update_playlist"],
+      "stage3": ["calendar_update", "play_music"]
+    },
+    "kitchen_and_dining": {
+      "stage0": [
+        "cancel_reservation",
+        "cook_time",
+        "food_last",
+        "how_busy",
+        "ingredient_substitution",
+        "ingredients_list",
+        "nutrition_info",
+        "restaurant_reservation",
+        "restaurant_suggestion"
+      ],
+      "stage1": ["accept_reservations", "restaurant_reviews"],
+      "stage2": ["calories", "recipe"],
+      "stage3": ["confirm_reservation", "meal_suggestion"]
+    },
+    "meta": {
+      "stage0": [
+        "cancel",
+        "change_accent",
+        "change_language",
+        "change_speed",
+        "change_volume",
+        "maybe",
+        "no",
+        "repeat",
+        "sync_device"
+      ],
+      "stage1": ["user_name", "yes"],
+      "stage2": ["change_ai_name", "change_user_name"],
+      "stage3": ["reset_settings", "whisper_mode"]
+    },
+    "small_talk": {
+      "stage0": [
+        "are_you_a_bot",
+        "do_you_have_pets",
+        "goodbye",
+        "how_old_are_you",
+        "what_are_your_hobbies",
+        "what_is_your_name",
+        "where_are_you_from",
+        "who_do_you_work_for",
+        "who_made_you"
+      ],
+      "stage1": ["thank_you", "what_can_i_ask_you"],
+      "stage2": ["greeting", "meaning_of_life"],
+      "stage3": ["fun_fact", "tell_joke"]
+    },
+    "travel": {
+      "stage0": [
+        "book_flight",
+        "car_rental",
+        "international_visa",
+        "lost_luggage",
+        "plug_type",
+        "translate",
+        "travel_alert",
+        "travel_suggestion",
+        "vaccines"
+      ],
+      "stage1": ["flight_status", "travel_notification"],
+      "stage2": ["carry_on", "timezone"],
+      "stage3": ["book_hotel", "exchange_rate"]
+    },
+    "utility": {
+      "stage0": [
+        "alarm",
+        "calculator",
+        "date",
+        "definition",
+        "flip_coin",
+        "measurement_conversion",
+        "spelling",
+        "time",
+        "weather"
+      ],
+      "stage1": ["make_call", "share_location"],
+      "stage2": ["find_phone", "timer"],
+      "stage3": ["roll_dice", "text"]
+    },
+    "work": {
+      "stage0": [
+        "direct_deposit",
+        "insurance_change",
+        "meeting_schedule",
+        "next_holiday",
+        "pto_balance",
+        "pto_request",
+        "pto_request_status",
+        "rollover_401k",
+        "w2"
+      ],
+      "stage1": ["payday", "schedule_meeting"],
+      "stage2": ["insurance", "pto_used"],
+      "stage3": ["income", "taxes"]
+    }
+  },
+  "early_emergence_intents": {
+    "stage1": [
+      "gas",
+      "card_declined",
+      "accept_reservations",
+      "flight_status",
+      "payday"
+    ],
+    "stage2": [
+      "current_location",
+      "application_status",
+      "calories",
+      "carry_on",
+      "insurance"
+    ],
+    "stage3": [
+      "directions",
+      "credit_limit_change",
+      "confirm_reservation",
+      "book_hotel",
+      "income"
+    ]
+  }
+}

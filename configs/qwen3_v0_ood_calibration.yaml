@@ -1,0 +1,28 @@
+run:
+  run_id: qwen3-v0-90-ood-calibration-seed42
+  stage: stage0
+  model_version: qwen3-v0-90
+  evaluation_version: qwen3-v0-90-ood-calibrated-v1
+
+model:
+  max_length: 256
+
+calibration:
+  objective: ood_f1
+  max_known_macro_f1_drop: 0.02
+  include_future_intents: false
+
+evaluation:
+  per_device_batch_size: 16
+
+quality_gate:
+  min_known_macro_f1: 0.95
+  max_known_macro_f1_drop: 0.02
+  min_ood_f1: 0.75
+  min_true_oos_recall: 0.80
+  min_future_unknown_recall: 0.70
+  max_invalid_output_rate: 0.0
+
+data:
+  source_url: https://raw.githubusercontent.com/clinc/oos-eval/master/data/data_full.json
+  domains_url: https://raw.githubusercontent.com/clinc/oos-eval/master/data/domains.json

@@ -1,0 +1,33 @@
+app:
+  name: intent-mlops
+  environment: development
+
+paths:
+  runtime_dir: runtime
+  database: runtime/app.db
+  artifact_dir: artifacts/models
+  local_registry: runtime/registry.json
+  deployment_pointer: runtime/deployment/current.json
+
+model:
+  backend: mock
+  version: mock-v1
+  schema_version: schema-v1
+
+monitoring:
+  window_size: 10
+  ood_threshold: 0.70
+  ood_rate_threshold: 0.25
+  minimum_samples: 5
+
+registry:
+  backend: local
+  model_name: intent-classifier
+  tracking_uri: http://127.0.0.1:5000
+
+quality_gate:
+  # Legacy mock-demo gate only. Real Stage 1-3 promotion uses
+  # configs/promotion_policy_stage1.yaml and a hash-frozen policy artifact.
+  max_old_f1_drop: 0.02
+  min_new_f1: 0.80
+  max_overall_f1_drop: 0.01

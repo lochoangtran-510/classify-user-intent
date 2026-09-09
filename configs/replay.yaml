@@ -1,0 +1,31 @@
+app:
+  name: intent-mlops-replay
+  environment: simulation
+
+paths:
+  runtime_dir: runtime/replay
+  database: runtime/replay/app.db
+  artifact_dir: artifacts/models
+  local_registry: runtime/replay/registry.json
+  deployment_pointer: runtime/replay/deployment/current.json
+
+model:
+  backend: mock
+  version: mock-stage0
+  schema_version: clinc-stage0-90-intents
+
+monitoring:
+  window_size: 100
+  ood_threshold: 0.70
+  ood_rate_threshold: 0.20
+  minimum_samples: 100
+
+registry:
+  backend: local
+  model_name: intent-classifier-staged
+  tracking_uri: http://127.0.0.1:5000
+
+quality_gate:
+  max_old_f1_drop: 0.02
+  min_new_f1: 0.80
+  max_overall_f1_drop: 0.01

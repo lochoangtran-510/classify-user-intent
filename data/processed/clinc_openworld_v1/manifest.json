@@ -1,0 +1,71 @@
+{
+  "artifact_sha256": {
+    "initial_train": "31369f6b797d4bca7324b900c8ae8da3d931dd32bb2205c6ccf4928cac36439a",
+    "label_registry": "6546f9372c982e714b63ad215e994a1bcfd5bb2cc79af2e20678d155635b97a1",
+    "oracle_post": "00128216c1dbd71af8c0bba63507fcd87aaa5ae3ae77384f252280cccd87a69a",
+    "oracle_pre": "cfcb06dd4d5d902056a4ae41c3263f73b79c241916ce99bd0bb99aded7bd2f51",
+    "stream_post": "0d026789b66d7c223f7c6e73a1e8fb91bc2141550fb4be3719d12e9a5649d11c",
+    "stream_pre": "8c636373d7c85ef1c9609ac46ac69126dadf8766bc59f4d8c6e8deee5a25f66b"
+  },
+  "intent_counts": {
+    "emerging": 20,
+    "future_unseen": 10,
+    "initial": 120
+  },
+  "phase_counts": {
+    "post": {
+      "future_drift": {
+        "emerging": 100,
+        "future_unseen": 800,
+        "initial": 200,
+        "oos": 3
+      },
+      "future_emerging": {
+        "emerging": 200,
+        "future_unseen": 200,
+        "initial": 400,
+        "oos": 3
+      },
+      "post_retrain_stable": {
+        "emerging": 300,
+        "initial": 600,
+        "oos": 4
+      }
+    },
+    "pre": {
+      "emerging": {
+        "emerging": 100,
+        "initial": 450,
+        "oos": 3
+      },
+      "retrain_ready": {
+        "emerging": 800,
+        "initial": 50,
+        "oos": 2
+      },
+      "stable": {
+        "initial": 400,
+        "oos": 3
+      },
+      "strong_emergence": {
+        "emerging": 500,
+        "initial": 300,
+        "oos": 2
+      }
+    }
+  },
+  "protocol_version": "1.0.0",
+  "sample_counts": {
+    "initial_train": 9680,
+    "official_test_untouched": 5500,
+    "official_validation_untouched": 3100,
+    "stream_post": 2810,
+    "stream_pre": 2610
+  },
+  "scenario": "clinc_openworld_v1",
+  "seed": 42,
+  "source_sha256": {
+    "data_full.json": "36923c3705a59e08fe9c3883d8bc2dd966ef93e22cb78ac41171782a698d56e0",
+    "domains.json": "b947b579d3b8e74b06f93b01083d8efaff2888b43a3e362533bd88a6e1211b3a"
+  }
+}

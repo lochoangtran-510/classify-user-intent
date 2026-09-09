@@ -1,0 +1,40 @@
+app:
+  name: intent-mlops-qwen3-cloud
+  environment: cloud-baseline
+
+paths:
+  runtime_dir: runtime/qwen3-cloud
+  database: runtime/qwen3-cloud/app.db
+  artifact_dir: artifacts/models
+  local_registry: runtime/qwen3-cloud/registry.json
+  deployment_pointer: runtime/qwen3-cloud/deployment/current.json
+
+model:
+  backend: openai_compatible
+  version: qwen3-4b-prompt-stage0
+  schema_version: clinc-stage0-90-intents-v1
+  remote_model: Qwen/Qwen3-4B
+  endpoint_url_env: QWEN3_ENDPOINT_URL
+  api_key_env: QWEN3_API_KEY
+  label_registry: data/processed/clinc_cgid_90_20_20_20_v1/label_registry.json
+  known_stage: stage0
+  timeout_seconds: 60
+  max_tokens: 80
+  temperature: 0.0
+  structured_output: false
+
+monitoring:
+  window_size: 100
+  ood_threshold: 0.70
+  ood_rate_threshold: 0.20
+  minimum_samples: 100
+
+registry:
+  backend: local
+  model_name: qwen3-4b-intent-classifier
+  tracking_uri: http://127.0.0.1:5000
+
+quality_gate:
+  max_old_f1_drop: 0.02
+  min_new_f1: 0.80
+  max_overall_f1_drop: 0.01

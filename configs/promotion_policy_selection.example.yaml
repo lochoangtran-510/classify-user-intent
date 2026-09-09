@@ -1,0 +1,10 @@
+# Chỉ điền file này sau khi xem stage1_sensitivity.json.
+# Không dùng kết quả Stage 2/3 để sửa các giá trị đã chọn.
+selected:
+  old_f1_margin: null
+  new_f1_floor: null
+  ood_f1_drop_margin: null
+  fpr95_increase_margin: null
+  known_fpr_budget: null
+  p95_latency_ratio: null
+

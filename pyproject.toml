@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "intent-mlops"
+version = "0.1.0"
+description = "Model-independent MLOps skeleton for open-world intent classification"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.116.1",
+  "pydantic>=2.10,<3",
+  "PyYAML>=6,<7",
+  "uvicorn[standard]>=0.34,<0.53",
+]
+
+[project.optional-dependencies]
+dashboard = ["streamlit>=1.37,<2", "httpx>=0.28,<0.29", "pandas>=2,<3"]
+mlflow = ["mlflow>=3,<4"]
+dev = [
+  "httpx>=0.28,<0.29",
+  "pytest>=8,<10",
+  "ruff>=0.11,<1",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

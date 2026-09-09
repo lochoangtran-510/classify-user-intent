@@ -1,0 +1,9 @@
+# Exploratory thresholds fixed before the first paired candidate evaluation.
+# These are not a frozen policy selected from empirical sensitivity results.
+selected:
+  old_f1_margin: 0.020
+  new_f1_floor: 0.70
+  ood_f1_drop_margin: 0.020
+  fpr95_increase_margin: 0.020
+  known_fpr_budget: 0.030
+  p95_latency_ratio: 1.30

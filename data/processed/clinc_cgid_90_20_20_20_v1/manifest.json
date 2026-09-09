@@ -1,0 +1,98 @@
+{
+  "artifact_sha256": {
+    "initial_train_stage0": "b3f17f0b86238d4a9d54315d843af5c080c43749393fa77b11d579b533df7a61",
+    "label_registry": "21c2920ca7dd6e72b2895ca9920089a1be04ce911fe1e84a41cf1a64e35a0101",
+    "oracle": "ad3c98b3a346ad70b6aedb4307c0681c10315cb9d49f53cdada072806720441a",
+    "stream": "c4a45b14aa0aab4f3cc445e7f357850a47d025f861c9f67dd1df0c8183aab48f",
+    "test_pool": "a7cafe818fee88253b8c01e7ea77fe9940dda6ce6e0eacdc1004eafccea39227",
+    "validation_pool": "7ee23a42bf13c396406202b4ff56fb5cced48d318b5c5f5f7ccb047c602e5ec4"
+  },
+  "held_out_pool_counts": {
+    "test": 5500,
+    "validation": 3100
+  },
+  "intent_counts": {
+    "stage0": 90,
+    "stage1": 20,
+    "stage2": 20,
+    "stage3": 20
+  },
+  "known_intents_after_stage": {
+    "stage0": 90,
+    "stage1": 110,
+    "stage2": 130,
+    "stage3": 150
+  },
+  "label_delay_events": 50,
+  "phase_counts": {
+    "stage1": {
+      "early_emergence": {
+        "known": 425,
+        "new": 50,
+        "original_oos": 25
+      },
+      "stable": {
+        "known": 475,
+        "original_oos": 25
+      },
+      "strong_emergence": {
+        "known": 675,
+        "new": 275,
+        "original_oos": 50
+      }
+    },
+    "stage2": {
+      "early_emergence": {
+        "known": 425,
+        "new": 50,
+        "original_oos": 25
+      },
+      "stable": {
+        "known": 475,
+        "original_oos": 25
+      },
+      "strong_emergence": {
+        "known": 675,
+        "new": 275,
+        "original_oos": 50
+      }
+    },
+    "stage3": {
+      "early_emergence": {
+        "known": 425,
+        "new": 50,
+        "original_oos": 25
+      },
+      "stable": {
+        "known": 475,
+        "original_oos": 25
+      },
+      "strong_emergence": {
+        "known": 675,
+        "new": 275,
+        "original_oos": 50
+      }
+    }
+  },
+  "protocol_version": "1.0.0",
+  "sample_counts": {
+    "events_per_stream_stage": 2000,
+    "initial_train_stage0": 7225,
+    "official_test_untouched": 5500,
+    "official_validation_untouched": 3100,
+    "oracle": 6000,
+    "stream": 6000
+  },
+  "scenario": "clinc_cgid_90_20_20_20_v1",
+  "seed": 42,
+  "source_reuse_policy": {
+    "known_across_stages": "may_repeat_as_recurring_production_traffic",
+    "non_oos_within_stage": "unique",
+    "oos_stream": "sampled_with_replacement_from_75_withheld_rows",
+    "training_vs_stream": "disjoint"
+  },
+  "source_sha256": {
+    "data_full.json": "36923c3705a59e08fe9c3883d8bc2dd966ef93e22cb78ac41171782a698d56e0",
+    "domains.json": "b947b579d3b8e74b06f93b01083d8efaff2888b43a3e362533bd88a6e1211b3a"
+  }
+}

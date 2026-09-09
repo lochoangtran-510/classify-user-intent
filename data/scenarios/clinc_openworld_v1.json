@@ -1,0 +1,262 @@
+{
+  "scenario": "clinc_openworld_v1",
+  "protocol_version": "1.0.0",
+  "seed": 42,
+  "source_sha256": {
+    "data_full.json": "36923c3705a59e08fe9c3883d8bc2dd966ef93e22cb78ac41171782a698d56e0",
+    "domains.json": "b947b579d3b8e74b06f93b01083d8efaff2888b43a3e362533bd88a6e1211b3a"
+  },
+  "timestamp_gap_seconds": [1, 10],
+  "intent_groups_by_domain": {
+    "auto_and_commute": {
+      "initial": [
+        "distance",
+        "gas",
+        "gas_type",
+        "jump_start",
+        "last_maintenance",
+        "mpg",
+        "oil_change_how",
+        "oil_change_when",
+        "tire_change",
+        "tire_pressure",
+        "traffic",
+        "uber"
+      ],
+      "emerging": ["current_location", "directions"],
+      "future_unseen": ["schedule_maintenance"]
+    },
+    "banking": {
+      "initial": [
+        "bill_balance",
+        "bill_due",
+        "freeze_account",
+        "interest_rate",
+        "min_payment",
+        "order_checks",
+        "pay_bill",
+        "pin_change",
+        "report_fraud",
+        "routing",
+        "spending_history",
+        "transactions"
+      ],
+      "emerging": ["balance", "transfer"],
+      "future_unseen": ["account_blocked"]
+    },
+    "credit_cards": {
+      "initial": [
+        "application_status",
+        "apr",
+        "card_declined",
+        "credit_limit",
+        "credit_score",
+        "damaged_card",
+        "expiration_date",
+        "improve_credit_score",
+        "new_card",
+        "redeem_rewards",
+        "report_lost_card",
+        "rewards_balance"
+      ],
+      "emerging": ["credit_limit_change", "replacement_card_duration"],
+      "future_unseen": ["international_fees"]
+    },
+    "home": {
+      "initial": [
+        "calendar",
+        "next_song",
+        "order",
+        "order_status",
+        "reminder",
+        "reminder_update",
+        "shopping_list",
+        "shopping_list_update",
+        "smart_home",
+        "todo_list",
+        "todo_list_update",
+        "what_song"
+      ],
+      "emerging": ["play_music", "update_playlist"],
+      "future_unseen": ["calendar_update"]
+    },
+    "kitchen_and_dining": {
+      "initial": [
+        "accept_reservations",
+        "calories",
+        "cancel_reservation",
+        "cook_time",
+        "food_last",
+        "how_busy",
+        "ingredient_substitution",
+        "ingredients_list",
+        "nutrition_info",
+        "restaurant_reservation",
+        "restaurant_reviews",
+        "restaurant_suggestion"
+      ],
+      "emerging": ["confirm_reservation", "recipe"],
+      "future_unseen": ["meal_suggestion"]
+    },
+    "meta": {
+      "initial": [
+        "cancel",
+        "change_accent",
+        "change_ai_name",
+        "change_language",
+        "change_speed",
+        "change_volume",
+        "maybe",
+        "no",
+        "repeat",
+        "sync_device",
+        "user_name",
+        "yes"
+      ],
+      "emerging": ["change_user_name", "whisper_mode"],
+      "future_unseen": ["reset_settings"]
+    },
+    "small_talk": {
+      "initial": [
+        "are_you_a_bot",
+        "do_you_have_pets",
+        "goodbye",
+        "greeting",
+        "how_old_are_you",
+        "thank_you",
+        "what_are_your_hobbies",
+        "what_can_i_ask_you",
+        "what_is_your_name",
+        "where_are_you_from",
+        "who_do_you_work_for",
+        "who_made_you"
+      ],
+      "emerging": ["meaning_of_life", "tell_joke"],
+      "future_unseen": ["fun_fact"]
+    },
+    "travel": {
+      "initial": [
+        "book_flight",
+        "car_rental",
+        "flight_status",
+        "international_visa",
+        "lost_luggage",
+        "plug_type",
+        "timezone",
+        "translate",
+        "travel_alert",
+        "travel_notification",
+        "travel_suggestion",
+        "vaccines"
+      ],
+      "emerging": ["book_hotel", "carry_on"],
+      "future_unseen": ["exchange_rate"]
+    },
+    "utility": {
+      "initial": [
+        "alarm",
+        "calculator",
+        "date",
+        "definition",
+        "find_phone",
+        "flip_coin",
+        "make_call",
+        "measurement_conversion",
+        "share_location",
+        "spelling",
+        "time",
+        "weather"
+      ],
+      "emerging": ["roll_dice", "timer"],
+      "future_unseen": ["text"]
+    },
+    "work": {
+      "initial": [
+        "direct_deposit",
+        "insurance_change",
+        "meeting_schedule",
+        "next_holiday",
+        "payday",
+        "pto_balance",
+        "pto_request",
+        "pto_request_status",
+        "pto_used",
+        "rollover_401k",
+        "schedule_meeting",
+        "w2"
+      ],
+      "emerging": ["income", "insurance"],
+      "future_unseen": ["taxes"]
+    }
+  },
+  "emerging_cohorts": {
+    "cohort_1": [
+      "current_location",
+      "credit_limit_change",
+      "confirm_reservation",
+      "book_hotel",
+      "income"
+    ],
+    "cohort_2": [
+      "directions",
+      "balance",
+      "replacement_card_duration",
+      "play_music",
+      "recipe",
+      "change_user_name",
+      "meaning_of_life",
+      "carry_on",
+      "roll_dice",
+      "insurance"
+    ],
+    "cohort_3": [
+      "transfer",
+      "update_playlist",
+      "whisper_mode",
+      "tell_joke",
+      "timer"
+    ]
+  },
+  "pre_stream": {
+    "start_timestamp": "2026-09-01T08:00:00+07:00",
+    "phases": [
+      {
+        "name": "stable",
+        "allocation": {"initial": 400, "oos": 3},
+        "emerging_per_intent": {}
+      },
+      {
+        "name": "emerging",
+        "allocation": {"initial": 450, "oos": 3},
+        "emerging_per_intent": {"cohort_1": 20}
+      },
+      {
+        "name": "strong_emergence",
+        "allocation": {"initial": 300, "oos": 2},
+        "emerging_per_intent": {"cohort_1": 20, "cohort_2": 40}
+      },
+      {
+        "name": "retrain_ready",
+        "allocation": {"initial": 50, "oos": 2},
+        "emerging_per_intent": {"cohort_1": 30, "cohort_2": 30, "cohort_3": 70}
+      }
+    ]
+  },
+  "post_stream": {
+    "start_timestamp": "2026-10-01T08:00:00+07:00",
+    "phases": [
+      {
+        "name": "post_retrain_stable",
+        "allocation": {"initial": 600, "emerging": 300, "future_unseen": 0, "oos": 4}
+      },
+      {
+        "name": "future_emerging",
+        "allocation": {"initial": 400, "emerging": 200, "future_unseen": 200, "oos": 3}
+      },
+      {
+        "name": "future_drift",
+        "allocation": {"initial": 200, "emerging": 100, "future_unseen": 800, "oos": 3}
+      }
+    ]
+  }
+}

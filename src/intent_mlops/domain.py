@@ -27,7 +27,10 @@ class PredictionResult:
     probabilities: dict[str, float]
     model_version: str
     schema_version: str
-    latency_ms: float = 0.0
+    latency_ms: float | None = 0.0
+    detector_score: float | None = None
+    server_latency_ms: float | None = None
+    cold_start: bool | None = None
 
 
 @dataclass(frozen=True)

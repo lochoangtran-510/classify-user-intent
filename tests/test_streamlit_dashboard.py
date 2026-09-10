@@ -87,3 +87,35 @@ def test_api_outage_is_visible_without_fake_metrics():
         assert not app.exception
         assert "Backend offline" in app.error[0].value
         assert not app.metric
+
+
+def test_stream_controls_do_not_start_again_on_refresh():
+    info = {"enabled": True, "status": "IDLE", "events_processed": 0}
+    fallback = mock_api("modal_prototype")
+    def api_handler(method, path, payload=None):
+        if path == "/dashboard/state":
+            current = state("modal_prototype")
+            current["stream"] = dict(info)
+            current["mode"]["managed_stream"] = bool(info.get("session_id"))
+            current["mode"]["stream_source"] = info.get("mode")
+            return current
+        if path == "/stream/status":
+            return dict(info)
+        if path == "/stream/start":
+            info.update(status="RUNNING", session_id="fixture", **payload)
+            return dict(info)
+        if path == "/stream/stop":
+            info.update(status="STOPPED")
+            return dict(info)
+        return fallback(method, path, payload)
+    with patch("apps.dashboard.client.request_api", side_effect=api_handler) as api:
+        app = AppTest.from_file(APP).run()
+        app.sidebar.radio[0].set_value("Luồng request").run()
+        next(b for b in app.button if b.label == "Bắt đầu phiên mới").click().run()
+        app.run()
+        assert not app.exception
+        assert next(b for b in app.button if b.label == "Bắt đầu phiên mới").disabled
+        assert len([c for c in api.call_args_list if c.args[:2] == ("POST", "/stream/start")]) == 1
+        next(b for b in app.button if b.label == "Dừng stream").click().run()
+        assert not app.exception
+        assert next(b for b in app.button if b.label == "Dừng stream").disabled

@@ -130,6 +130,9 @@ class SQLiteRepository:
     def initialize(self) -> None:
         with self._connect() as connection:
             connection.executescript(SCHEMA_SQL)
+            self._ensure_column(connection, "prediction_events", "latency_ms", "REAL")
+            self._ensure_column(connection, "prediction_events", "server_latency_ms", "REAL")
+            self._ensure_column(connection, "prediction_events", "cold_start", "INTEGER")
             self._ensure_column(connection, "retrain_jobs", "retrain_decision_id", "TEXT")
             self._ensure_column(connection, "retrain_jobs", "retrain_evidence_sha256", "TEXT")
             self._ensure_column(connection, "retrain_jobs", "retrain_policy_sha256", "TEXT")
@@ -161,8 +164,9 @@ class SQLiteRepository:
                 INSERT INTO prediction_events (
                     id, timestamp, text, model_version, schema_version,
                     predicted_domain, predicted_intent, confidence,
-                    probabilities_json, ood_score, is_ood, review_status
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    probabilities_json, ood_score, is_ood, review_status,
+                    latency_ms, server_latency_ms, cold_start
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     event.event_id,
@@ -177,6 +181,9 @@ class SQLiteRepository:
                     event.ood_score,
                     int(event.is_ood),
                     event.review_status,
+                    event.prediction.latency_ms or None,
+                    event.prediction.server_latency_ms,
+                    event.prediction.cold_start,
                 ),
             )
 
@@ -228,6 +235,9 @@ class SQLiteRepository:
                 probabilities=json.loads(row["probabilities_json"]),
                 model_version=row["model_version"],
                 schema_version=row["schema_version"],
+                latency_ms=row["latency_ms"],
+                server_latency_ms=row["server_latency_ms"],
+                cold_start=bool(row["cold_start"]) if row["cold_start"] is not None else None,
             )
             events.append(
                 PredictionEvent(

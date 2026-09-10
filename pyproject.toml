@@ -16,6 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+modal = ["modal==1.5.5"]
 dashboard = ["streamlit>=1.37,<2", "httpx>=0.28,<0.29", "pandas>=2,<3"]
 mlflow = ["mlflow>=3,<4"]
 dev = [

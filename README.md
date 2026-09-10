@@ -154,6 +154,11 @@ Mặc định đọc FastAPI tại cổng 8001; cấu hình trên hiển thị d
 online/review thủ công. Dùng `configs/mlflow.yaml` cho backend mock nếu muốn thử form gửi
 request và gán nhãn. Xem [hướng dẫn dashboard](docs/streamlit-dashboard.md).
 
+Để dùng **V0 + prototype detector suy luận trực tuyến trên Modal**, thay cấu hình bằng
+`configs/modal_runtime.yaml`. Trang Luồng request có phát/dừng CLINC, đổi tốc độ,
+review oracle trễ và tạo snapshot khi policy yêu cầu. Xem
+[triển khai Modal và demo realtime](docs/modal-realtime.md).
+
 `/dashboard` của FastAPI chuyển sang Streamlit; HTML cũ còn ở `/dashboard/legacy`.
 Stack chính thức và phần nào chạy local/Kaggle được chốt tại
 [`docs/tech-stack.md`](docs/tech-stack.md).
@@ -254,12 +259,13 @@ Chi tiết các field bắt buộc và hai điểm cần tích hợp nằm trong
 
 ## Phần còn phải chạy bằng dữ liệu thực nghiệm
 
-- OOD detector đang là keyword mock, chưa phải frozen sentence encoder + prototype distance.
+- Backend mock vẫn dùng keyword để kiểm thử. Backend Modal đã dùng V0 + frozen prototype
+  cosine distance; confidence là P(known scope), không phải xác suất đúng intent.
 - `predictions.parquet` của fake backend chỉ là placeholder để kiểm thử contract.
 - Monitoring API demo cũ chưa có cursor; retrain policy mới dùng explicit non-overlapping window
   observations và immutable evidence artifacts.
 - SQLite đang phù hợp demo/single-process; production có concurrency cao cần backend khác.
 - Các grid retrain/training/promotion hiện là giả thuyết Stage-1, chưa phải ngưỡng đã freeze.
 - Cần chạy shortlist replay/n_min/patience trên Kaggle rồi đánh giá promotion đúng một lần/candidate.
-- Chưa có Streamlit admin và DVC; Airflow chỉ nên nối pipeline sau khi manual continual transition
-  đã pass end-to-end.
+- Dashboard Streamlit đã có. DVC và Airflow chưa được tích hợp; chưa có cơ chế tự tiếp tục
+  phiên stream sau khi API bị dừng đột ngột.

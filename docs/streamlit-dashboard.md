@@ -34,8 +34,8 @@ Mở http://127.0.0.1:8501. Các tiến trình cần tiếp tục chạy trong l
   điểm yêu cầu retrain đầu. Chỉ số cập nhật mỗi 2 giây khi trang mở.
 - **Luồng request:** tìm nội dung hoặc intent, lọc Known/OOD trên 300 request gần nhất.
   Form gửi request và chạy monitoring chỉ bật khi backend hỗ trợ; không gửi lại POST
-  theo nhịp tự làm mới. Bản ghi lịch sử chưa lưu latency; độ trễ hiển thị trên kết quả
-  của request vừa gửi, không điền số 0 giả cho lịch sử.
+  theo nhịp tự làm mới. Request mới lưu latency; bản ghi cũ/batch chưa đo thì để trống.
+  Cấu hình Modal có phát/dừng stream, đổi tốc độ và tải báo cáo phiên.
 - **Review:** xem tối đa 1.000 mẫu gần nhất, nội dung, nhánh audit/discovery và nhãn.
   Backend online/mock có form xác nhận nhãn; form không tự refresh trong lúc nhập.
   Chế độ batch khóa gán nhãn thủ công để giữ protocol oracle trễ.
@@ -56,5 +56,7 @@ Dùng `configs/mlflow.yaml` thay `configs/stream_runtime.yaml` nếu cần thử
 mock. Giao diện sẽ gắn nhãn DEMO; không trình bày kết quả mock là inference Qwen.
 Khi mất kết nối API, dashboard hiển thị lỗi, không thay bằng dữ liệu giả.
 
-Đổi giao diện không triển khai endpoint inference Qwen realtime. Kết quả batch đang có
-vẫn là dữ liệu CLINC phát lại, với prediction được chạy trên Kaggle từ trước.
+`configs/stream_runtime.yaml` vẫn đọc kết quả batch trên Kaggle. Dùng
+`configs/modal_runtime.yaml` cho inference Qwen V0 + detector từng câu và stream có điều
+khiển; xem [Modal realtime](modal-realtime.md). Cả hai chế độ stream đều phát lại CLINC,
+không phải dữ liệu người dùng thật.

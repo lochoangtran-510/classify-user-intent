@@ -18,7 +18,8 @@ def api_url() -> str:
 def request_api(method: str, path: str, payload: dict | None = None) -> Any:
     try:
         response = httpx.request(method, api_url() + path, json=payload,
-                                timeout=90 if method == "POST" else 10, trust_env=False)
+                                timeout=600 if path == "/predict" else 90 if method == "POST" else 10,
+                                trust_env=False)
         response.raise_for_status()
         return response.json()
     except httpx.HTTPStatusError as exc:

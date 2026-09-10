@@ -38,6 +38,20 @@ def build_container(config_path: str | Path | None = None) -> AppContainer:
     elif settings.model.backend == "batch_replay":
         gateway = BatchReplayOnlyGateway()
         ood_detector = ModelOutputOODDetector()
+    elif settings.model.backend == "modal_prototype":
+        from intent_mlops.inference.modal_gateway import (
+            ModalPrototypeGateway,
+            PrototypeOutputDetector,
+        )
+
+        if settings.model.serving_manifest is None:
+            raise ValueError("modal_prototype requires serving_manifest")
+        gateway = ModalPrototypeGateway(settings.model.serving_manifest, settings.model.modal_app)
+        if (gateway.manifest["model_version"] != settings.model.version
+                or gateway.manifest["schema_version"] != settings.model.schema_version
+                or gateway.manifest["threshold"] != settings.monitoring.ood_threshold):
+            raise ValueError("Local model/threshold configuration differs from frozen serving bundle")
+        ood_detector = PrototypeOutputDetector()
     elif settings.model.backend == "openai_compatible":
         required = {
             "endpoint_url": settings.model.endpoint_url,
@@ -66,7 +80,7 @@ def build_container(config_path: str | Path | None = None) -> AppContainer:
     else:
         raise ValueError(
             f"unsupported model backend {settings.model.backend!r}; "
-            "supported values are 'mock', 'batch_replay' and 'openai_compatible'"
+            "supported values are 'mock', 'batch_replay', 'modal_prototype' and 'openai_compatible'"
         )
     prediction_service = PredictionService(
         gateway=gateway,

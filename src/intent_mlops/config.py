@@ -18,6 +18,7 @@ class PathSettings:
     artifact_dir: Path
     local_registry: Path
     deployment_pointer: Path
+    experiment_reference: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,8 @@ class ModelSettings:
     max_tokens: int = 80
     temperature: float = 0.0
     structured_output: bool = False
+    serving_manifest: Path | None = None
+    modal_app: str = "intent-v0-inference"
 
 
 @dataclass(frozen=True)
@@ -99,6 +102,7 @@ def load_settings(config_path: str | Path | None = None) -> AppSettings:
             artifact_dir=_resolve_path(root, paths["artifact_dir"]),
             local_registry=_resolve_path(root, paths["local_registry"]),
             deployment_pointer=_resolve_path(root, paths["deployment_pointer"]),
+            experiment_reference=_optional_path(root, paths, "experiment_reference"),
         ),
         model=ModelSettings(
             backend=str(model["backend"]),
@@ -113,6 +117,8 @@ def load_settings(config_path: str | Path | None = None) -> AppSettings:
             max_tokens=int(model.get("max_tokens", 80)),
             temperature=float(model.get("temperature", 0.0)),
             structured_output=bool(model.get("structured_output", False)),
+            serving_manifest=_optional_path(root, model, "serving_manifest"),
+            modal_app=str(model.get("modal_app", "intent-v0-inference")),
         ),
         monitoring=MonitoringSettings(
             window_size=int(monitoring["window_size"]),

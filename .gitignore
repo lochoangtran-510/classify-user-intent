@@ -5,6 +5,7 @@
 .env.*
 !.env.example
 .streamlit/secrets.toml
+.modal.toml
 tmp/
 __pycache__/
 *.py[cod]

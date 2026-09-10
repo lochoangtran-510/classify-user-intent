@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from dataclasses import asdict
+from collections.abc import Callable
+from dataclasses import asdict, replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 from intent_mlops.data.confirmed import materialize_confirmed_training_rows
 from intent_mlops.db.repository import SQLiteRepository
-from intent_mlops.domain import MonitoringMetrics
-from intent_mlops.inference.batch import load_batch_events, read_jsonl, sha256_file
+from intent_mlops.domain import MonitoringMetrics, PredictionEvent
+from intent_mlops.inference.batch import load_batch_events, public_stream, read_jsonl, sha256_file
+from intent_mlops.inference.gateway import RemoteInferenceError
 from intent_mlops.retraining.accumulator import NewIntentAccumulatorStore
 from intent_mlops.retraining.decision_store import RetrainDecisionStore
 from intent_mlops.retraining.evidence import (
@@ -26,7 +29,9 @@ from intent_mlops.retraining.review_selection import ReviewCandidate, Stratified
 
 def write_json(path: Path, value: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    temporary.replace(path)
 
 
 def write_jsonl(path: Path, rows: list[dict]) -> None:
@@ -60,9 +65,22 @@ class DelayedReviewOracle:
 def replay_batch(
     *, bundle: Path, stream: Path, oracle: Path, output: Path,
     draft: dict, settings: dict, training_policy: dict,
+    live_gateway=None, limit: int | None = None, wall_clock: bool = False,
+    before_event: Callable[[], bool] | None = None,
+    on_progress: Callable[[dict], None] | None = None,
 ) -> dict:
-    events, manifest = load_batch_events(bundle, stream)
-    if len(events) > 2000:
+    if limit is not None and not 1 <= limit <= 2000:
+        raise ValueError("development limit must be between 1 and 2000")
+    if live_gateway is None:
+        events, manifest = load_batch_events(bundle, stream)
+        events = events[:limit]
+        sources = [{"event_id": e.event_id, "timestamp": e.timestamp, "text": e.text} for e in events]
+    else:
+        # Only public text crosses the remote inference boundary. No batch predictions are read.
+        manifest = live_gateway.manifest
+        sources = public_stream(stream, limit or 2000)
+        events = []
+    if len(sources) > 2000:
         raise ValueError("development replay cannot consume Stage 2/3")
     if output.exists() and any(output.iterdir()):
         raise ValueError("replay output must be empty; use a new experiment directory")
@@ -71,8 +89,8 @@ def replay_batch(
     window_size = int(selected["window_size"])
     baseline = settings["development_baseline"]
     threshold = float(draft["monitoring"]["low_confidence_threshold"])
-    oracle_service = DelayedReviewOracle(oracle, [event.event_id for event in events])
-    labels = {item["name"] for item in json.loads((bundle / "label_schema.json").read_text())["intents"]}
+    oracle_service = DelayedReviewOracle(oracle, [row["event_id"] for row in sources])
+    labels = set(manifest["intent_to_domain"])
     output.mkdir(parents=True, exist_ok=True)
     repository = SQLiteRepository(output / "app.db")
     repository.initialize()
@@ -88,7 +106,29 @@ def replay_batch(
     first_request = None
     current_window = []
     processed = 0
-    for sequence, event in enumerate(events, 1):
+    arrived = []
+    inference_error = None
+    def progress():
+        return {"events_processed": processed, "review_samples_resolved": len(resolved),
+                "review_samples_selected": sum(len(row["selected"]) for row in selections),
+                "new_intent_counts": accumulator.counts(), "first_retrain_request": first_request}
+
+    for sequence, source in enumerate(sources, 1):
+        if before_event and not before_event():
+            break
+        timestamp = datetime.now(UTC).isoformat() if wall_clock else source["timestamp"]
+        if live_gateway is None:
+            event = replace(events[sequence - 1], timestamp=timestamp)
+        else:
+            try:
+                prediction = live_gateway.predict(source["text"])
+            except RemoteInferenceError:
+                inference_error = "Live inference failed; no substitute prediction was saved."
+                break
+            event = PredictionEvent(source["event_id"], timestamp, source["text"], prediction,
+                                    prediction.detector_score,
+                                    prediction.detector_score >= manifest["threshold"], "NOT_SELECTED")
+        arrived.append({"event_id": event.event_id, "text": event.text, "timestamp": event.timestamp})
         processed = sequence
         repository.save_prediction(event)
         current_window.append(event)
@@ -118,7 +158,7 @@ def replay_batch(
                 audit_fraction=float(draft["review"]["audit_fraction"]),
                 seed=int(settings["seed"]) + window_number,
             ).select([ReviewCandidate.from_prediction(item) for item in current_window])
-            repository.enqueue_review_selection(selection, reason="BATCH_STRATIFIED_REVIEW",
+            repository.enqueue_review_selection(selection, reason="STREAM_STRATIFIED_REVIEW",
                                                 created_at=event.timestamp)
             selections.append({"window_id": window_id, "selected_at_sequence": sequence,
                                **selection.to_dict()})
@@ -171,13 +211,14 @@ def replay_batch(
                 first_request = {"at_sequence": sequence, "decision": decision.to_dict()}
                 write_json(output / "retrain-decision.json", decision.to_dict())
                 materialized = materialize_confirmed_training_rows(
-                    public_events=[{"event_id": item.event_id, "text": item.text,
-                                    "timestamp": item.timestamp} for item in events[:sequence]],
+                    public_events=arrived,
                     review_rows=resolved, retrain_decision=decision,
                 )
                 write_jsonl(output / "confirmed-new.jsonl", list(materialized.rows))
                 write_json(output / "confirmed-new-manifest.json", materialized.manifest)
                 break
+        if on_progress:
+            on_progress(progress())
         if first_request:
             break
     write_jsonl(output / "resolved-reviews.jsonl", resolved)
@@ -186,8 +227,10 @@ def replay_batch(
     summary = {
         "evaluation_mode": "development", "policy_frozen": False,
         "baseline_method": "explicit_development_thresholds_not_fitted",
-        "prediction_source": "frozen_gpu_batch", "confidence_kind": manifest["confidence_kind"],
-        "stream_manifest_sha256": sha256_file(bundle / "stream_manifest.json"),
+        "prediction_source": "live_modal_gpu" if live_gateway else "frozen_gpu_batch",
+        "confidence_kind": manifest["confidence_kind"],
+        "stream_manifest_sha256": (live_gateway.manifest_sha256 if live_gateway
+                                   else sha256_file(bundle / "stream_manifest.json")),
         "oracle_sha256": sha256_file(oracle), "events_processed": processed,
         "review_samples_selected": sum(len(row["selected"]) for row in selections),
         "review_samples_resolved": len(resolved),
@@ -195,6 +238,7 @@ def replay_batch(
         "new_intent_counts": accumulator.counts(), "first_retrain_request": first_request,
         "training_jobs_launched": 0, "gpu_minutes_training": None,
         "unclosed_window_events": len(current_window),
+        "inference_error": inference_error,
     }
     write_json(output / "summary.json", summary)
     return summary

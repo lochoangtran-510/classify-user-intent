@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
+from contextlib import asynccontextmanager
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -20,6 +22,7 @@ from intent_mlops.evaluation.quality_gate import QualityGate
 from intent_mlops.inference.gateway import RemoteInferenceError
 from intent_mlops.orchestration.retraining import RetrainingOrchestrator
 from intent_mlops.registry.factory import build_model_registry
+from intent_mlops.simulation.live_stream import LiveStreamController
 from intent_mlops.training.fake_backend import FakeTrainingBackend
 
 DASHBOARD_PATH = Path(__file__).parents[1] / "dashboard" / "index.html"
@@ -41,6 +44,8 @@ class PredictResponse(BaseModel):
     model_version: str
     schema_version: str
     latency_ms: float
+    server_latency_ms: float | None = None
+    cold_start: bool | None = None
 
 
 class CompleteReviewRequest(BaseModel):
@@ -48,16 +53,73 @@ class CompleteReviewRequest(BaseModel):
     result: str | None = Field(default=None, pattern="^(EXISTING_INTENT|TRUE_OOS|NEW_INTENT)$")
 
 
+class StreamStartRequest(BaseModel):
+    mode: str = Field(default="batch", pattern="^(batch|live)$")
+    rate: float = Field(default=1, ge=.1, le=100, allow_inf_nan=False)
+    limit: int = Field(default=300, ge=1, le=2000)
+
+
+class StreamRateRequest(BaseModel):
+    rate: float = Field(ge=.1, le=100, allow_inf_nan=False)
+
+
 def create_app(config_path: str | None = None) -> FastAPI:
     container = build_container(config_path)
     deployment_manager = DeploymentManager(container.settings.paths.deployment_pointer)
-    app = FastAPI(title=container.settings.name, version="0.1.0")
+    controller = None
+
+    @asynccontextmanager
+    async def lifespan(app):
+        yield
+        if controller:
+            controller.stop()
+
+    app = FastAPI(title=container.settings.name, version="0.1.0", lifespan=lifespan)
     app.state.container = container
     dashboard_html = DASHBOARD_PATH.read_text(encoding="utf-8")
 
     @lru_cache(maxsize=1)
     def registry():
         return build_model_registry(container.settings)
+
+    if container.settings.model.backend == "modal_prototype":
+        controller = LiveStreamController(container.settings.paths.runtime_dir,
+                                          container.prediction_service.gateway, registry)
+    app.state.stream_controller = controller
+
+    def view_repository():
+        return controller.repository if controller and controller.repository else container.repository
+
+    def require_stream():
+        if controller is None:
+            raise HTTPException(status_code=409, detail="Use configs/modal_runtime.yaml for stream control")
+        return controller
+
+    @app.get("/stream/status")
+    async def stream_status():
+        return {"enabled": controller is not None, **(controller.state() if controller else {})}
+
+    @app.post("/stream/start")
+    async def stream_start(request: StreamStartRequest):
+        try:
+            return require_stream().start(request.mode, request.rate, request.limit)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @app.post("/stream/stop")
+    async def stream_stop():
+        return require_stream().stop()
+
+    @app.post("/stream/rate")
+    async def stream_rate(request: StreamRateRequest):
+        return require_stream().set_rate(request.rate)
+
+    @app.post("/stream/close")
+    async def stream_close():
+        try:
+            return require_stream().close()
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     def registry_state() -> dict:
         try:
@@ -100,7 +162,8 @@ def create_app(config_path: str | None = None) -> FastAPI:
         """Expose completed comparisons from this runtime, with verified decision hashes."""
         import hashlib
 
-        path = container.settings.paths.runtime_dir / "completion.json"
+        path = (container.settings.paths.experiment_reference
+                or container.settings.paths.runtime_dir) / "completion.json"
         if not path.is_file():
             return {"comparisons": [], "errors": []}
         completion = json.loads(path.read_text())
@@ -123,21 +186,29 @@ def create_app(config_path: str | None = None) -> FastAPI:
 
     @app.get("/dashboard/state", include_in_schema=False)
     async def dashboard_state() -> dict:
-        events = container.repository.list_prediction_events(30)
-        reviews = container.repository.list_reviews(30)
-        monitoring = container.repository.list_monitoring_windows(10)
-        retrain_jobs = container.repository.list_retrain_jobs(10)
-        summary_path = container.settings.paths.runtime_dir / "summary.json"
+        repository = view_repository()
+        events = repository.list_prediction_events(30)
+        reviews = repository.list_reviews(30)
+        monitoring = repository.list_monitoring_windows(10)
+        retrain_jobs = repository.list_retrain_jobs(10)
+        summary_path = (controller.output if controller and controller.output else
+                        container.settings.paths.runtime_dir) / "summary.json"
         experiment = json.loads(summary_path.read_text()) if summary_path.is_file() else None
+        stream_state = controller.state() if controller else None
+        if stream_state and stream_state.get("session_id"):
+            experiment = stream_state
         return {
             "mode": {
                 "model_backend": container.settings.model.backend,
                 "model_version": container.settings.model.version,
                 "schema_version": container.settings.model.schema_version,
                 "environment": container.settings.environment,
-                "uses_gpu": False,
+                "uses_gpu": container.settings.model.backend == "modal_prototype",
+                "managed_stream": bool(stream_state and stream_state.get("session_id")),
+                "stream_source": stream_state.get("mode") if stream_state else None,
             },
-            "counts": container.repository.counts(),
+            "stream": {"enabled": True, **stream_state} if stream_state else None,
+            "counts": repository.counts(),
             "events": [asdict(event) for event in reversed(events)],
             "reviews": reviews,
             "monitoring": monitoring,
@@ -203,8 +274,13 @@ def create_app(config_path: str | None = None) -> FastAPI:
 
     @app.post("/predict", response_model=PredictResponse)
     async def predict(request: PredictRequest) -> PredictResponse:
+        if controller and controller.state().get("session_id"):
+            raise HTTPException(status_code=409, detail="Close the stream view before manual requests")
         try:
-            event = container.prediction_service.predict(request.text)
+            if container.settings.model.backend == "modal_prototype":
+                event = await asyncio.to_thread(container.prediction_service.predict, request.text)
+            else:
+                event = container.prediction_service.predict(request.text)
         except RemoteInferenceError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except ValueError as exc:
@@ -222,11 +298,14 @@ def create_app(config_path: str | None = None) -> FastAPI:
             model_version=prediction.model_version,
             schema_version=prediction.schema_version,
             latency_ms=prediction.latency_ms,
+            server_latency_ms=prediction.server_latency_ms,
+            cold_start=prediction.cold_start,
         )
 
     @app.post("/monitoring/run")
     async def run_monitoring() -> dict:
-        if container.settings.model.backend == "batch_replay":
+        if (container.settings.model.backend == "batch_replay"
+                or controller and controller.state().get("session_id")):
             raise HTTPException(status_code=409, detail="Batch monitoring is managed by replay")
         try:
             metrics, reasons = container.monitoring_service.process_latest_window()
@@ -238,17 +317,18 @@ def create_app(config_path: str | None = None) -> FastAPI:
     async def events(limit: int = 100) -> list[dict]:
         bounded_limit = min(max(limit, 1), 1000)
         return [
-            asdict(event) for event in container.repository.list_prediction_events(bounded_limit)
+            asdict(event) for event in view_repository().list_prediction_events(bounded_limit)
         ]
 
     @app.get("/reviews")
     async def reviews(limit: int = 100) -> list[dict]:
         bounded_limit = min(max(limit, 1), 1000)
-        return container.repository.list_reviews(bounded_limit)
+        return view_repository().list_reviews(bounded_limit)
 
     @app.post("/reviews/{event_id}/complete")
     async def complete_review(event_id: str, request: CompleteReviewRequest) -> dict:
-        if container.settings.model.backend == "batch_replay":
+        if (container.settings.model.backend == "batch_replay"
+                or controller and controller.state().get("session_id")):
             raise HTTPException(status_code=409, detail="Delayed batch reviews are managed by replay")
         completed = container.repository.complete_review(
             event_id=event_id,

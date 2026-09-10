@@ -1,6 +1,7 @@
 """Run with: python -m streamlit run apps/dashboard/streamlit_app.py."""
 from __future__ import annotations
 
+import json
 import os
 from datetime import datetime
 from urllib.parse import quote
@@ -35,15 +36,20 @@ def send(path: str, payload: dict) -> bool:
 
 def mode_notice(state: dict) -> bool:
     mode = state["mode"]
-    batch = mode["model_backend"] == "batch_replay"
+    batch = mode["model_backend"] == "batch_replay" or mode.get("stream_source") == "batch"
     if batch:
         st.info("BATCH REPLAY · Prediction mô hình thật trên dữ liệu CLINC phát lại. "
                 "Chế độ này chưa phục vụ inference trực tuyến; review trễ do pipeline quản lý.")
     elif mode["model_backend"] == "mock":
         st.warning("DEMO · Backend mock, không phải kết quả suy luận của Qwen.")
+    elif mode["model_backend"] == "modal_prototype":
+        st.info("LIVE GPU · V0 + prototype detector suy luận từng câu trên Modal. "
+                "Confidence là xác suất thuộc phạm vi known. Request đầu có thể cần nạp model.")
     else:
         st.info(f"INFERENCE API · {mode['model_version']} · {mode['model_backend']}")
-    return batch
+    if mode.get("managed_stream"):
+        st.caption("Phiên CLINC: review theo discovery + random audit, oracle chỉ trả nhãn khi đến hạn.")
+    return batch or mode.get("managed_stream", False)
 
 
 def model_name(model: dict | None) -> str:
@@ -111,6 +117,9 @@ def recent_requests() -> None:
              "Intent": event["prediction"]["predicted_intent"],
              "Confidence": event["prediction"]["confidence"], "OOD score": event["ood_score"],
              "Kết quả": "OOD" if event["is_ood"] else "Known",
+             "API → GPU → API (ms)": event["prediction"].get("latency_ms"),
+             "Suy luận GPU (ms)": event["prediction"].get("server_latency_ms"),
+             "Đầu container": event["prediction"].get("cold_start"),
              "Model": event["prediction"]["model_version"]} for event in reversed(events)]
     if rows:
         frame = pd.DataFrame(rows)
@@ -128,6 +137,9 @@ def recent_requests() -> None:
 def requests_page() -> None:
     state = fetch("/dashboard/state")
     batch = mode_notice(state)
+    if (state.get("stream") or {}).get("enabled"):
+        st.session_state["_stream_view_id"] = state["stream"].get("session_id")
+        stream_controls()
     with st.form("predict_form"):
         text = st.text_area("Nội dung request tiếng Anh", max_chars=4096, disabled=batch)
         submitted = st.form_submit_button("Gửi request", disabled=batch)
@@ -138,11 +150,57 @@ def requests_page() -> None:
             result = st.session_state["last_action"]
             st.success(f"Intent: {result['intent']} · OOD: {result['ood']} · "
                        f"Độ trễ: {result['latency_ms']:.1f} ms")
+            if result.get("cold_start"):
+                st.caption("Request đầu của container; tổng thời gian có thể gồm khởi động và nạp model.")
     if st.button("Chạy monitoring", disabled=batch) and send("/monitoring/run", {}):
         st.success("Đã cập nhật cửa sổ monitoring.")
     st.subheader("Luồng request gần đây")
-    st.caption("Bản ghi lịch sử chưa lưu độ trễ; thời gian suy luận hiển thị khi gửi request mới.")
+    st.caption("Độ trễ được lưu cho request mới. Bản ghi cũ hoặc prediction batch có thể để trống.")
     recent_requests()
+
+
+@st.fragment(run_every=2)
+def stream_controls():
+    info = fetch("/stream/status")
+    if st.session_state.get("_stream_view_id") != info.get("session_id"):
+        st.rerun()
+    active = info.get("status") in {"RUNNING", "STOPPING", "FINALIZING"}
+    st.subheader("Phát dữ liệu CLINC")
+    if info.get("session_id"):
+        st.write("Nguồn của phiên:", "**GPU Modal từng câu**" if info.get("mode") == "live"
+                 else "**Batch Kaggle có sẵn**")
+    st.write(f"Trạng thái: **{info.get('status', 'IDLE')}** · "
+             f"{info.get('events_processed', 0)} request · "
+             f"{info.get('review_samples_resolved', 0)} review đã trả nhãn")
+    st.caption("Từng câu được xử lý tuần tự. Tốc độ đặt là mức tối đa; nếu GPU chậm, luồng sẽ chờ. "
+               "Mỗi phiên lưu riêng. Dừng sau request đang xử lý; không tự gửi job train.")
+    with st.form("start_stream"):
+        mode = st.selectbox("Nguồn prediction cho phiên mới", ["Batch Kaggle có sẵn", "GPU Modal từng câu"],
+                            disabled=active)
+        rate = st.number_input("Tốc độ tối đa (request/giây)", min_value=.1, max_value=100., value=1.)
+        limit = st.number_input("Số câu tối đa (Stage 1)", min_value=1, max_value=2000, value=300)
+        start = st.form_submit_button("Bắt đầu phiên mới", disabled=active)
+    if start and send("/stream/start", {"mode": "live" if mode.startswith("GPU") else "batch",
+                                       "rate": rate, "limit": limit}):
+        st.rerun()
+    if st.button("Dừng stream", disabled=not active) and send("/stream/stop", {}):
+        st.rerun()
+    if active:
+        with st.form("stream_rate"):
+            new_rate = st.number_input("Đổi tốc độ (request/giây)", min_value=.1, max_value=100.,
+                                       value=float(info["rate"]))
+            change = st.form_submit_button("Áp dụng tốc độ")
+        if change and send("/stream/rate", {"rate": new_rate}):
+            st.rerun()
+    if not active and info.get("session_id"):
+        st.download_button("Tải báo cáo JSON", json.dumps(info, ensure_ascii=False, indent=2),
+                           file_name=f"stream-{info['session_id']}.json", mime="application/json")
+        if st.button("Quay về request nhập tay") and send("/stream/close", {}):
+            st.rerun()
+    if info.get("error") or info.get("inference_error"):
+        st.error(info.get("error") or info["inference_error"])
+    if info.get("snapshot"):
+        st.success("Đã tạo snapshot và yêu cầu retrain. Chưa khởi chạy huấn luyện.")
 
 
 def review_page() -> None:

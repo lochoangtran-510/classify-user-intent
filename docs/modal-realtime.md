@@ -130,13 +130,67 @@ runtime, trọng số và thông tin đăng nhập không được đưa lên Gi
 Kiểm tra code trước khi tạm dừng: toàn bộ 87 test đã qua; sau khi bổ sung một test giao
 diện, nhóm 4 test Streamlit đã qua. Chưa chạy lại toàn bộ suite với test bổ sung đó.
 
-Công việc tiếp theo:
+Hai việc kiểm tra phiên GPU 300 câu và dashboard đã hoàn tất ngày 10/09/2026 như dưới đây.
+Docker Compose cho API, Streamlit và MLflow local đã triển khai và kiểm tra tắt–mở lại
+ngày 10/09/2026; xem [hướng dẫn và bằng chứng](docker-compose.md).
 
-1. Tạo phiên GPU mới ít nhất 300 câu để kiểm tra review trễ qua cửa sổ đầu tiên;
-   không tiếp tục giả định từ request 192 vì chưa hỗ trợ resume phiên.
-2. Kiểm tra dashboard cập nhật đúng chế độ, số request, review và báo cáo cuối phiên.
-3. Đóng gói API, Streamlit và MLflow bằng Docker Compose sau khi luồng này được kiểm tra.
-   GPU V0 hiện đã dùng container image của Modal; Docker Compose local chưa triển khai.
+## Phiên GPU hoàn chỉnh ngày 10/09/2026
+
+Phiên `20260910T021634-414bfdb0` hoàn tất **300 request suy luận thật trên Modal**,
+không có lỗi inference cuối cùng trả về API. Có một lần Modal preemption được nền tảng
+tự phục hồi như mô tả dưới đây. MLflow run: `97b1fbc454454b88be7ed414179646a5`.
+
+| Chỉ số | Kết quả |
+| --- | ---: |
+| Request đã lưu | 300 |
+| Review discovery / random audit | 75 / 25 |
+| Request bắt đầu chọn 100 mẫu review | 250 |
+| Request trả nhãn cho cả nhóm | 299 |
+| Nhãn trả sớm / review ngoài tập đã chọn | 0 / 0 |
+| Độ trễ nhãn tối thiểu, tính từ khi mẫu đến | 50 request |
+| Review intent cũ / OOS thật / intent mới | 83 / 17 / 0 |
+| Warm request | 298 |
+| Warm latency p50 / p95, cả lượt API–GPU–API | 1,012 / 1,418 giây |
+| Request đầu container | 2; 36,49 và 45,46 giây |
+| Tổng thời gian / throughput gồm cold start | 396,25 giây / 0,757 request/giây |
+
+Quan sát trực tiếp tại request 250 cho thấy queue có 100 mẫu được chọn nhưng chưa có
+nhãn; đến request 299 mới có 100 nhãn. Kiểm tra sau phiên đối chiếu toàn bộ review với
+oracle, chronology, tập được chọn và database. Việc đọc oracle để kiểm tra này diễn ra
+sau suy luận, không đưa nhãn vào đầu vào GPU. Cửa sổ monitoring đầu ghi nhận OOD 6,4%.
+
+Không có intent mới được xác nhận trong 100 review nên phiên này không yêu cầu retrain
+và không tạo snapshot. Snapshot 9 intent mới thuộc phiên **batch 1.300 request** trước
+đó, không phải kết quả của phiên GPU 300 câu. Champion vẫn là V0, model version 1 trong
+MLflow; không gửi job training hay promote model.
+
+Hai request được dịch vụ đánh dấu đầu container đã được tách khỏi thống kê warm.
+Log Modal xác nhận lúc **09:20:18 GMT+7**, container
+`ta-01M24HMKMQ7XS7EHSGGAZY8KMR` bị **preemption** (nền tảng thu hồi container) và Modal
+tự chạy lại cùng input trên container `ta-01M24HVJE8QB7GC7MWGNTKAYSR`. Request
+`evt_000180` bắt đầu lúc 09:20:14,36, mất 45,46 giây cả lượt và vẫn trả prediction thành
+công; phần suy luận trong container mới mất 1,14 giây. Database có đủ 300 event ID duy
+nhất, không mất hoặc ghi trùng request. Đây là một gián đoạn hạ tầng được phục hồi,
+không phải phiên hoàn toàn không có sự cố. `inference_error=null` chỉ phản ánh kết quả
+cuối cùng ở phía API; không đếm các lần thực thi bị gián đoạn bên Modal. Cơ chế khôi
+phục container của Modal vẫn có thể chạy lại input dù cấu hình `retries=0` cho lỗi hàm.
+
+Không coi p95 warm là p95 của toàn bộ traffic. Đây là demo CLINC phát lại tuần tự, không phải dữ liệu người dùng thật hay
+bài kiểm tra tải đồng thời. Tốc độ đặt 2 request/giây là trần, không phải throughput đạt được.
+
+Bằng chứng local nằm tại `runtime/modal/live/sessions/20260910T021634-414bfdb0/`:
+`summary.json`, `report.md`, `verification.json`, `observed-progress.jsonl`, selection,
+resolved reviews và policy evidence. MLflow đã lưu summary, settings, policy, báo cáo
+và audit tổng hợp; không upload nội dung request hoặc nhãn từng mẫu. Tag
+`live_review_audit=passed` xác nhận audit hoàn tất.
+
+Trước phiên thành công, phiên `20260910T021348-ec3cb584` thất bại ở 0 request khi Modal
+không có app đang triển khai. Bằng chứng lỗi được giữ trong run
+`4c0d3258f31748c698f083ef14805bbf`; sau đó triển khai lại app từ artifact đã kiểm tra.
+Không thay thế đầu ra GPU bằng mock và không gộp lần lỗi vào số liệu phiên thành công.
+
+Toàn bộ **88 test đạt** trong lần chạy ngày 10/09/2026. Dashboard được kiểm tra cập nhật
+số request trong lúc chạy và trạng thái hoàn tất cùng 100 review ở cuối phiên.
 
 Tài liệu nền tảng: [Modal lifecycle](https://modal.com/docs/guide/lifecycle-functions),
 [gọi dịch vụ đã triển khai](https://modal.com/docs/guide/trigger-deployed-functions),

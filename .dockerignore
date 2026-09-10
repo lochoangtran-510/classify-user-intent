@@ -1,0 +1,21 @@
+# Allow only application sources into the build context.
+**
+!Dockerfile
+!.dockerignore
+!pyproject.toml
+!README.md
+!requirements/
+!requirements/docker.txt
+!src/
+!src/**
+!apps/
+!apps/**
+!configs/
+!configs/**
+!pipelines/
+!pipelines/**
+!.streamlit/
+!.streamlit/config.toml
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/

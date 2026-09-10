@@ -1,0 +1,83 @@
+name: intent-mlops
+
+x-app: &app
+  image: intent-mlops:local
+  pull_policy: never
+  user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+  init: true
+  restart: "no"
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  mlflow:
+    <<: *app
+    build:
+      context: .
+      args:
+        PROJECT_DIR: ${PWD:?Run docker compose from the project root}
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --workers
+      - "1"
+      - --backend-store-uri
+      - sqlite:///${PWD}/runtime/mlflow.db
+      - --default-artifact-root
+      - ${PWD}/runtime/mlartifacts
+      - --no-serve-artifacts
+      - --allowed-hosts
+      - "mlflow:5000,localhost:*,127.0.0.1:*"
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-5001}:5000"
+    volumes:
+      - ./runtime:${PWD}/runtime
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 30s
+
+  api:
+    <<: *app
+    environment:
+      INTENT_MLOPS_CONFIG: configs/docker_runtime.yaml
+    ports:
+      - "127.0.0.1:${API_PORT:-8001}:8000"
+    volumes:
+      - ./runtime:${PWD}/runtime
+      - ./data:${PWD}/data:ro
+      - ./artifacts:${PWD}/artifacts
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 6
+
+  dashboard:
+    <<: *app
+    command: ["python", "-m", "streamlit", "run", "apps/dashboard/streamlit_app.py", "--server.address", "0.0.0.0", "--server.port", "8501"]
+    environment:
+      INTENT_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-8501}:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 6

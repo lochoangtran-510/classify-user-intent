@@ -54,6 +54,19 @@ Output Contract ---- Quality Gate ---- Registry ---- Deployment pointer
 
 ## Cài đặt
 
+Để chạy cùng lúc FastAPI, Streamlit và MLflow bằng Docker, từ thư mục gốc dự án:
+
+```bash
+docker compose up -d --build --wait
+```
+
+Dashboard: <http://127.0.0.1:8501>; API: <http://127.0.0.1:8001/docs>;
+MLflow: <http://127.0.0.1:5001>. Database, artifact và snapshot được lưu ở máy,
+không mất khi xóa/tạo lại container. Xem [hướng dẫn Docker Compose](docs/docker-compose.md)
+về demo batch không cần GPU, quyền thư mục và cấu hình Modal tùy chọn.
+
+Nếu chạy trực tiếp bằng Python:
+
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -e '.[dev,mlflow]'

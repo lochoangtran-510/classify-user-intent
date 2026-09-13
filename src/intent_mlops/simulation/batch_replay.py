@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from pathlib import Path
+from time import perf_counter
 
 from intent_mlops.data.confirmed import materialize_confirmed_training_rows
 from intent_mlops.db.repository import SQLiteRepository
@@ -68,7 +69,12 @@ def replay_batch(
     live_gateway=None, limit: int | None = None, wall_clock: bool = False,
     before_event: Callable[[], bool] | None = None,
     on_progress: Callable[[dict], None] | None = None,
+    selector_factory=None, stop_on_retrain: bool = True, window_encoder=None,
 ) -> dict:
+    if selector_factory is not None and window_encoder is not None:
+        raise ValueError("Choose one review selector")
+    if live_gateway is not None and (selector_factory is not None or not stop_on_retrain):
+        raise ValueError("Review experiments are offline only")
     if limit is not None and not 1 <= limit <= 2000:
         raise ValueError("development limit must be between 1 and 2000")
     if live_gateway is None:
@@ -108,6 +114,7 @@ def replay_batch(
     processed = 0
     arrived = []
     inference_error = None
+    selection_seconds = 0.0
     def progress():
         return {"events_processed": processed, "review_samples_resolved": len(resolved),
                 "review_samples_selected": sum(len(row["selected"]) for row in selections),
@@ -153,14 +160,30 @@ def replay_batch(
                 predicted_intent_distribution={key: count / window_size for key, count in counts.items()},
                 trigger_status="DRIFT_ALERT" if anomalous else "STABLE",
             ))
-            selection = StratifiedReviewSelector(
+            selection_started = perf_counter()
+            factory = selector_factory or StratifiedReviewSelector
+            extra = {}
+            if window_encoder is not None:
+                from intent_mlops.retraining.cluster_review import ClusterReviewSelector
+
+                factory = ClusterReviewSelector
+                extra["embeddings"] = window_encoder([
+                    {"event_id": item.event_id, "text": item.text} for item in current_window
+                ])
+            selection = factory(
+                **extra,
                 budget=int(selected["review_budget_per_window"]),
                 audit_fraction=float(draft["review"]["audit_fraction"]),
                 seed=int(settings["seed"]) + window_number,
             ).select([ReviewCandidate.from_prediction(item) for item in current_window])
+            window_selection_seconds = perf_counter() - selection_started
+            selection_seconds += window_selection_seconds
             repository.enqueue_review_selection(selection, reason="STREAM_STRATIFIED_REVIEW",
                                                 created_at=event.timestamp)
             selections.append({"window_id": window_id, "selected_at_sequence": sequence,
+                               "selection_seconds": window_selection_seconds,
+                               "review_strategy": "cluster" if window_encoder else
+                                   "custom" if selector_factory else "ood",
                                **selection.to_dict()})
             observations.append(asdict(observation))
             pending.append((window_number, observation, selection, alerts, list(current_window)))
@@ -207,7 +230,7 @@ def replay_batch(
             decision = policy.decide(evidence, decided_at=event.timestamp)
             write_json(output / "evidence" / f"{observation.window_id}.json", evidence.to_dict())
             decisions.save(decision)
-            if decision.action == RetrainAction.RETRAIN_REQUEST:
+            if decision.action == RetrainAction.RETRAIN_REQUEST and first_request is None:
                 first_request = {"at_sequence": sequence, "decision": decision.to_dict()}
                 write_json(output / "retrain-decision.json", decision.to_dict())
                 materialized = materialize_confirmed_training_rows(
@@ -216,10 +239,11 @@ def replay_batch(
                 )
                 write_jsonl(output / "confirmed-new.jsonl", list(materialized.rows))
                 write_json(output / "confirmed-new-manifest.json", materialized.manifest)
-                break
+                if stop_on_retrain:
+                    break
         if on_progress:
             on_progress(progress())
-        if first_request:
+        if first_request and stop_on_retrain:
             break
     write_jsonl(output / "resolved-reviews.jsonl", resolved)
     write_jsonl(output / "review-selection.jsonl", selections)
@@ -239,6 +263,9 @@ def replay_batch(
         "training_jobs_launched": 0, "gpu_minutes_training": None,
         "unclosed_window_events": len(current_window),
         "inference_error": inference_error,
+        "stop_on_retrain": stop_on_retrain,
+        "review_strategy": "cluster" if window_encoder else "custom" if selector_factory else "ood",
+        "review_selection_seconds": selection_seconds,
     }
     write_json(output / "summary.json", summary)
     return summary

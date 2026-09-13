@@ -169,6 +169,8 @@ def stream_controls():
     if info.get("session_id"):
         st.write("Nguồn của phiên:", "**GPU Modal từng câu**" if info.get("mode") == "live"
                  else "**Batch Kaggle có sẵn**")
+        st.caption("Review: Cluster, ngân sách 20%" if info.get("review_strategy", "ood").startswith("cluster")
+                   else "Review: OOD, ngân sách 40%")
     st.write(f"Trạng thái: **{info.get('status', 'IDLE')}** · "
              f"{info.get('events_processed', 0)} request · "
              f"{info.get('review_samples_resolved', 0)} review đã trả nhãn")
@@ -177,11 +179,14 @@ def stream_controls():
     with st.form("start_stream"):
         mode = st.selectbox("Nguồn prediction cho phiên mới", ["Batch Kaggle có sẵn", "GPU Modal từng câu"],
                             disabled=active)
+        review = st.selectbox("Cách chọn câu review", ["OOD — ngân sách 40%", "Cluster — ngân sách 20%"],
+                              disabled=active)
         rate = st.number_input("Tốc độ tối đa (request/giây)", min_value=.1, max_value=100., value=1.)
         limit = st.number_input("Số câu tối đa (Stage 1)", min_value=1, max_value=2000, value=300)
         start = st.form_submit_button("Bắt đầu phiên mới", disabled=active)
     if start and send("/stream/start", {"mode": "live" if mode.startswith("GPU") else "batch",
-                                       "rate": rate, "limit": limit}):
+                                       "rate": rate, "limit": limit,
+                                       "review_strategy": "cluster20" if review.startswith("Cluster") else "ood"}):
         st.rerun()
     if st.button("Dừng stream", disabled=not active) and send("/stream/stop", {}):
         st.rerun()

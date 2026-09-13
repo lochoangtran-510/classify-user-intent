@@ -50,7 +50,9 @@ class LiveStreamController:
     def _save(self):
         write_json(self.runtime / "current-stream.json", self.info)
 
-    def start(self, mode: str, rate: float, limit: int):
+    def start(self, mode: str, rate: float, limit: int, review_strategy: str = "ood"):
+        if review_strategy not in {"ood", "cluster20"}:
+            raise ValueError("Choose ood or cluster20 review")
         if mode not in {"batch", "live"} or not math.isfinite(rate) or not .1 <= rate <= 100:
             raise ValueError("Choose batch/live and a rate between 0.1 and 100 requests/s")
         if not 1 <= limit <= 2000:
@@ -65,6 +67,7 @@ class LiveStreamController:
             self.repository = None
             self.info = {"session_id": session, "status": "RUNNING", "mode": mode,
                          "rate": rate, "limit": limit, "events_processed": 0,
+                         "review_strategy": review_strategy,
                          "review_samples_resolved": 0, "started_at": datetime.now(UTC).isoformat()}
             self.stop_event.clear()
             self._save()
@@ -126,12 +129,20 @@ class LiveStreamController:
             settings = yaml.safe_load((root / "configs/stream_development.yaml").read_text())
             draft = yaml.safe_load((root / "configs/retrain_policy_stage1.yaml").read_text())
             training = yaml.safe_load((root / "configs/training_policy_stage1.yaml").read_text())
+            encoder = None
+            if self.state()["review_strategy"] == "cluster20":
+                from intent_mlops.retraining.online_embeddings import OnlineReviewEncoder
+
+                settings["selected"]["review_budget_per_window"] = 50
+                encoder = OnlineReviewEncoder(root / "runtime/review-embeddings")
             summary = replay_batch(
                 bundle=bundle, stream=data / "stream.jsonl", oracle=data / "oracle.jsonl",
                 output=output, draft=draft, settings=settings, training_policy=training,
                 live_gateway=self.gateway if self.state()["mode"] == "live" else None,
                 limit=self.state()["limit"], wall_clock=True,
-                before_event=before_event, on_progress=progress)
+                before_event=before_event, on_progress=progress, window_encoder=encoder)
+            if encoder is not None:
+                write_json(output / "review_encoder.json", encoder.metadata)
             with self.lock:
                 self.info["status"] = "FINALIZING"
                 self._save()

@@ -11,7 +11,8 @@ from tests.test_batch_replay import make_batch, small_policy
 
 
 @pytest.mark.parametrize("stop_after,fail_at", [(2, None), (12, 3), (12, None)])
-def test_live_stream_only_sends_public_text_and_preserves_delay(tmp_path, stop_after, fail_at):
+@pytest.mark.parametrize("cluster", [False, True])
+def test_live_stream_only_sends_public_text_and_preserves_delay(tmp_path, stop_after, fail_at, cluster):
     bundle, stream, oracle = make_batch(tmp_path)
     manifest = json.loads((bundle / "stream_manifest.json").read_text())
     manifest["threshold"] = .1
@@ -26,17 +27,31 @@ def test_live_stream_only_sends_public_text_and_preserves_delay(tmp_path, stop_a
                                 detector_score=.01, server_latency_ms=10, cold_start=False)
     gateway = SimpleNamespace(manifest=manifest, manifest_sha256="fixture", predict=predict)
     draft, settings, training = small_policy()
+    embedded = []
+    def encoder(rows):
+        import numpy as np
+
+        assert all(set(r) == {"text", "event_id"} for r in rows)
+        assert all(r["text"] in calls for r in rows)
+        assert len(rows) == settings["selected"]["window_size"]
+        embedded.extend(r["event_id"] for r in rows)
+        assert len(embedded) == len(set(embedded))
+        return {r["event_id"]: np.array([1., float(i + 1)]) for i, r in enumerate(rows)}
     output = tmp_path / "out"
     result = replay_batch(bundle=bundle, stream=stream, oracle=oracle, output=output,
                           draft=draft, settings=settings, training_policy=training,
                           live_gateway=gateway, limit=12, wall_clock=True,
-                          before_event=lambda: len(calls) < stop_after)
+                          before_event=lambda: len(calls) < stop_after,
+                          window_encoder=encoder if cluster else None)
     assert result["prediction_source"] == "live_modal_gpu"
     if stop_after == 2 or fail_at:
         assert result["events_processed"] == 2
         assert result["review_samples_resolved"] == 0
         assert bool(result["inference_error"]) == bool(fail_at)
     else:
+        if cluster:
+            assert embedded
+            assert result["review_strategy"] == "cluster"
         assert result["first_retrain_request"]
         reviews = [json.loads(line) for line in (output / "resolved-reviews.jsonl").read_text().splitlines()]
         assert {r["stratum"] for r in reviews} == {"DISCOVERY", "RANDOM_AUDIT"}
@@ -56,6 +71,8 @@ def test_controller_rejects_duplicates_stops_and_preserves_restart_state(tmp_pat
     monkeypatch.setattr(module.LiveStreamController, "_run", wait_run)
     controller = LiveStreamController(tmp_path, None)
     try:
+        with pytest.raises(ValueError, match="review"):
+            controller.start("batch", 1, 10, "invalid")
         with pytest.raises(ValueError, match="unavailable"):
             controller.start("live", 1, 10)
         info = controller.start("batch", 1, 10)

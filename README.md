@@ -272,6 +272,9 @@ Chi tiết các field bắt buộc và hai điểm cần tích hợp nằm trong
 
 ## Phần còn phải chạy bằng dữ liệu thực nghiệm
 
+- Đã so sánh chọn review theo cụm với OOD ở ngân sách 10/20/40% trên Stage 1;
+  xem [kết quả và cách chạy lại](docs/review-clustering-experiment.md).
+  Cluster 20% là cấu hình thử tiếp, chưa thay policy đang phục vụ.
 - Backend mock vẫn dùng keyword để kiểm thử. Backend Modal đã dùng V0 + frozen prototype
   cosine distance; confidence là P(known scope), không phải xác suất đúng intent.
 - `predictions.parquet` của fake backend chỉ là placeholder để kiểm thử contract.

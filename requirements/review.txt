@@ -1,0 +1,6 @@
+# Match the CPU encoder/clustering environment used by the Stage-1 comparison.
+fastembed==0.7.4
+numpy==2.5.2
+scikit-learn==1.9.0
+onnxruntime==1.30.0
+tokenizers==0.23.2

@@ -11,7 +11,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY pyproject.toml README.md ./
 COPY requirements/docker.txt requirements/docker.txt
 COPY src/ src/
-RUN pip install --no-cache-dir -c requirements/docker.txt -e '.[dashboard,mlflow,modal]'
+RUN pip install --no-cache-dir -c requirements/docker.txt -e '.[dashboard,mlflow,modal,review]'
+COPY requirements/review.txt requirements/review.txt
+RUN pip install --no-cache-dir -r requirements/review.txt
 COPY apps/ apps/
 COPY configs/ configs/
 COPY pipelines/ pipelines/

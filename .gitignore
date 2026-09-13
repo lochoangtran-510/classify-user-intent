@@ -47,3 +47,4 @@ data/replay/*
 *.db
 *.sqlite
 mlruns/
+/:memory:.ses

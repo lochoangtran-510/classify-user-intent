@@ -1,0 +1,11 @@
+# Offline development experiment, not an update to the serving policy.
+limit: 2000
+budgets: [25, 50, 100]
+seeds: [42, 43, 44]
+methods: [ood, cluster]
+audit_fraction: 0.25
+cluster:
+  pool_budget_multiplier: 3
+  representatives_per_cluster_target: 3
+  n_init: 10
+comparison: fixed_horizon_frozen_v0_with_first_retrain_recorded

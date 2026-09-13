@@ -12,9 +12,11 @@ def main():
     parser.add_argument("--mode", choices=["live", "batch"], default="batch")
     parser.add_argument("--rate", type=float, default=1)
     parser.add_argument("--limit", type=int, default=300)
+    parser.add_argument("--review-strategy", choices=["ood", "cluster20"], default="ood")
     args = parser.parse_args()
     with httpx.Client(base_url=args.api, timeout=30, trust_env=False) as client:
-        response = client.post("/stream/start", json={"mode": args.mode, "rate": args.rate, "limit": args.limit})
+        response = client.post("/stream/start", json={"mode": args.mode, "rate": args.rate,
+                                                    "limit": args.limit, "review_strategy": args.review_strategy})
         response.raise_for_status()
         session = response.json()["session_id"]
         print(f"Session: {session}", flush=True)

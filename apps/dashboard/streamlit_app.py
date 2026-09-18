@@ -188,6 +188,20 @@ def stream_controls():
                                        "rate": rate, "limit": limit,
                                        "review_strategy": "cluster20" if review.startswith("Cluster") else "ood"}):
         st.rerun()
+    with st.expander("Tiếp tục sang Stage 2 với policy đã khóa"):
+        st.caption("Giữ dữ liệu Stage 1, tiếp tục từ request 1.801. Dùng V0 trên Modal và "
+                   "cluster review 20%; tự dừng khi cần retrain, chưa gửi job train.")
+        with st.form("continue_stream"):
+            continuation_rate = st.number_input("Tốc độ phiên tiếp diễn", min_value=.1,
+                                                max_value=100., value=1.)
+            continuation_limit = st.number_input("Số request mới tối đa", min_value=1,
+                                                 max_value=2200, value=2200)
+            continue_start = st.form_submit_button("Chạy phiên tiếp diễn", disabled=active)
+        if continue_start and send("/stream/start", {
+            "mode": "live", "review_strategy": "cluster20", "continuation": True,
+            "rate": continuation_rate, "limit": continuation_limit,
+        }):
+            st.rerun()
     if st.button("Dừng stream", disabled=not active) and send("/stream/stop", {}):
         st.rerun()
     if active:

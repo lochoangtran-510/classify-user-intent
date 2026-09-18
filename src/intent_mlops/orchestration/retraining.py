@@ -202,6 +202,7 @@ class RetrainingOrchestrator:
                 self.new_intent_accumulator.rollover_after_promotion(
                     new_champion_version=champion.version,
                     promoted_at=self._now(),
+                    supported_intents={item["name"] for item in schema["intents"]},
                 )
             return RetrainingOutcome(
                 job_id=job_id,

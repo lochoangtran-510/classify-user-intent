@@ -54,10 +54,11 @@ class CompleteReviewRequest(BaseModel):
 
 
 class StreamStartRequest(BaseModel):
+    continuation: bool = False
     review_strategy: str = Field(default="ood", pattern="^(ood|cluster20)$")
     mode: str = Field(default="batch", pattern="^(batch|live)$")
     rate: float = Field(default=1, ge=.1, le=100, allow_inf_nan=False)
-    limit: int = Field(default=300, ge=1, le=2000)
+    limit: int = Field(default=300, ge=1, le=4000)
 
 
 class StreamRateRequest(BaseModel):
@@ -103,7 +104,8 @@ def create_app(config_path: str | None = None) -> FastAPI:
     @app.post("/stream/start")
     async def stream_start(request: StreamStartRequest):
         try:
-            return require_stream().start(request.mode, request.rate, request.limit, request.review_strategy)
+            return require_stream().start(request.mode, request.rate, request.limit, request.review_strategy,
+                                          continuation=request.continuation)
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 

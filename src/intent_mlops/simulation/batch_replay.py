@@ -70,49 +70,94 @@ def replay_batch(
     before_event: Callable[[], bool] | None = None,
     on_progress: Callable[[dict], None] | None = None,
     selector_factory=None, stop_on_retrain: bool = True, window_encoder=None,
+    continuation: dict | None = None, continuation_source: Path | None = None,
 ) -> dict:
     if selector_factory is not None and window_encoder is not None:
         raise ValueError("Choose one review selector")
     if live_gateway is not None and (selector_factory is not None or not stop_on_retrain):
         raise ValueError("Review experiments are offline only")
-    if limit is not None and not 1 <= limit <= 2000:
+    maximum = 4000 if continuation is not None else 2000
+    if limit is not None and not 1 <= limit <= maximum:
         raise ValueError("development limit must be between 1 and 2000")
+    state = None
+    offset = 0
+    if continuation is not None:
+        from intent_mlops.simulation.continuation import ProspectivePolicy, inspect_source
+
+        if continuation_source is None or selector_factory is not None or window_encoder is None:
+            raise ValueError("Locked continuation requires source state and cluster encoder")
+        if not stop_on_retrain:
+            raise ValueError("Continuation must stop at retrain")
+        protocol = continuation["protocol"]
+        if canonical_sha256(protocol) != continuation["protocol_sha256"]:
+            raise ValueError("Continuation hash mismatch")
+        state = inspect_source(continuation_source, stream, protocol)
+        offset = state["count"]
+        # No caller overrides can silently alter the locked experimental choices.
+        draft = protocol["retrain"]
+        settings = {"selected": draft["selected"], "seed": protocol["review"]["seed"],
+                    "development_baseline": protocol["monitoring_baseline"],
+                    "replay_per_old_intent": protocol["training"]["data"]["replay_per_old_intent"]}
+        training_policy = protocol["training"]
+        policy = ProspectivePolicy(draft)
+    else:
+        policy = DevelopmentRetrainPolicy(draft, settings["selected"])
+    all_public = public_stream(stream)
+    end = min(offset + (limit or maximum), maximum, len(all_public))
+    if offset >= end:
+        raise ValueError("No requests remain within the declared replay horizon")
     if live_gateway is None:
         events, manifest = load_batch_events(bundle, stream)
-        events = events[:limit]
+        if len(events) < end:
+            if continuation is not None:
+                raise ValueError("Batch predictions do not cover the continuation horizon")
+            end = len(events)
+        events = events[offset:end]
         sources = [{"event_id": e.event_id, "timestamp": e.timestamp, "text": e.text} for e in events]
     else:
-        # Only public text crosses the remote inference boundary. No batch predictions are read.
         manifest = live_gateway.manifest
-        sources = public_stream(stream, limit or 2000)
+        sources = all_public[offset:end]
         events = []
-    if len(sources) > 2000:
-        raise ValueError("development replay cannot consume Stage 2/3")
+    if continuation is not None and manifest["model_version"] != protocol["stage1_closed"]["champion"]:
+        raise ValueError("Continuation gateway is not the locked champion")
     if output.exists() and any(output.iterdir()):
         raise ValueError("replay output must be empty; use a new experiment directory")
-    policy = DevelopmentRetrainPolicy(draft, settings["selected"])
     selected = settings["selected"]
     window_size = int(selected["window_size"])
     baseline = settings["development_baseline"]
     threshold = float(draft["monitoring"]["low_confidence_threshold"])
-    oracle_service = DelayedReviewOracle(oracle, [row["event_id"] for row in sources])
+    oracle_service = DelayedReviewOracle(oracle, [row["event_id"] for row in all_public[:end]])
     labels = set(manifest["intent_to_domain"])
     output.mkdir(parents=True, exist_ok=True)
+    if state is not None:
+        from intent_mlops.simulation.continuation import restore_source
+
+        restore_source(continuation_source, output)
+        write_json(output / "continuation-lock.json", continuation)
+        write_json(output / "continuation-import.json", {
+            "source": str(continuation_source), "offset": offset,
+            "last_failed_payload_sha256": state["last_failed_payload"],
+            "last_retrain_sequence": state["last_retrain_sequence"],
+            "source_sha256": {name: sha256_file(continuation_source / name) for name in
+                              ("app.db", "accumulator.json", "resolved-reviews.jsonl",
+                               "review-selection.jsonl", "monitoring.jsonl", "summary.json")},
+        })
     repository = SQLiteRepository(output / "app.db")
     repository.initialize()
     accumulator = NewIntentAccumulatorStore(output / "accumulator.json")
     decisions = RetrainDecisionStore(output / "decisions")
     write_json(output / "development_policy.json", policy.envelope)
     write_json(output / "replay_settings.json", settings)
-    pending = []
-    resolved = []
-    selections = []
-    observations = []
-    alerts = 0
+    pending = state["pending"] if state else []
+    resolved = state["resolved"] if state else []
+    selections = state["selections"] if state else []
+    observations = state["observations"] if state else []
+    alerts = state["alerts"] if state else 0
     first_request = None
-    current_window = []
-    processed = 0
-    arrived = []
+    current_window = state["current_window"] if state else []
+    processed = offset
+    arrived = [{"event_id": e.event_id, "text": e.text, "timestamp": e.timestamp}
+               for e in state["events"]] if state else []
     inference_error = None
     selection_seconds = 0.0
     def progress():
@@ -120,12 +165,13 @@ def replay_batch(
                 "review_samples_selected": sum(len(row["selected"]) for row in selections),
                 "new_intent_counts": accumulator.counts(), "first_retrain_request": first_request}
 
-    for sequence, source in enumerate(sources, 1):
+    for local_sequence, source in enumerate(sources, 1):
+        sequence = offset + local_sequence
         if before_event and not before_event():
             break
         timestamp = datetime.now(UTC).isoformat() if wall_clock else source["timestamp"]
         if live_gateway is None:
-            event = replace(events[sequence - 1], timestamp=timestamp)
+            event = replace(events[local_sequence - 1], timestamp=timestamp)
         else:
             try:
                 prediction = live_gateway.predict(source["text"])
@@ -223,7 +269,9 @@ def replay_batch(
                 consecutive_alert_windows=consecutive, window_reviews=tuple(reviews),
                 new_intent_reviews=accumulator.records(),
                 new_intent_age_windows=accumulator.age_windows(current_window_sequence=number),
-                requests_since_last_retrain=sequence, windows_since_last_retrain=number,
+                requests_since_last_retrain=sequence - (state["last_retrain_sequence"] if state else 0),
+                windows_since_last_retrain=max(0, number - (state["last_retrain_window"] if state else 0)),
+                last_failed_payload_sha256=state["last_failed_payload"] if state else None,
                 training_policy_sha256=canonical_sha256(training_policy),
                 monitoring_baseline_sha256=canonical_sha256(baseline),
             )
@@ -256,6 +304,9 @@ def replay_batch(
         "stream_manifest_sha256": (live_gateway.manifest_sha256 if live_gateway
                                    else sha256_file(bundle / "stream_manifest.json")),
         "oracle_sha256": sha256_file(oracle), "events_processed": processed,
+        "session_events_processed": processed - offset,
+        "continuation_protocol_sha256": continuation["protocol_sha256"] if continuation else None,
+        "policy_prospectively_locked": continuation is not None,
         "review_samples_selected": sum(len(row["selected"]) for row in selections),
         "review_samples_resolved": len(resolved),
         "review_samples_pending": sum(len(row["selected"]) for row in selections) - len(resolved),

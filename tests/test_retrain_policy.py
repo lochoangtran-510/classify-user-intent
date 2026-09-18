@@ -203,7 +203,8 @@ def test_new_intent_accumulator_is_idempotent_and_preserves_history(
     assert store.counts() == {"new-a": 1}
 
     store.rollover_after_promotion(
-        new_champion_version="v1", promoted_at="2026-09-06T00:00:00+00:00"
+        new_champion_version="v1", promoted_at="2026-09-06T00:00:00+00:00",
+        supported_intents={"new-a"}
     )
     snapshot = store.snapshot()
     assert store.counts() == {}
@@ -447,3 +448,35 @@ def test_orchestrator_requires_retrain_request_and_resets_active_baseline(
     assert job["retrain_payload_sha256"] == decision.retrain_payload_sha256
     assert baseline_store.state()["pending_champion_version"] == "1"
     assert (tmp_path / "output" / "retrain_decision.json").is_file()
+
+
+def test_promotion_keeps_unserved_labels_and_original_provenance(tmp_path: Path) -> None:
+    store = NewIntentAccumulatorStore(tmp_path / "accumulator.json")
+    learned = _review("a", ReviewResult.NEW_INTENT, label="new-a")
+    pending = _review("b", ReviewResult.NEW_INTENT, label="new-b")
+    for record in (learned, pending):
+        store.add(record, reviewed_at="2026-09-01", window_sequence=2)
+    store.rollover_after_promotion(
+        new_champion_version="v1", promoted_at="2026-09-02",
+        supported_intents={"new-a"},
+    )
+    assert store.records() == (pending,)
+    assert store.age_windows(current_window_sequence=7) == {"new-b": 5}
+    assert not store.add(pending, reviewed_at="2026-09-03", window_sequence=7)
+    with pytest.raises(RetrainProtocolError):
+        store.add(replace(pending, sample_id="stale"), reviewed_at="2026-09-03")
+    store.add(replace(pending, sample_id="c", source_model_version="v1"),
+              reviewed_at="2026-09-03", window_sequence=7)
+    before = store.snapshot()
+    store.rollover_after_promotion(
+        new_champion_version="v1", promoted_at="2026-09-03",
+        supported_intents={"new-a"},
+    )
+    assert store.snapshot() == before
+    assert store.counts() == {"new-b": 2}
+    assert before["history"][0]["intents"]["new-b"]["samples"]["b"]["review"] == pending.to_dict()
+    evidence = replace(_evidence(), champion_version="v1", window_reviews=(),
+                       new_intent_reviews=store.records(), new_intent_age_windows={"new-b": 5})
+    assert evidence.samples_per_new_intent == {"new-b": 2}
+    with pytest.raises(RetrainProtocolError, match="mixes champion"):
+        replace(evidence, window_reviews=(pending,))

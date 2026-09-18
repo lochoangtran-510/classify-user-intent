@@ -24,21 +24,35 @@ def verify(directory):
     oracle = {r["event_id"]: r for r in read_jsonl(data / "oracle.jsonl")}
     assert sha256_file(data / "oracle.jsonl") == summary["oracle_sha256"]
     events = sorted(
-        SQLiteRepository(directory / "app.db").list_prediction_events(2000),
+        SQLiteRepository(directory / "app.db").list_prediction_events(4000),
         key=lambda e: e.event_id,
     )
     assert [e.event_id for e in events] == [r["event_id"] for r in public]
     assert all(e.text == r["text"] for e, r in zip(events, public, strict=True))
     by_id = {e.event_id: e for e in events}
     settings = json.loads((directory / "replay_settings.json").read_text())
-    expected_settings = yaml.safe_load((ROOT / "configs/stream_development.yaml").read_text())
-    budget = 50 if summary.get("review_strategy") == "cluster" else 100
-    expected_settings["selected"]["review_budget_per_window"] = budget
-    assert settings == expected_settings
-    draft = yaml.safe_load((ROOT / "configs/retrain_policy_stage1.yaml").read_text())
-    assert json.loads((directory / "development_policy.json").read_text()) == (
-        DevelopmentRetrainPolicy(draft, expected_settings["selected"]).envelope
-    )
+    if summary.get("policy_prospectively_locked"):
+        from intent_mlops.simulation.continuation import ProspectivePolicy, load_lock
+
+        lock = load_lock(directory / "continuation-lock.json", ROOT)
+        protocol = lock["protocol"]
+        assert lock["protocol_sha256"] == summary["continuation_protocol_sha256"]
+        draft = protocol["retrain"]
+        budget = draft["selected"]["review_budget_per_window"]
+        expected_settings = {"selected": draft["selected"], "seed": protocol["review"]["seed"],
+                             "development_baseline": protocol["monitoring_baseline"],
+                             "replay_per_old_intent": protocol["training"]["data"]["replay_per_old_intent"]}
+        assert settings == expected_settings
+        assert json.loads((directory / "development_policy.json").read_text()) == ProspectivePolicy(draft).envelope
+    else:
+        expected_settings = yaml.safe_load((ROOT / "configs/stream_development.yaml").read_text())
+        budget = 50 if summary.get("review_strategy") == "cluster" else 100
+        expected_settings["selected"]["review_budget_per_window"] = budget
+        assert settings == expected_settings
+        draft = yaml.safe_load((ROOT / "configs/retrain_policy_stage1.yaml").read_text())
+        assert json.loads((directory / "development_policy.json").read_text()) == (
+            DevelopmentRetrainPolicy(draft, expected_settings["selected"]).envelope
+        )
     selections = read_jsonl(directory / "review-selection.jsonl")
     reviews = read_jsonl(directory / "resolved-reviews.jsonl")
     reviewed = {r["sample_id"]: r for r in reviews}

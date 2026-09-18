@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -38,8 +39,6 @@ class NewIntentAccumulatorStore:
         active = state["active"]
         if active["champion_version"] is None:
             active["champion_version"] = record.source_model_version
-        if active["champion_version"] != record.source_model_version:
-            raise RetrainProtocolError("new-intent evidence does not belong to the active champion")
         for label, intent in active["intents"].items():
             samples = intent["samples"]
             if record.sample_id not in samples:
@@ -52,6 +51,8 @@ class NewIntentAccumulatorStore:
                     "sample ID was already accumulated with different ground truth"
                 )
             return False
+        if active["champion_version"] != record.source_model_version:
+            raise RetrainProtocolError("new-intent evidence does not belong to the active champion")
         label = str(record.resolved_label)
         intent = active["intents"].setdefault(
             label,
@@ -108,11 +109,21 @@ class NewIntentAccumulatorStore:
             ages[label] = current_window_sequence - int(first)
         return ages
 
-    def rollover_after_promotion(self, *, new_champion_version: str, promoted_at: str) -> None:
+    def rollover_after_promotion(
+        self, *, new_champion_version: str, promoted_at: str,
+        supported_intents: Collection[str],
+    ) -> None:
         if not new_champion_version.strip() or not promoted_at.strip():
             raise RetrainProtocolError("promotion version and timestamp are required")
+        if isinstance(supported_intents, str) or not supported_intents:
+            raise RetrainProtocolError("explicit nonempty champion intent set is required")
+        supported = set(supported_intents)
+        if any(not isinstance(label, str) or not label.strip() for label in supported):
+            raise RetrainProtocolError("champion intents must be nonempty strings")
         state = self._read()
         active = state["active"]
+        if active["champion_version"] == new_champion_version:
+            return  # A repeated deployment callback must not archive evidence twice.
         if active["champion_version"] is not None or active["intents"]:
             state["history"].append(
                 {
@@ -123,7 +134,9 @@ class NewIntentAccumulatorStore:
             )
         state["active"] = {
             "champion_version": new_champion_version,
-            "intents": {},
+            # Keep original source_model_version and timestamps for provenance.
+            "intents": {label: intent for label, intent in active["intents"].items()
+                        if label not in supported},
         }
         self._write(state)
 

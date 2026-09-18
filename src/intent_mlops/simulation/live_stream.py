@@ -1,4 +1,4 @@
-"""One paced, isolated Stage-1 stream session per API process."""
+"""Paced isolated replay, including verified continuation from the rejected candidate."""
 from __future__ import annotations
 
 import json
@@ -50,15 +50,22 @@ class LiveStreamController:
     def _save(self):
         write_json(self.runtime / "current-stream.json", self.info)
 
-    def start(self, mode: str, rate: float, limit: int, review_strategy: str = "ood"):
+    def start(self, mode: str, rate: float, limit: int, review_strategy: str = "ood",
+              continuation: bool = False):
         if review_strategy not in {"ood", "cluster20"}:
             raise ValueError("Choose ood or cluster20 review")
         if mode not in {"batch", "live"} or not math.isfinite(rate) or not .1 <= rate <= 100:
             raise ValueError("Choose batch/live and a rate between 0.1 and 100 requests/s")
-        if not 1 <= limit <= 2000:
+        if not 1 <= limit <= (4000 if continuation else 2000):
             raise ValueError("Stage-1 limit must be between 1 and 2000")
         if mode == "live" and self.gateway is None:
             raise ValueError("Live GPU backend is unavailable")
+        if continuation:
+            if mode != "live" or review_strategy != "cluster20":
+                raise ValueError("Locked continuation requires live GPU and cluster20")
+            from intent_mlops.simulation.continuation import preflight
+
+            preflight(PROJECT_ROOT, self.gateway)
         with self.lock:
             if self.info["status"] in ACTIVE or (self.thread and self.thread.is_alive()):
                 raise ValueError("A stream is already running")
@@ -67,7 +74,7 @@ class LiveStreamController:
             self.repository = None
             self.info = {"session_id": session, "status": "RUNNING", "mode": mode,
                          "rate": rate, "limit": limit, "events_processed": 0,
-                         "review_strategy": review_strategy,
+                         "review_strategy": review_strategy, "continuation": continuation,
                          "review_samples_resolved": 0, "started_at": datetime.now(UTC).isoformat()}
             self.stop_event.clear()
             self._save()
@@ -129,18 +136,40 @@ class LiveStreamController:
             settings = yaml.safe_load((root / "configs/stream_development.yaml").read_text())
             draft = yaml.safe_load((root / "configs/retrain_policy_stage1.yaml").read_text())
             training = yaml.safe_load((root / "configs/training_policy_stage1.yaml").read_text())
+            continuation = None
+            continuation_source = None
+            if self.state().get("continuation"):
+                from intent_mlops.simulation.continuation import load_lock, preflight
+
+                report = preflight(root, self.gateway)
+                continuation = load_lock(root / "configs/continual_stage2_lock.json", root)
+                protocol = continuation["protocol"]
+                continuation_source = root / protocol["continuation"]["source_session"]
+                draft = protocol["retrain"]
+                settings = {"selected": draft["selected"], "seed": protocol["review"]["seed"],
+                            "development_baseline": protocol["monitoring_baseline"],
+                            "replay_per_old_intent": protocol["training"]["data"]["replay_per_old_intent"]}
+                training = protocol["training"]
             encoder = None
             if self.state()["review_strategy"] == "cluster20":
                 from intent_mlops.retraining.online_embeddings import OnlineReviewEncoder
 
                 settings["selected"]["review_budget_per_window"] = 50
                 encoder = OnlineReviewEncoder(root / "runtime/review-embeddings")
+                if continuation is not None:
+                    expected = continuation["protocol"]["review"]["encoder"]
+                    for key in ("model", "model_files_sha256", "packages"):
+                        if encoder.metadata[key] != expected[key]:
+                            raise ValueError(f"Locked review encoder mismatch: {key}")
             summary = replay_batch(
                 bundle=bundle, stream=data / "stream.jsonl", oracle=data / "oracle.jsonl",
                 output=output, draft=draft, settings=settings, training_policy=training,
                 live_gateway=self.gateway if self.state()["mode"] == "live" else None,
                 limit=self.state()["limit"], wall_clock=True,
-                before_event=before_event, on_progress=progress, window_encoder=encoder)
+                before_event=before_event, on_progress=progress, window_encoder=encoder,
+                continuation=continuation, continuation_source=continuation_source)
+            if continuation is not None:
+                write_json(output / "preflight.json", report)
             if encoder is not None:
                 write_json(output / "review_encoder.json", encoder.metadata)
             with self.lock:
@@ -163,6 +192,9 @@ class LiveStreamController:
                         min_train_samples_per_new_intent=selected["min_train_samples_per_new_intent"],
                         min_total_new_train_samples=selected["min_total_new_train_samples"],
                         replay_per_old_intent=settings["replay_per_old_intent"],
+                        replay_oos_samples=training["data"]["replay_oos_samples"],
+                        min_validation_samples_per_new_intent=draft["data_gate"]["min_validation_samples_per_new_intent"],
+                        seed=settings["seed"],
                     ))
                 summary["snapshot"] = str(output / "snapshot")
                 now = datetime.now(UTC).isoformat()
@@ -174,8 +206,12 @@ class LiveStreamController:
                     "created_at": now, "updated_at": now,
                 })
             summary["elapsed_seconds"] = monotonic() - started
-            summary["throughput_rps"] = summary["events_processed"] / summary["elapsed_seconds"]
-            events = self.repository.list_prediction_events(2000) if self.repository else []
+            summary["throughput_rps"] = summary.get("session_events_processed", summary["events_processed"]) / summary["elapsed_seconds"]
+            events = self.repository.list_prediction_events(4000) if self.repository else []
+            if continuation is not None:
+                previous = report["preserved_requests"]
+                new_ids = {r["event_id"] for r in read_jsonl(data / "stream.jsonl")[previous:summary["events_processed"]]}
+                events = [e for e in events if e.event_id in new_ids]
             warm = sorted(e.prediction.latency_ms for e in events
                           if e.prediction.cold_start is False and e.prediction.latency_ms is not None)
             cold = [e.prediction.latency_ms for e in events if e.prediction.cold_start is True]

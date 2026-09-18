@@ -1,0 +1,11 @@
+experiment: cluster20-detector-only-holdout-v1
+seed: 42
+folds: 5
+known_false_positive_budget: 0.03
+row_split: deterministic_sha256_half_per_intent
+methods: [validation_f1_reference, known_quantile_budget]
+adapter: frozen_candidate
+hide: prototype_columns_only
+test_access: false
+promotion: forbidden_development_only
+feature_parity_max_abs_error: 0.005

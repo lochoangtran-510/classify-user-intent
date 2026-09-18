@@ -184,6 +184,7 @@ class RetrainEvidence:
             self.new_intent_reviews,
             champion_version=self.champion_version,
             name="new-intent evidence",
+            allow_historical=True,
         )
         if any(record.result != ReviewResult.NEW_INTENT for record in self.new_intent_reviews):
             raise RetrainProtocolError(
@@ -406,7 +407,8 @@ def canonical_sha256(value: Any) -> str:
 
 
 def _validate_review_group(
-    reviews: tuple[ReviewRecord, ...], *, champion_version: str, name: str
+    reviews: tuple[ReviewRecord, ...], *, champion_version: str, name: str,
+    allow_historical: bool = False
 ) -> None:
     sample_ids = [record.sample_id for record in reviews]
     if len(sample_ids) != len(set(sample_ids)):
@@ -414,7 +416,9 @@ def _validate_review_group(
     wrong_model = [
         record.sample_id for record in reviews if record.source_model_version != champion_version
     ]
-    if wrong_model:
+    # Historical confirmed labels remain training evidence after promotion.
+    # Current-window audit/performance still requires the current champion.
+    if wrong_model and not allow_historical:
         raise RetrainProtocolError(f"{name} mixes champion versions: " + ", ".join(wrong_model[:3]))
 
 

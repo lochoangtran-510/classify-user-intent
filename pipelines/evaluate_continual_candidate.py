@@ -44,6 +44,22 @@ def assemble_evidence(evaluation: Path, prepared: Path, output: Path) -> Path:
         if len(predictions[role]) != plan["test_samples"] or len(rows) != plan["test_samples"]:
             raise ValueError("Missing or duplicate paired predictions")
         config = json.loads((bundle / "resolved_evaluation_config.json").read_text())
+        calibration = plan["roles"][role].get("known_budget_calibration")
+        if calibration is not None:
+            from intent_mlops.retraining.pseudo_unknown import budget_threshold
+
+            if config.get("known_budget_calibration") != calibration:
+                raise ValueError("Candidate calibration differs from locked plan")
+            val = pd.read_parquet(bundle / "validation_predictions.parquet")
+            chosen = val[val.source_sample_id.isin(calibration["sample_ids"])]
+            if (len(chosen) != len(calibration["sample_ids"]) or
+                    chosen.source_sample_id.nunique() != len(chosen) or
+                    not chosen.category.eq("known").all()):
+                raise ValueError("Invalid candidate calibration population")
+            threshold = json.loads((bundle / "threshold.json").read_text())
+            expected = budget_threshold(chosen.prototype_distance, calibration["alpha"])
+            if threshold["threshold"] != expected or manifest["threshold"] != expected:
+                raise ValueError("Candidate threshold fails locked 3% calibration")
         inputs = json.loads(zlib.decompress(base64.b64decode(config["evaluation_inputs"])))
         for name, content in inputs.items():
             if hashlib.sha256(content.encode()).hexdigest() != manifest["evaluation_input_sha256"][name]:

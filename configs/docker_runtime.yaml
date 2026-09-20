@@ -3,20 +3,20 @@ app:
   environment: development-compose
 paths:
   experiment_reference: runtime/experiments/stream-v1-development
-  runtime_dir: runtime/modal/live
-  database: runtime/modal/live/app.db
+  runtime_dir: runtime/modal/champion5
+  database: runtime/modal/champion5/app.db
   artifact_dir: artifacts/models
   local_registry: runtime/registry.json
   deployment_pointer: runtime/modal/live/deployment/current.json
 model:
   backend: modal_prototype
-  version: qwen3-v0-90
-  schema_version: clinc150-cgid-90-20-20-20-v1
-  serving_manifest: configs/modal_v0_manifest.json
-  modal_app: intent-v0-inference
+  version: candidate-20260918T011955-1e8985b1
+  schema_version: schema-20260918T011955-1e8985b1
+  serving_manifest: configs/modal_candidate5_manifest.json
+  modal_app: intent-candidate5-inference
 monitoring:
   window_size: 250
-  ood_threshold: 0.11420935392379761
+  ood_threshold: 0.10054290294647218
   ood_rate_threshold: 0.08
   minimum_samples: 250
 registry:

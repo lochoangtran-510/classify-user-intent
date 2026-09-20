@@ -150,21 +150,29 @@ def restore_source(source: Path, output: Path) -> None:
     shutil.copyfile(source / "accumulator.json", output / "accumulator.json")
 
 
-def preflight(root: Path, gateway=None) -> dict:
+def preflight(root: Path, gateway=None, lock_path: Path | None = None) -> dict:
     """Validate artifacts locally, without contacting Modal or accessing future labels."""
-    envelope = load_lock(root / "configs/continual_stage2_lock.json", root)
+    envelope = load_lock(lock_path or root / "configs/continual_stage2_lock.json", root)
     protocol = envelope["protocol"]
     source = root / protocol["continuation"]["source_session"]
     data = root / "data/processed/clinc_cgid_90_20_20_20_v1"
     state = inspect_source(source, data / "stream.jsonl", protocol)
     summary = json.loads((source / "summary.json").read_text())
-    manifest_path = root / "configs/modal_v0_manifest.json"
+    promotion = protocol.get("champion_transition")
+    manifest_path = root / (promotion["serving_manifest"] if promotion else "configs/modal_v0_manifest.json")
     manifest = json.loads(manifest_path.read_text())
-    if sha256_file(manifest_path) != summary["stream_manifest_sha256"]:
+    expected_manifest_hash = promotion["serving_manifest_sha256"] if promotion else summary["stream_manifest_sha256"]
+    if sha256_file(manifest_path) != expected_manifest_hash:
         raise ValueError("Serving manifest differs from source champion")
     if gateway is not None and (gateway.manifest != manifest or
                                 gateway.manifest_sha256 != sha256_file(manifest_path)):
         raise ValueError("Configured gateway differs from source champion")
+    if promotion:
+        if manifest["model_version"] != promotion["model_version"]:
+            raise ValueError("Promoted model identity mismatch")
+        for name, digest in manifest["artifact_sha256"].items():
+            if sha256_file(root / promotion["bundle"] / name) != digest:
+                raise ValueError(f"Champion bundle changed: {name}")
     encoder = protocol["review"]["encoder"]
     for name, version in encoder["packages"].items():
         if importlib.metadata.version(name) != version:
@@ -191,9 +199,12 @@ def preflight(root: Path, gateway=None) -> dict:
             "preserved_resolved_reviews": len(state["resolved"]),
             "preserved_pending_cohorts": len(state["pending"]),
             "preserved_partial_window_requests": len(state["current_window"]),
-            "new_intent_counts": protocol["continuation"]["accumulated_counts"],
+            "new_intent_counts": {label: count for label, count in protocol["continuation"]["accumulated_counts"].items()
+                                  if not promotion or label not in manifest["intent_to_domain"]},
+            "champion_version": manifest["model_version"],
+            "after_promotion": bool(promotion),
             "last_retrain_sequence": state["last_retrain_sequence"],
-            "last_failed_payload_rebased": state["last_failed_payload"],
+            "last_failed_payload_rebased": None if promotion else state["last_failed_payload"],
             "remote_service_checked": False, "training_jobs_launched": 0,
             "input_sha256": {name: sha256_file(data / name) for name in
                              ("stream.jsonl", "oracle.jsonl", "validation_pool.jsonl",

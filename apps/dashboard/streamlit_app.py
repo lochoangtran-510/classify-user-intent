@@ -43,7 +43,7 @@ def mode_notice(state: dict) -> bool:
     elif mode["model_backend"] == "mock":
         st.warning("DEMO · Backend mock, không phải kết quả suy luận của Qwen.")
     elif mode["model_backend"] == "modal_prototype":
-        st.info("LIVE GPU · V0 + prototype detector suy luận từng câu trên Modal. "
+        st.info(f"LIVE GPU · {mode['model_version']} + prototype detector suy luận từng câu trên Modal. "
                 "Confidence là xác suất thuộc phạm vi known. Request đầu có thể cần nạp model.")
     else:
         st.info(f"INFERENCE API · {mode['model_version']} · {mode['model_backend']}")
@@ -183,14 +183,15 @@ def stream_controls():
                               disabled=active)
         rate = st.number_input("Tốc độ tối đa (request/giây)", min_value=.1, max_value=100., value=1.)
         limit = st.number_input("Số câu tối đa (Stage 1)", min_value=1, max_value=2000, value=300)
-        start = st.form_submit_button("Bắt đầu phiên mới", disabled=active)
+        start = st.form_submit_button("Bắt đầu phiên mới", disabled=active or info.get("continuation_only", False))
     if start and send("/stream/start", {"mode": "live" if mode.startswith("GPU") else "batch",
                                        "rate": rate, "limit": limit,
                                        "review_strategy": "cluster20" if review.startswith("Cluster") else "ood"}):
         st.rerun()
-    with st.expander("Tiếp tục sang Stage 2 với policy đã khóa"):
-        st.caption("Giữ dữ liệu Stage 1, tiếp tục từ request 1.801. Dùng V0 trên Modal và "
-                   "cluster review 20%; tự dừng khi cần retrain, chưa gửi job train.")
+    with st.expander("Tiếp tục stream với champion và policy đã khóa"):
+        st.caption("Tiếp tục từ checkpoint đã kiểm tra, giữ các intent chưa được học. "
+                   "Champion hiện tại suy luận trên Modal; cluster review 20%, giữ review ngẫu nhiên. "
+                   "Tự dừng khi cần retrain hoặc đạt mốc 4.000; chưa tự gửi job train.")
         with st.form("continue_stream"):
             continuation_rate = st.number_input("Tốc độ phiên tiếp diễn", min_value=.1,
                                                 max_value=100., value=1.)

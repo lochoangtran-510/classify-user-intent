@@ -32,7 +32,14 @@ def _encode(value: object) -> str:
 
 
 def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
-                owner: str, candidate_kernel: str, slug: str) -> Path:
+                owner: str, candidate_kernel: str, slug: str, protocol_lock: Path | None = None) -> Path:
+    locked = None
+    if protocol_lock is not None:
+        from intent_mlops.simulation.continuation import load_lock
+
+        locked = load_lock(protocol_lock, PROJECT_ROOT)
+        if destination.exists() and any(destination.iterdir()):
+            raise ValueError("Locked evaluation output must be a new directory")
     _, candidate_manifest = ContinualTrainingOutputContract().validate(candidate)
     _, parent_manifest = TrainingOutputContract().validate(DEFAULT_PARENT_BUNDLE)
     data_manifest = json.loads((snapshot / "promotion_data_manifest.json").read_text())
@@ -51,10 +58,11 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
     stage1 = set(registry["known_intents_after_stage"]["stage1"])
     if not old | new <= stage1:
         raise ValueError("Development evaluation cannot include Stage-2/3 labels")
-    future = stage1 - old - new
+    evaluation_labels = set(registry["known_intents_after_stage"]["stage2"]) if locked else stage1
+    future = evaluation_labels - old - new
     grouped = defaultdict(list)
     for row in read_jsonl(DEFAULT_STREAM.with_name("test_pool.jsonl")):
-        if row["label"] in stage1 | {"oos"}:
+        if row["label"] in evaluation_labels | {"oos"}:
             grouped[row["label"]].append(row)
     test = []
     for label, rows in sorted(grouped.items()):
@@ -123,6 +131,17 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
             "frozen_detector": {"artifact_sha256": {name: sha256_file(DEFAULT_DETECTOR / name)
                 for name in ("prototype_detector.safetensors", "prototype_labels.json", "threshold.json")}},
         })
+        if locked and role == "candidate":
+            from intent_mlops.retraining.pseudo_unknown import stable_order
+
+            ids = []
+            for label in sorted(known):
+                group = [r["sample_id"] for r in validation if r["label"] == label]
+                ids.extend(stable_order(group, f"42:rows:{label}")[:len(group) // 2])
+            config["known_budget_calibration"] = {
+                "alpha": locked["protocol"]["candidate_calibration"]["alpha"],
+                "sample_ids": sorted(ids), "protocol_sha256": locked["protocol_sha256"],
+            }
         # Candidate detector architecture is fixed before seeing evaluation results.
         config["detector"]["candidates"] = ["prototype_cosine_distance"]
         source = (TEMPLATE_DIR / "qwen3_v0_eval.py").read_text().replace(
@@ -131,6 +150,8 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
         compile(source, f"{role}_evaluation.py", "exec")
         scripts[f"{role}_evaluation.py"] = source
         plans[role] = {key: config[key] for key in ("parent_artifact", "evaluation_input_sha256")}
+        if "known_budget_calibration" in config:
+            plans[role]["known_budget_calibration"] = config["known_budget_calibration"]
     destination.mkdir(parents=True, exist_ok=True)
     driver = (
         "import base64, json, zlib, subprocess, sys\nfrom pathlib import Path\n"
@@ -153,11 +174,16 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
     write_json(destination / "promotion_draft.json", yaml.safe_load(
         (PROJECT_ROOT / "configs/promotion_policy_stage1.yaml").read_text()
     ))
+    if locked:
+        write_json(destination / "protocol-lock.json", locked)
+        write_json(destination / "promotion_selection.json", {"selected": locked["protocol"]["promotion"]["limits"]})
     write_json(destination / "evaluation_plan.json", {
         "evaluation_mode": "development", "candidate_version": candidate_manifest["model_version"],
         "snapshot_manifest": data_manifest, "roles": plans,
         "test_samples": len(test), "old_test_samples_per_intent": 15,
-        "new_test_samples_per_intent_maximum": 30, "stage2_stage3_evaluated": False,
+        "new_test_samples_per_intent_maximum": 30, "stage2_stage3_evaluated": bool(locked),
+        "evaluation_scope": "through_stage2" if locked else "through_stage1",
+        "stage3_evaluated": False, "independent_confirmation": False,
         "excluded_train_test_text_duplicates": original_test_count - len(test),
     })
     return destination
@@ -166,6 +192,7 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["prepare", "submit", "status", "download"])
+    parser.add_argument("--protocol-lock", type=Path)
     parser.add_argument("--owner", required=True)
     parser.add_argument("--slug", default="qwen3-v1-r10-paired-evaluation")
     parser.add_argument("--candidate-kernel", default="trnhongxunlc/qwen3-v1-development-r10")
@@ -176,7 +203,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.action in {"prepare", "submit"}:
         prepare_job(destination=args.prepared, snapshot=args.snapshot, candidate=args.candidate,
-                    owner=args.owner, candidate_kernel=args.candidate_kernel, slug=args.slug)
+                    owner=args.owner, candidate_kernel=args.candidate_kernel, slug=args.slug,
+                    protocol_lock=args.protocol_lock)
     if args.action == "prepare":
         print(args.prepared)
         return

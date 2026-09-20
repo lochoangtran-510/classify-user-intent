@@ -22,10 +22,12 @@ ACTIVE = {"RUNNING", "STOPPING", "FINALIZING"}
 
 
 class LiveStreamController:
-    def __init__(self, runtime: Path, gateway, registry_factory=None):
+    def __init__(self, runtime: Path, gateway, registry_factory=None, continuation_lock: Path | None = None):
         self.runtime = runtime
         self.gateway = gateway
         self.registry_factory = registry_factory
+        self.continuation_lock = continuation_lock or PROJECT_ROOT / "configs/continual_stage2_lock.json"
+        self.after_promotion = bool(gateway and gateway.manifest["model_version"] != "qwen3-v0-90")
         self.output = None
         self.repository = None
         self.lock = threading.RLock()
@@ -45,7 +47,7 @@ class LiveStreamController:
 
     def state(self):
         with self.lock:
-            return dict(self.info)
+            return {**self.info, "continuation_only": self.after_promotion}
 
     def _save(self):
         write_json(self.runtime / "current-stream.json", self.info)
@@ -60,12 +62,22 @@ class LiveStreamController:
             raise ValueError("Stage-1 limit must be between 1 and 2000")
         if mode == "live" and self.gateway is None:
             raise ValueError("Live GPU backend is unavailable")
+        if self.after_promotion and not continuation:
+            raise ValueError("The promoted champion requires locked continuation; V0 batch/fresh replay is disabled")
         if continuation:
             if mode != "live" or review_strategy != "cluster20":
                 raise ValueError("Locked continuation requires live GPU and cluster20")
             from intent_mlops.simulation.continuation import preflight
 
-            preflight(PROJECT_ROOT, self.gateway)
+            report = preflight(PROJECT_ROOT, self.gateway, self.continuation_lock)
+            if self.after_promotion:
+                from intent_mlops.simulation.continuation import ReadOnlyRepository
+
+                # Never silently replay an already consumed prefix after Stop/Close.
+                for path in self.runtime.glob("sessions/*/app.db"):
+                    previous = ReadOnlyRepository(path).list_prediction_events(report["next_sequence"])
+                    if len(previous) >= report["next_sequence"]:
+                        raise ValueError("Continuation already consumed requests; prepare a checkpoint from that session before resuming")
         with self.lock:
             if self.info["status"] in ACTIVE or (self.thread and self.thread.is_alive()):
                 raise ValueError("A stream is already running")
@@ -141,8 +153,8 @@ class LiveStreamController:
             if self.state().get("continuation"):
                 from intent_mlops.simulation.continuation import load_lock, preflight
 
-                report = preflight(root, self.gateway)
-                continuation = load_lock(root / "configs/continual_stage2_lock.json", root)
+                report = preflight(root, self.gateway, self.continuation_lock)
+                continuation = load_lock(self.continuation_lock, root)
                 protocol = continuation["protocol"]
                 continuation_source = root / protocol["continuation"]["source_session"]
                 draft = protocol["retrain"]
@@ -177,13 +189,17 @@ class LiveStreamController:
                 self._save()
             if summary["first_retrain_request"]:
                 decision = summary["first_retrain_request"]["decision"]
-                schema = json.loads((root / "runtime/modal/v0/label_schema.json").read_text())
+                transition = continuation["protocol"].get("champion_transition") if continuation else None
+                schema = json.loads((root / (transition["schema"] if transition else
+                                             "runtime/modal/v0/label_schema.json")).read_text())
                 selected = settings["selected"]
                 build_continual_training_snapshot(
                     output_dir=output / "snapshot", champion_schema=schema,
-                    parent_model={"model_version": decision["champion_version"]},
+                    parent_model=(transition["parent_model"] if transition else
+                                  {"model_version": decision["champion_version"]}),
                     confirmed_new_rows=read_jsonl(output / "confirmed-new.jsonl"),
-                    old_training_rows=read_jsonl(data / "initial_train_stage0.jsonl"),
+                    old_training_rows=read_jsonl(root / transition["replay_pool"] if transition else
+                                                data / "initial_train_stage0.jsonl"),
                     validation_pool=read_jsonl(data / "validation_pool.jsonl"), training_policy=training,
                     config=SnapshotConfig(
                         candidate_version=f"candidate-{output.name}",

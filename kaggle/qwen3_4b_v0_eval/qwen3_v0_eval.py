@@ -534,6 +534,25 @@ DETECTOR_SCORE_FIELDS = {
 }
 
 
+def calibrate_known_budget(rows, plan):
+    import numpy as np
+
+    ids = set(plan["sample_ids"])
+    if len(ids) != len(plan["sample_ids"]):
+        raise ValueError("Duplicate calibration IDs")
+    selected = [row for row in rows if row["source_sample_id"] in ids]
+    if len(selected) != len(ids) or any(row["category"] != "known" for row in selected):
+        raise ValueError("Calibration requires the exact planned known-only split")
+    scores = np.sort(np.asarray([row["prototype_distance"] for row in selected], dtype=float))
+    alpha = float(plan["alpha"])
+    if not len(scores) or not np.isfinite(scores).all() or not 0 < alpha < 1:
+        raise ValueError("Invalid known calibration scores/budget")
+    rank = math.ceil((len(scores) + 1) * (1 - alpha))
+    if rank > len(scores):
+        raise ValueError("Insufficient calibration samples")
+    return float(np.nextafter(scores[rank - 1], np.inf))
+
+
 def _activate_detector_score(
     rows: list[dict[str, Any]], detector_name: str
 ) -> list[dict[str, Any]]:
@@ -1110,6 +1129,14 @@ def _worker() -> None:
             thresholded_validation = apply_ood_threshold(
                 _activate_detector_score(validation_predictions, detector_name), threshold
             )
+        elif CONFIG.get("known_budget_calibration"):
+            detector_name = "prototype_cosine_distance"
+            threshold = calibrate_known_budget(validation_predictions, CONFIG["known_budget_calibration"])
+            selection = {"threshold": threshold, "calibration_method": "known_budget_quantile",
+                         "calibration_plan": CONFIG["known_budget_calibration"]}
+            comparisons = []
+            thresholded_validation = apply_ood_threshold(
+                _activate_detector_score(validation_predictions, detector_name), threshold)
         else:
             detector_name, threshold, selection, thresholded_validation, comparisons = select_ood_detector(
             validation_predictions,
@@ -1131,6 +1158,11 @@ def _worker() -> None:
             "selection_future_intent_samples": 0,
             "test_accessed_before_lock": False,
         }
+        if CONFIG.get("known_budget_calibration"):
+            threshold_artifact.update(selection_split="known_validation_hash_half",
+                                      selection_samples=len(CONFIG["known_budget_calibration"]["sample_ids"]),
+                                      selection_known_samples=len(CONFIG["known_budget_calibration"]["sample_ids"]),
+                                      selection_true_oos_samples=0)
         if PROMOTION_MODE and CONFIG["role"] == "champion":
             threshold_artifact = selection
         _write_json(BUNDLE_DIR / "threshold.json", threshold_artifact)
@@ -1246,7 +1278,7 @@ def _worker() -> None:
             "training_performed": False,
             "gradient_updates": 0,
             "all_parameters_frozen": True,
-            "calibration_split": "official_validation_known_plus_true_oos",
+            "calibration_split": _load_json(threshold_path).get("selection_split", "official_validation_known_plus_true_oos"),
             "future_intents_used_for_calibration": False,
             "threshold_locked_before_test": True,
             "threshold_locked_at": _load_json(threshold_path)["locked_at"],

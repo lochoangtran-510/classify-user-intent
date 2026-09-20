@@ -80,6 +80,7 @@ def replay_batch(
     if limit is not None and not 1 <= limit <= maximum:
         raise ValueError("development limit must be between 1 and 2000")
     state = None
+    transition = None
     offset = 0
     if continuation is not None:
         from intent_mlops.simulation.continuation import ProspectivePolicy, inspect_source
@@ -92,6 +93,13 @@ def replay_batch(
         if canonical_sha256(protocol) != continuation["protocol_sha256"]:
             raise ValueError("Continuation hash mismatch")
         state = inspect_source(continuation_source, stream, protocol)
+        transition = protocol.get("champion_transition")
+        if transition:
+            # Keep global window IDs and due reviews, but restart champion-specific alerts.
+            state["alerts"] = 0
+            state["last_failed_payload"] = None
+            state["last_retrain_sequence"] = state["count"]
+            state["last_retrain_window"] = state["count"] // protocol["retrain"]["selected"]["window_size"]
         offset = state["count"]
         # No caller overrides can silently alter the locked experimental choices.
         draft = protocol["retrain"]
@@ -118,7 +126,9 @@ def replay_batch(
         manifest = live_gateway.manifest
         sources = all_public[offset:end]
         events = []
-    if continuation is not None and manifest["model_version"] != protocol["stage1_closed"]["champion"]:
+    expected_champion = (transition["model_version"] if transition else
+                         protocol["stage1_closed"]["champion"] if continuation else None)
+    if continuation is not None and manifest["model_version"] != expected_champion:
         raise ValueError("Continuation gateway is not the locked champion")
     if output.exists() and any(output.iterdir()):
         raise ValueError("replay output must be empty; use a new experiment directory")
@@ -145,6 +155,10 @@ def replay_batch(
     repository = SQLiteRepository(output / "app.db")
     repository.initialize()
     accumulator = NewIntentAccumulatorStore(output / "accumulator.json")
+    if transition:
+        accumulator.rollover_after_promotion(
+            new_champion_version=manifest["model_version"],
+            promoted_at=transition["promoted_at"], supported_intents=labels)
     decisions = RetrainDecisionStore(output / "decisions")
     write_json(output / "development_policy.json", policy.envelope)
     write_json(output / "replay_settings.json", settings)
@@ -160,6 +174,7 @@ def replay_batch(
                for e in state["events"]] if state else []
     inference_error = None
     selection_seconds = 0.0
+    skipped_legacy_windows = []
     def progress():
         return {"events_processed": processed, "review_samples_resolved": len(resolved),
                 "review_samples_selected": sum(len(row["selected"]) for row in selections),
@@ -188,14 +203,23 @@ def replay_batch(
         if len(current_window) == window_size:
             window_number = sequence // window_size
             window_id = f"window-{window_number:04d}"
-            observation = WindowObservation.from_events(
-                window_id, current_window, low_confidence_threshold=threshold,
-            )
+            current_champion_window = all(
+                item.prediction.model_version == manifest["model_version"] for item in current_window)
+            if transition and not current_champion_window:
+                # Explicit transition aggregate for review scheduling/display only.
+                observation = WindowObservation(
+                    window_id, "MODEL_TRANSITION", len(current_window),
+                    sum(e.is_ood for e in current_window) / len(current_window),
+                    sum(e.prediction.confidence < threshold for e in current_window) / len(current_window))
+            else:
+                observation = WindowObservation.from_events(
+                    window_id, current_window, low_confidence_threshold=threshold,
+                )
             anomalous = (
                 observation.oos_rate > baseline["oos_rate_threshold"]
                 or observation.low_conf_rate > baseline["low_conf_rate_threshold"]
             )
-            alerts = alerts + 1 if anomalous else 0
+            alerts = alerts + 1 if anomalous and current_champion_window else 0
             counts = Counter(item.prediction.predicted_intent for item in current_window)
             repository.save_monitoring_window(MonitoringMetrics(
                 window_id=window_id, start_time=current_window[0].timestamp,
@@ -204,7 +228,8 @@ def replay_batch(
                 mean_confidence=sum(item.prediction.confidence for item in current_window)
                 / window_size,
                 predicted_intent_distribution={key: count / window_size for key, count in counts.items()},
-                trigger_status="DRIFT_ALERT" if anomalous else "STABLE",
+                    trigger_status=("MODEL_TRANSITION" if not current_champion_window else
+                                    "DRIFT_ALERT" if anomalous else "STABLE"),
             ))
             selection_started = perf_counter()
             factory = selector_factory or StratifiedReviewSelector
@@ -258,7 +283,14 @@ def replay_batch(
                                  "review_window_id": observation.window_id})
                 reviews.append(record)
                 if result == ReviewResult.NEW_INTENT:
-                    accumulator.add(record, reviewed_at=event.timestamp, window_sequence=number)
+                    accumulator.add(record, reviewed_at=event.timestamp, window_sequence=number,
+                                    verified_previous_champion=(protocol["stage1_closed"]["champion"]
+                                                                if transition else None))
+            if any(item.prediction.model_version != manifest["model_version"] for item in cohort):
+                # Old/mixed cohorts still receive delayed labels, but cannot estimate
+                # current-champion performance or trigger its retraining policy.
+                skipped_legacy_windows.append(observation.window_id)
+                continue
             evidence = RetrainEvidence(
                 evidence_version="2.0", champion_version=manifest["model_version"],
                 dataset_version="stream-development-v1", schema_version=manifest["schema_version"],
@@ -283,7 +315,9 @@ def replay_batch(
                 write_json(output / "retrain-decision.json", decision.to_dict())
                 materialized = materialize_confirmed_training_rows(
                     public_events=arrived,
-                    review_rows=resolved, retrain_decision=decision,
+                    review_rows=([r.to_dict() for r in accumulator.records()] if transition else resolved),
+                    retrain_decision=decision,
+                    verified_historical_reviews=accumulator.records() if transition else (),
                 )
                 write_jsonl(output / "confirmed-new.jsonl", list(materialized.rows))
                 write_json(output / "confirmed-new-manifest.json", materialized.manifest)
@@ -317,6 +351,8 @@ def replay_batch(
         "stop_on_retrain": stop_on_retrain,
         "review_strategy": "cluster" if window_encoder else "custom" if selector_factory else "ood",
         "review_selection_seconds": selection_seconds,
+        "champion_version": manifest["model_version"],
+        "legacy_windows_excluded_from_policy": skipped_legacy_windows,
     }
     write_json(output / "summary.json", summary)
     return summary

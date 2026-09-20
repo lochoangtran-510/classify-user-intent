@@ -1,0 +1,259 @@
+{
+  "protocol": {
+    "candidate_calibration": {
+      "alpha": 0.03,
+      "calibration_split": "stable hash half per supported known intent; seed 42",
+      "changes_current_champion_threshold": false,
+      "exclude_true_oos_and_unsupported_intents": true,
+      "implementation": "src/intent_mlops/retraining/pseudo_unknown.py",
+      "method": "budget_threshold",
+      "recompute_for_each_candidate": true,
+      "score": "1-max_cosine_to_candidate_prototypes"
+    },
+    "champion_transition": {
+      "bundle": "runtime/modal/candidate5",
+      "cooldown": "restart at promotion stream offset; keep global intent ages",
+      "mixed_windows": "preserve delayed reviews; exclude old/mixed cohorts from champion policy",
+      "model_version": "candidate-20260918T011955-1e8985b1",
+      "parent_model": {
+        "adapter_model_sha256": "aaf8706c8c574c80674c2d510c2fc26c82557ce5c7782d0622c07886729dd466",
+        "model_version": "candidate-20260918T011955-1e8985b1",
+        "registry_version": "5"
+      },
+      "promoted_at": "2026-09-20T00:27:12.137888+00:00",
+      "registry_version": "5",
+      "replay_pool": "runtime/modal/champion5/replay-pool.jsonl",
+      "schema": "runtime/modal/candidate5/label_schema.json",
+      "serving_manifest": "configs/modal_candidate5_manifest.json",
+      "serving_manifest_sha256": "b7e3317a996bd392cf53d529bacc50a5caa55ca58aa15dd372ddb4a3f7eeeff1"
+    },
+    "continuation": {
+      "accumulated_counts": {
+        "accept_reservations": 8,
+        "calendar": 2,
+        "card_declined": 13,
+        "damaged_card": 5,
+        "flight_status": 16,
+        "gas": 15,
+        "gas_type": 8,
+        "make_call": 10,
+        "order_status": 8,
+        "pay_bill": 6,
+        "payday": 11,
+        "restaurant_reviews": 13,
+        "routing": 12,
+        "schedule_meeting": 3,
+        "share_location": 16,
+        "thank_you": 10,
+        "travel_notification": 10,
+        "user_name": 3,
+        "what_can_i_ask_you": 10,
+        "yes": 8
+      },
+      "controller_receives_stage": false,
+      "initialize_from": "current champion adapter",
+      "last_failed_payload_sha256": "53a53b3b1419b326d82fac429808dd60771f79cbfc9a90496183608b070fcbb2",
+      "on_promote": "retain confirmed intents absent from new champion schema",
+      "on_reject": "retain confirmed data and champion",
+      "preserve_global_sequence_and_intent_ages": true,
+      "preserve_pending_reviews": true,
+      "retry": "changed retrain payload AND existing request/window cooldown",
+      "snapshot_scope": "all confirmed unsupported intents meeting readiness, across sessions",
+      "source_session": "runtime/modal/live/sessions/20260918T011955-1e8985b1"
+    },
+    "execution": {
+      "ready_to_replay": true,
+      "stop_sequence_limit": 4000,
+      "training_jobs_launched": 0
+    },
+    "independent_confirmation": false,
+    "monitoring_baseline": {
+      "low_conf_rate_threshold": 0.08,
+      "oos_rate_threshold": 0.08
+    },
+    "promotion": {
+      "limits": {
+        "fpr95_increase_margin": 0.02,
+        "known_fpr_budget": 0.03,
+        "new_f1_floor": 0.7,
+        "old_f1_margin": 0.02,
+        "ood_f1_drop_margin": 0.02,
+        "p95_latency_ratio": 1.3
+      },
+      "protocol": {
+        "bootstrap": {
+          "confidence": 0.95,
+          "method": "paired_class_stratified_percentile",
+          "resamples": 2000,
+          "seed": 42
+        },
+        "data_gate": {
+          "min_new_samples_per_intent": 5,
+          "min_validation_samples_per_new_intent": 10,
+          "require_disjoint_train_validation": true
+        },
+        "operations": {
+          "max_invalid_output_rate": 0.0,
+          "max_peak_vram_gb": 15.0,
+          "require_api_smoke_test": true,
+          "require_model_load": true
+        },
+        "policy_id": "clinc-generic-promotion-v2"
+      }
+    },
+    "retrain": {
+      "calibration_gate": {
+        "confidence": 0.95,
+        "known_fpr_upper_budget": 0.05,
+        "max_known_fpr_increase": 0.01,
+        "max_ood_f1_drop": 0.01,
+        "min_evaluation_known_samples": 100,
+        "min_evaluation_ood_samples": 50,
+        "selection_metric": "ood_f1"
+      },
+      "data_gate": {
+        "min_validation_samples_per_new_intent": 10,
+        "require_disjoint_train_validation": true
+      },
+      "monitoring": {
+        "alert_quantile": 0.975,
+        "baseline_method": "empirical_quantile",
+        "low_confidence_threshold": 0.5,
+        "minimum_stable_windows": 100,
+        "reset_active_baseline_after_promotion": true,
+        "simulation_low_conf_rate_threshold": 0.08,
+        "simulation_oos_rate_threshold": 0.08
+      },
+      "performance": {
+        "enabled": false,
+        "max_known_macro_f1_drop": 0.02
+      },
+      "policy_id": "clinc-task-free-retrain-v2",
+      "recalibration_trigger": {
+        "min_existing_intent_fraction": 0.8,
+        "min_known_accuracy": 0.95,
+        "min_random_audit_reviews": 30
+      },
+      "review": {
+        "audit_fraction": 0.25,
+        "performance_metrics_source": "random_audit_only",
+        "selector": "cluster_plus_random_audit"
+      },
+      "scope": "task_free_stream",
+      "selected": {
+        "alert_persistence_windows": 1,
+        "cooldown_windows": 1,
+        "max_ready_wait_windows": 4,
+        "min_requests_since_last_retrain": 500,
+        "min_total_new_train_samples": 20,
+        "min_train_samples_per_new_intent": 5,
+        "review_budget_per_window": 50,
+        "unsupported_traffic_threshold": 0.05,
+        "window_size": 250
+      },
+      "status": "prospectively_locked_development",
+      "traffic_estimation": {
+        "confidence": 0.95,
+        "decision_statistic": "lower",
+        "method": "random_audit_ipw_hajek_wilson",
+        "min_random_audit_reviews": 20
+      }
+    },
+    "review": {
+      "audit_fraction": 0.25,
+      "budget_fraction": 0.2,
+      "encoder": {
+        "embedding_mode": "arrived_window",
+        "model": "sentence-transformers/all-MiniLM-L6-v2",
+        "model_files_sha256": {
+          "models--qdrant--all-MiniLM-L6-v2-onnx/files_metadata.json": "7a981689dd250cc80eb5da8bcb57977c26886d949c0fe8ee85b6be1ae428039a",
+          "models--qdrant--all-MiniLM-L6-v2-onnx/snapshots/5f1b8cd78bc4fb444dd171e59b18f3a3af89a079/config.json": "1b4d8e2a3988377ed8b519a31d8d31025a25f1c5f8606998e8014111438efcd7",
+          "models--qdrant--all-MiniLM-L6-v2-onnx/snapshots/5f1b8cd78bc4fb444dd171e59b18f3a3af89a079/model.onnx": "bbd7b466f6d58e646fdc2bd5fd67b2f5e93c0b687011bd4548c420f7bd46f0c5",
+          "models--qdrant--all-MiniLM-L6-v2-onnx/snapshots/5f1b8cd78bc4fb444dd171e59b18f3a3af89a079/special_tokens_map.json": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a",
+          "models--qdrant--all-MiniLM-L6-v2-onnx/snapshots/5f1b8cd78bc4fb444dd171e59b18f3a3af89a079/tokenizer.json": "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0",
+          "models--qdrant--all-MiniLM-L6-v2-onnx/snapshots/5f1b8cd78bc4fb444dd171e59b18f3a3af89a079/tokenizer_config.json": "bd2e06a5b20fd1b13ca988bedc8763d332d242381b4fbc98f8fead4524158f79",
+          "models--qdrant--all-MiniLM-L6-v2-onnx/trees/5f1b8cd78bc4fb444dd171e59b18f3a3af89a079.json": "37a41146bb7a9f9d105ddd630f7dda2fa863e9b1aef033fa31acf4a2f72d7d2f"
+        },
+        "oracle_accessed": false,
+        "packages": {
+          "fastembed": "0.7.4",
+          "numpy": "2.5.2",
+          "onnxruntime": "1.30.0",
+          "scikit-learn": "1.9.0"
+        },
+        "precomputed_vectors_used": false,
+        "provider": "CPUExecutionProvider"
+      },
+      "oracle_delay_requests": 50,
+      "propagate_cluster_labels": false,
+      "seed": 42,
+      "strategy": "cluster"
+    },
+    "schema_version": 1,
+    "source_sha256": {
+      "configs/modal_candidate5_manifest.json": "b7e3317a996bd392cf53d529bacc50a5caa55ca58aa15dd372ddb4a3f7eeeff1",
+      "configs/promotion_development.yaml": "19fefb23e8de562cd8674315659ae15f232fc6202754259b1b7a6186818df6c1",
+      "configs/promotion_policy_stage1.yaml": "6346c024411f3d69fd9c895c197d50de99e81b372d1f1e65c3dd27746d959d58",
+      "data/processed/clinc_cgid_90_20_20_20_v1/initial_train_stage0.jsonl": "b3f17f0b86238d4a9d54315d843af5c080c43749393fa77b11d579b533df7a61",
+      "runtime/modal/candidate5-deployment/promotion.json": "925e86c415eeddfe6f5bae0a74b1104af79d397476ac0668e93452cbb521737e",
+      "runtime/modal/candidate5/label_schema.json": "be8684b31bbba559a82f08c1efdeb824ab133461454d4a4f6ccc523dfb5a1500",
+      "runtime/modal/champion5/replay-pool.jsonl": "09903a333815495b84914e9d2cca7e17828bf0eeefd8de4565e821e7095a251f",
+      "runtime/modal/live/sessions/20260913T091311-75b24ac1/accumulator.json": "cfc1bca386bfa6c8d930bc5c175e6c4edaf996d6149d1f632716950358b4b44f",
+      "runtime/modal/live/sessions/20260913T091311-75b24ac1/development_policy.json": "72ae94fbfd20137e6d8ce1cb4a0e5271fec493fb763d77765fadb8ef55db426d",
+      "runtime/modal/live/sessions/20260913T091311-75b24ac1/replay_settings.json": "1b79fb168a786535c32e28d39c5b85a821e470f233b3f104be38bd4e4ba87f83",
+      "runtime/modal/live/sessions/20260913T091311-75b24ac1/retrain-decision.json": "dccbc4424eefedab43c4bf122b4aed41b139275e68e1db0dd11e2a89e10a3d26",
+      "runtime/modal/live/sessions/20260913T091311-75b24ac1/review_encoder.json": "802122104f30ad800da7c1f58a77c89a8ee67da43e6273c885fd76014aa65d29",
+      "runtime/modal/live/sessions/20260913T091311-75b24ac1/snapshot/training_config.yaml": "7767184e5fba38f4644b3fd3f752dd167fd8e6586d35d003e61fcf6fb245dfb5",
+      "runtime/modal/live/sessions/20260918T011955-1e8985b1/accumulator.json": "42a34840d34fe88a539f3613e0db604ac286608324cdf79cd174f860575084c8",
+      "runtime/modal/live/sessions/20260918T011955-1e8985b1/app.db": "4713cd1cb53795c11d606265a9aca16e5ef2a43562936dc738feca085af48b27",
+      "runtime/modal/live/sessions/20260918T011955-1e8985b1/monitoring.jsonl": "7b168807cd93228c8039e22b52a0a8fba0fe4cdefa4bd9eb18d4b1d1ae3cde68",
+      "runtime/modal/live/sessions/20260918T011955-1e8985b1/resolved-reviews.jsonl": "2a638669b05ca5655d45f622a44023633a265538a13581f718d12ab7c4a781ba",
+      "runtime/modal/live/sessions/20260918T011955-1e8985b1/retrain-decision.json": "0f580859f5aa988dfc31bcd973b603ed45eed130cc167aae9f7cac8c24183e2e",
+      "runtime/modal/live/sessions/20260918T011955-1e8985b1/review-selection.jsonl": "b186848788f196eb612f7d121e3e25c5f017710e418f6d7b5a5892583952d904",
+      "runtime/modal/live/sessions/20260918T011955-1e8985b1/snapshot/train.jsonl": "ecd064a30d3a1a18d06f9c39b7fa19c9602c618c62eeafbdc80c9a204c4c2e66",
+      "runtime/modal/live/sessions/20260918T011955-1e8985b1/summary.json": "80d3bd7970ae87b615ff6fcbec04ddefe875be14436336c70c7e46a39f2f6f96",
+      "runtime/promotion/cluster20-development/decision.json": "21b7ad25bd125911a9bd9c7f58778beead95c71212188d06a09b4937ce3e1a25",
+      "src/intent_mlops/retraining/cluster_review.py": "f82c6c7d5c34ac6c334b076cc693629d9cf664b31dd7fac621dad8ffb77733ca",
+      "src/intent_mlops/retraining/pseudo_unknown.py": "71a7125eedc0dc534ef3782092b78b503d591c1018d0be52f10ceb7a8377ee25"
+    },
+    "stage1_closed": {
+      "candidate": "candidate-20260913T091311-75b24ac1",
+      "champion": "qwen3-v0-90",
+      "further_tuning": false,
+      "outcome": "rejected",
+      "reasons": [
+        "G4_ood:paired_f1_delta_lcb"
+      ]
+    },
+    "status": "prospectively_locked_development",
+    "training": {
+      "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+      "checkpoint_selection": {
+        "early_stopping_patience": 3,
+        "metric": "harmonic_old_new_macro_f1",
+        "new_macro_f1_floor": 0.0,
+        "old_macro_f1_floor": 0.0
+      },
+      "data": {
+        "include_future_intents": false,
+        "include_unconfirmed_intents": false,
+        "replay_oos_samples": 25,
+        "replay_per_old_intent": 10,
+        "require_disjoint_validation": true
+      },
+      "hyperparameters": {
+        "batch_size_per_gpu": 8,
+        "epochs": 3,
+        "gradient_accumulation_steps": 2,
+        "learning_rate": 0.0001,
+        "lora_alpha": 16,
+        "lora_dropout": 0.05,
+        "lora_rank": 8
+      },
+      "initialization": "champion_adapter",
+      "policy_id": "qwen3-4b-continual-qlora-v2",
+      "strategy": "qlora_continual"
+    }
+  },
+  "protocol_sha256": "8da1935925706c01eaec9f1f4c3d22f2adfb9ce97788c51e120c8257076f6a34"
+}

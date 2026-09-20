@@ -40,6 +40,7 @@ def materialize_confirmed_training_rows(
     public_events: Iterable[dict[str, Any]],
     review_rows: Iterable[dict[str, Any]],
     retrain_decision: RetrainDecision,
+    verified_historical_reviews: Iterable[ReviewRecord] = (),
 ) -> ConfirmedTrainingRows:
     """Join reviewed labels to public text without consulting benchmark ground truth.
 
@@ -80,10 +81,12 @@ def materialize_confirmed_training_rows(
     review_ids = [review.sample_id for review in reviews]
     if len(review_ids) != len(set(review_ids)):
         raise RetrainProtocolError("review data contains duplicate sample IDs")
+    historical = {record.sample_id: record for record in verified_historical_reviews}
     wrong_model = [
         review.sample_id
         for review in reviews
         if review.source_model_version != retrain_decision.champion_version
+        and historical.get(review.sample_id) != review
     ]
     if wrong_model:
         raise RetrainProtocolError(

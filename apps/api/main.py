@@ -85,8 +85,10 @@ def create_app(config_path: str | None = None) -> FastAPI:
         return build_model_registry(container.settings)
 
     if container.settings.model.backend == "modal_prototype":
+        continuation_lock = (PROJECT_ROOT / "configs/champion_continuation_lock.json"
+                             if container.settings.model.version != "qwen3-v0-90" else None)
         controller = LiveStreamController(container.settings.paths.runtime_dir,
-                                          container.prediction_service.gateway, registry)
+                                          container.prediction_service.gateway, registry, continuation_lock)
     app.state.stream_controller = controller
 
     def view_repository():
@@ -94,7 +96,7 @@ def create_app(config_path: str | None = None) -> FastAPI:
 
     def require_stream():
         if controller is None:
-            raise HTTPException(status_code=409, detail="Use configs/modal_runtime.yaml for stream control")
+            raise HTTPException(status_code=409, detail="Stream requires a configured Modal backend")
         return controller
 
     @app.get("/stream/status")

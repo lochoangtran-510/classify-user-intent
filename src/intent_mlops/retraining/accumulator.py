@@ -26,6 +26,7 @@ class NewIntentAccumulatorStore:
         *,
         reviewed_at: str,
         window_sequence: int | None = None,
+        verified_previous_champion: str | None = None,
     ) -> bool:
         if record.result != ReviewResult.NEW_INTENT:
             raise RetrainProtocolError(
@@ -51,7 +52,11 @@ class NewIntentAccumulatorStore:
                     "sample ID was already accumulated with different ground truth"
                 )
             return False
-        if active["champion_version"] != record.source_model_version:
+        if (active["champion_version"] != record.source_model_version
+                and not (record.source_model_version == verified_previous_champion
+                         and any(h["champion_version"] == verified_previous_champion
+                                 and h["closed_by_champion_version"] == active["champion_version"]
+                                 for h in state["history"]))):
             raise RetrainProtocolError("new-intent evidence does not belong to the active champion")
         label = str(record.resolved_label)
         intent = active["intents"].setdefault(

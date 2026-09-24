@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from typing import Any
+from uuid import uuid4
 
 import httpx
 
@@ -17,7 +18,12 @@ def api_url() -> str:
 
 def request_api(method: str, path: str, payload: dict | None = None) -> Any:
     try:
+        token = os.environ.get("INTENT_API_TOKEN")
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        if token and method == "POST":
+            headers["Idempotency-Key"] = uuid4().hex
         response = httpx.request(method, api_url() + path, json=payload,
+                                headers=headers,
                                 timeout=600 if path == "/predict" else 90 if method == "POST" else 10,
                                 trust_env=False)
         response.raise_for_status()

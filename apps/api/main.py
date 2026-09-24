@@ -65,7 +65,7 @@ class StreamRateRequest(BaseModel):
     rate: float = Field(ge=.1, le=100, allow_inf_nan=False)
 
 
-def create_app(config_path: str | None = None) -> FastAPI:
+def create_app(config_path: str | None = None, *, enable_stream: bool = True) -> FastAPI:
     container = build_container(config_path)
     deployment_manager = DeploymentManager(container.settings.paths.deployment_pointer)
     controller = None
@@ -84,7 +84,7 @@ def create_app(config_path: str | None = None) -> FastAPI:
     def registry():
         return build_model_registry(container.settings)
 
-    if container.settings.model.backend == "modal_prototype":
+    if enable_stream and container.settings.model.backend == "modal_prototype":
         continuation_lock = (PROJECT_ROOT / "configs/champion_continuation_lock.json"
                              if container.settings.model.version != "qwen3-v0-90" else None)
         controller = LiveStreamController(container.settings.paths.runtime_dir,

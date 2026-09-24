@@ -13,6 +13,30 @@ from apps.dashboard.client import DashboardAPIError
 APP = Path(__file__).resolve().parents[1] / "apps/dashboard/streamlit_app.py"
 
 
+def test_hosted_login_blocks_api_until_correct_password(monkeypatch):
+    monkeypatch.setenv("INTENT_DEMO_AUTH_REQUIRED", "1")
+    monkeypatch.setenv("INTENT_DEMO_PASSWORD", "test-only-password")
+    with patch("apps.dashboard.client.request_api", side_effect=mock_api("mock")) as api:
+        app = AppTest.from_file(APP).run()
+        assert not api.called
+        app.text_input[0].set_value("wrong")
+        app.button[0].click().run()
+        assert not api.called
+        app.text_input[0].set_value("test-only-password")
+        app.button[0].click().run()
+        assert not app.exception
+        assert api.called
+
+
+def test_hosted_login_without_secret_fails_closed(monkeypatch):
+    monkeypatch.setenv("INTENT_DEMO_AUTH_REQUIRED", "1")
+    monkeypatch.delenv("INTENT_DEMO_PASSWORD", raising=False)
+    with patch("apps.dashboard.client.request_api") as api:
+        app = AppTest.from_file(APP).run()
+        assert not api.called
+        assert app.error
+
+
 def state(backend="batch_replay"):
     return {"mode": {"model_backend": backend, "model_version": "v0"},
             "counts": {"prediction_events": 1, "review_queue": 1},

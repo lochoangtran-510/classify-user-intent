@@ -1,6 +1,7 @@
 """Run with: python -m streamlit run apps/dashboard/streamlit_app.py."""
 from __future__ import annotations
 
+import hmac
 import json
 import os
 from datetime import datetime
@@ -13,6 +14,34 @@ import streamlit as st
 from apps.dashboard.client import DashboardAPIError, api_url, request_api
 
 st.set_page_config(page_title="Intent MLOps", page_icon="◈", layout="wide")
+
+# Hosted demos refresh on demand so an unattended tab does not poll the API.
+AUTO_REFRESH = None if os.getenv("INTENT_DEMO_AUTH_REQUIRED") == "1" else 2
+REFRESH_NOTICE = "làm mới thủ công" if AUTO_REFRESH is None else "tự cập nhật mỗi 2 giây"
+
+
+def require_login() -> None:
+    if os.getenv("INTENT_DEMO_AUTH_REQUIRED") != "1":
+        return
+    password = os.getenv("INTENT_DEMO_PASSWORD", "")
+    if not password:
+        st.error("Chưa cấu hình quyền truy cập demo.")
+        st.stop()
+    if st.session_state.get("demo_authenticated"):
+        if st.sidebar.button("Đăng xuất"):
+            st.session_state.clear()
+            st.rerun()
+        return
+    st.title("Đăng nhập demo luận văn")
+    with st.form("demo_login"):
+        entered = st.text_input("Mật khẩu truy cập", type="password")
+        submitted = st.form_submit_button("Đăng nhập")
+    if submitted:
+        if hmac.compare_digest(entered.encode(), password.encode()):
+            st.session_state["demo_authenticated"] = True
+            st.rerun()
+        st.error("Mật khẩu không đúng.")
+    st.stop()
 
 
 def fetch(path: str):
@@ -58,7 +87,7 @@ def model_name(model: dict | None) -> str:
     return model.get("metadata", {}).get("source_model_version") or model.get("version", "—")
 
 
-@st.fragment(run_every=2)
+@st.fragment(run_every=AUTO_REFRESH)
 def overview() -> None:
     state = fetch("/dashboard/state")
     mode_notice(state)
@@ -105,10 +134,10 @@ def overview() -> None:
         st.subheader("Tác vụ retrain gần đây")
         st.dataframe(pd.DataFrame(state["retrain_jobs"]), hide_index=True, use_container_width=True)
     st.caption(f"Đọc API lúc {datetime.now(ZoneInfo('Asia/Ho_Chi_Minh')):%H:%M:%S} (GMT+7) · "
-               "tự cập nhật mỗi 2 giây khi trang mở.")
+               f"{REFRESH_NOTICE}.")
 
 
-@st.fragment(run_every=2)
+@st.fragment(run_every=AUTO_REFRESH)
 def recent_requests() -> None:
     events = fetch("/events?limit=300")
     query = st.text_input("Tìm nội dung hoặc intent", key="request_search")
@@ -129,7 +158,7 @@ def recent_requests() -> None:
         if kind != "Tất cả":
             frame = frame[frame["Kết quả"] == kind]
         st.dataframe(frame, hide_index=True, use_container_width=True)
-        st.caption(f"{len(frame)} mẫu khớp trong {len(rows)} request gần nhất · tự cập nhật mỗi 2 giây.")
+        st.caption(f"{len(frame)} mẫu khớp trong {len(rows)} request gần nhất · {REFRESH_NOTICE}.")
     else:
         st.info("Chưa có request.")
 
@@ -159,7 +188,7 @@ def requests_page() -> None:
     recent_requests()
 
 
-@st.fragment(run_every=2)
+@st.fragment(run_every=AUTO_REFRESH)
 def stream_controls():
     info = fetch("/stream/status")
     if st.session_state.get("_stream_view_id") != info.get("session_id"):
@@ -322,6 +351,7 @@ def experiments_page() -> None:
 
 
 def main() -> None:
+    require_login()
     with st.sidebar:
         st.title("◈ Intent MLOps")
         st.caption("Theo dõi · Review · Thực nghiệm")
@@ -330,6 +360,9 @@ def main() -> None:
         st.caption("Nguồn dữ liệu: FastAPI")
         st.code(api_url(), language=None)
         st.caption("Giao diện không tự khởi chạy huấn luyện hoặc thay champion.")
+        if AUTO_REFRESH is None:
+            st.caption("Demo lưu dữ liệu riêng. Đóng tab khi dùng xong để tiết kiệm tài nguyên.")
+            st.button("Làm mới dữ liệu")
     st.title(page)
     st.caption("Hệ thống học thêm intent · CLINC150 · Qwen3 / QLoRA")
     {"Tổng quan": overview, "Luồng request": requests_page,

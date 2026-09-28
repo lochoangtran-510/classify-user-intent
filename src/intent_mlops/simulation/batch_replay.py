@@ -71,12 +71,15 @@ def replay_batch(
     on_progress: Callable[[dict], None] | None = None,
     selector_factory=None, stop_on_retrain: bool = True, window_encoder=None,
     continuation: dict | None = None, continuation_source: Path | None = None,
+    checkpoint_path: Path | None = None,
+    cycle_checkpoint: dict | None = None,
 ) -> dict:
     if selector_factory is not None and window_encoder is not None:
         raise ValueError("Choose one review selector")
     if live_gateway is not None and (selector_factory is not None or not stop_on_retrain):
         raise ValueError("Review experiments are offline only")
-    maximum = 4000 if continuation is not None else 2000
+    maximum = (continuation['protocol'].get('execution', {}).get('stop_sequence_limit', 4000)
+               if continuation is not None else 2000)
     if limit is not None and not 1 <= limit <= maximum:
         raise ValueError("development limit must be between 1 and 2000")
     state = None
@@ -92,9 +95,20 @@ def replay_batch(
         protocol = continuation["protocol"]
         if canonical_sha256(protocol) != continuation["protocol_sha256"]:
             raise ValueError("Continuation hash mismatch")
-        state = inspect_source(continuation_source, stream, protocol)
+        if cycle_checkpoint is not None:
+            from intent_mlops.simulation.cycle_checkpoint import inspect_checkpoint
+
+            state = inspect_checkpoint(continuation_source, cycle_checkpoint, stream, protocol)
+        else:
+            state = inspect_source(continuation_source, stream, protocol)
         transition = protocol.get("champion_transition")
-        if transition:
+        if cycle_checkpoint is not None:
+            transition = cycle_checkpoint['checkpoint'].get('transition') or transition
+        elif checkpoint_path is not None:
+            from intent_mlops.simulation.transition_recovery import load_checkpoint
+            continuation_source, state = load_checkpoint(
+                checkpoint_path, continuation_source, stream, oracle, protocol)
+        elif transition:
             # Keep global window IDs and due reviews, but restart champion-specific alerts.
             state["alerts"] = 0
             state["last_failed_payload"] = None
@@ -144,13 +158,16 @@ def replay_batch(
 
         restore_source(continuation_source, output)
         write_json(output / "continuation-lock.json", continuation)
+        if checkpoint_path is not None:
+            write_json(output / "recovery-checkpoint.json", json.loads(checkpoint_path.read_text()))
         write_json(output / "continuation-import.json", {
             "source": str(continuation_source), "offset": offset,
             "last_failed_payload_sha256": state["last_failed_payload"],
             "last_retrain_sequence": state["last_retrain_sequence"],
             "source_sha256": {name: sha256_file(continuation_source / name) for name in
                               ("app.db", "accumulator.json", "resolved-reviews.jsonl",
-                               "review-selection.jsonl", "monitoring.jsonl", "summary.json")},
+                               "review-selection.jsonl", "monitoring.jsonl", "summary.json")
+                              if (continuation_source / name).is_file()},
         })
     repository = SQLiteRepository(output / "app.db")
     repository.initialize()
@@ -174,7 +191,7 @@ def replay_batch(
                for e in state["events"]] if state else []
     inference_error = None
     selection_seconds = 0.0
-    skipped_legacy_windows = []
+    skipped_legacy_windows = state.get("skipped_legacy_windows", []) if state else []
     def progress():
         return {"events_processed": processed, "review_samples_resolved": len(resolved),
                 "review_samples_selected": sum(len(row["selected"]) for row in selections),
@@ -189,7 +206,10 @@ def replay_batch(
             event = replace(events[local_sequence - 1], timestamp=timestamp)
         else:
             try:
-                prediction = live_gateway.predict(source["text"])
+                prediction = (live_gateway.predict_event(source) if hasattr(live_gateway, 'predict_event')
+                              else live_gateway.predict(source["text"]))
+                if hasattr(live_gateway, 'event_timestamp'):
+                    timestamp = live_gateway.event_timestamp(source, timestamp)
             except RemoteInferenceError:
                 inference_error = "Live inference failed; no substitute prediction was saved."
                 break
@@ -284,7 +304,7 @@ def replay_batch(
                 reviews.append(record)
                 if result == ReviewResult.NEW_INTENT:
                     accumulator.add(record, reviewed_at=event.timestamp, window_sequence=number,
-                                    verified_previous_champion=(protocol["stage1_closed"]["champion"]
+                                    verified_previous_champion=(transition.get('previous_model', protocol["stage1_closed"]["champion"])
                                                                 if transition else None))
             if any(item.prediction.model_version != manifest["model_version"] for item in cohort):
                 # Old/mixed cohorts still receive delayed labels, but cannot estimate

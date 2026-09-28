@@ -150,7 +150,8 @@ def restore_source(source: Path, output: Path) -> None:
     shutil.copyfile(source / "accumulator.json", output / "accumulator.json")
 
 
-def preflight(root: Path, gateway=None, lock_path: Path | None = None) -> dict:
+def preflight(root: Path, gateway=None, lock_path: Path | None = None,
+              checkpoint_path: Path | None = None) -> dict:
     """Validate artifacts locally, without contacting Modal or accessing future labels."""
     envelope = load_lock(lock_path or root / "configs/continual_stage2_lock.json", root)
     protocol = envelope["protocol"]
@@ -193,13 +194,20 @@ def preflight(root: Path, gateway=None, lock_path: Path | None = None) -> dict:
         if (row["event_id"] != truth["event_id"] or truth["arrival_sequence"] != sequence
                 or truth["label_release_sequence"] != sequence + delay):
             raise ValueError("Oracle release schedule changed")
+    if checkpoint_path is not None:
+        from intent_mlops.simulation.transition_recovery import load_checkpoint
+        source, state = load_checkpoint(checkpoint_path, source, data / "stream.jsonl",
+                                        data / "oracle.jsonl", protocol)
     return {"status": "local_preflight_passed", "protocol_sha256": envelope["protocol_sha256"],
             "source_session": str(source), "next_sequence": state["count"] + 1,
             "stop_sequence_limit": 4000, "preserved_requests": state["count"],
             "preserved_resolved_reviews": len(state["resolved"]),
             "preserved_pending_cohorts": len(state["pending"]),
             "preserved_partial_window_requests": len(state["current_window"]),
-            "new_intent_counts": {label: count for label, count in protocol["continuation"]["accumulated_counts"].items()
+            "recovery_checkpoint": str(checkpoint_path) if checkpoint_path else None,
+            "new_intent_counts": {label: count for label, count in (
+                NewIntentAccumulatorStore(source / "accumulator.json").counts() if checkpoint_path else
+                protocol["continuation"]["accumulated_counts"]).items()
                                   if not promotion or label not in manifest["intent_to_domain"]},
             "champion_version": manifest["model_version"],
             "after_promotion": bool(promotion),

@@ -45,6 +45,17 @@ class LiveStreamController:
                 self.info["error"] = "API restarted; create a new session. Existing evidence is preserved."
                 self._save()
 
+    def _checkpoint_path(self):
+        path = self.runtime / "continuation-checkpoint.json"
+        return path if path.is_file() else None
+
+    def _preflight(self, root):
+        from intent_mlops.simulation.continuation import preflight
+        checkpoint = self._checkpoint_path()
+        if checkpoint is None:
+            return preflight(root, self.gateway, self.continuation_lock)
+        return preflight(root, self.gateway, self.continuation_lock, checkpoint)
+
     def state(self):
         with self.lock:
             return {**self.info, "continuation_only": self.after_promotion}
@@ -67,9 +78,7 @@ class LiveStreamController:
         if continuation:
             if mode != "live" or review_strategy != "cluster20":
                 raise ValueError("Locked continuation requires live GPU and cluster20")
-            from intent_mlops.simulation.continuation import preflight
-
-            report = preflight(PROJECT_ROOT, self.gateway, self.continuation_lock)
+            report = self._preflight(PROJECT_ROOT)
             if self.after_promotion:
                 from intent_mlops.simulation.continuation import ReadOnlyRepository
 
@@ -151,9 +160,9 @@ class LiveStreamController:
             continuation = None
             continuation_source = None
             if self.state().get("continuation"):
-                from intent_mlops.simulation.continuation import load_lock, preflight
+                from intent_mlops.simulation.continuation import load_lock
 
-                report = preflight(root, self.gateway, self.continuation_lock)
+                report = self._preflight(root)
                 continuation = load_lock(self.continuation_lock, root)
                 protocol = continuation["protocol"]
                 continuation_source = root / protocol["continuation"]["source_session"]
@@ -179,7 +188,8 @@ class LiveStreamController:
                 live_gateway=self.gateway if self.state()["mode"] == "live" else None,
                 limit=self.state()["limit"], wall_clock=True,
                 before_event=before_event, on_progress=progress, window_encoder=encoder,
-                continuation=continuation, continuation_source=continuation_source)
+                continuation=continuation, continuation_source=continuation_source,
+                checkpoint_path=self._checkpoint_path() if continuation else None)
             if continuation is not None:
                 write_json(output / "preflight.json", report)
             if encoder is not None:

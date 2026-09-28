@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
 
+import pytest
 import yaml
 
 from intent_mlops.training.snapshot import SnapshotConfig, build_continual_training_snapshot
@@ -54,13 +56,27 @@ def _parent_bundle(root: Path, schema: dict) -> Path:
     return root
 
 
-def test_prepare_continual_job_runs_g1_and_embeds_parent_hashes(tmp_path: Path) -> None:
+@pytest.mark.parametrize("continual_parent", [False, True])
+def test_prepare_continual_job_runs_g1_and_embeds_parent_hashes(
+    tmp_path: Path, continual_parent: bool,
+) -> None:
     schema = {
         "schema_version": "schema-v0",
         "oos_label": "oos",
         "intents": [{"id": 0, "name": "old-a"}, {"id": 1, "name": "old-b"}],
     }
     parent_bundle = _parent_bundle(tmp_path / "parent", schema)
+    if continual_parent:
+        metrics = json.loads((parent_bundle / "metrics.json").read_text())
+        metrics.pop("ood_auroc")
+        metrics.pop("ood_fpr95")
+        _write_json(parent_bundle / "metrics.json", metrics)
+        manifest = json.loads((parent_bundle / "training_manifest.json").read_text())
+        manifest.update(initialized_from_champion_adapter=True,
+                        promotion_evaluation_performed=False,
+                        ood_metrics_status="pending_frozen_promotion_evaluation",
+                        training_policy_sha256="test-policy")
+        _write_json(parent_bundle / "training_manifest.json", manifest)
     policy = yaml.safe_load(
         (PROJECT_ROOT / "configs/training_policy_stage1.yaml").read_text(encoding="utf-8")
     )
@@ -68,7 +84,8 @@ def test_prepare_continual_job_runs_g1_and_embeds_parent_hashes(tmp_path: Path) 
     build_continual_training_snapshot(
         output_dir=snapshot,
         champion_schema=schema,
-        parent_model={"model_version": "champion-v0"},
+        parent_model={"model_version": "champion-v0",
+                      "adapter_model_sha256": hashlib.sha256(b"adapter").hexdigest()},
         confirmed_new_rows=[
             {"sample_id": f"new-{index}", "text": "x", "label": "new-a"}
             for index in range(5)
@@ -123,3 +140,8 @@ def test_prepare_continual_job_runs_g1_and_embeds_parent_hashes(tmp_path: Path) 
     module._materialize_snapshot()
     for name in resolved["snapshot_sha256"]:
         assert (module.SNAPSHOT_DIR / name).read_bytes() == (snapshot / name).read_bytes()
+    (parent_bundle / "adapter/adapter_model.safetensors").write_bytes(b"wrong-parent")
+    with pytest.raises(ValueError, match="Parent adapter hash"):
+        prepare_job(owner="owner", slug="candidate", snapshot=snapshot,
+                    parent_bundle=parent_bundle, parent_kernel="owner/champion-kernel",
+                    destination=tmp_path / "bad-job")

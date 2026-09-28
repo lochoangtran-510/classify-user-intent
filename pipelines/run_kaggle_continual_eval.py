@@ -32,7 +32,10 @@ def _encode(value: object) -> str:
 
 
 def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
-                owner: str, candidate_kernel: str, slug: str, protocol_lock: Path | None = None) -> Path:
+                owner: str, candidate_kernel: str, slug: str, protocol_lock: Path | None = None,
+                parent_bundle: Path = DEFAULT_PARENT_BUNDLE, parent_kernel: str | None = None,
+                detector_bundle: Path = DEFAULT_DETECTOR,
+                detector_kernel: str | None = None, active_transition: dict | None = None) -> Path:
     locked = None
     if protocol_lock is not None:
         from intent_mlops.simulation.continuation import load_lock
@@ -41,14 +44,21 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
         if destination.exists() and any(destination.iterdir()):
             raise ValueError("Locked evaluation output must be a new directory")
     _, candidate_manifest = ContinualTrainingOutputContract().validate(candidate)
-    _, parent_manifest = TrainingOutputContract().validate(DEFAULT_PARENT_BUNDLE)
+    parent_kernel = parent_kernel or f"{owner}/qwen3-4b-qlora-v0-90"
+    detector_kernel = detector_kernel or f"{owner}/qwen3-4b-v0-prototype-ood"
+    metadata = json.loads((parent_bundle / "training_manifest.json").read_text())
+    contract = (ContinualTrainingOutputContract()
+                if "initialized_from_champion_adapter" in metadata else TrainingOutputContract())
+    _, parent_manifest = contract.validate(parent_bundle)
     data_manifest = json.loads((snapshot / "promotion_data_manifest.json").read_text())
     if data_manifest["candidate_version"] != candidate_manifest["model_version"]:
         raise ValueError("Candidate does not match snapshot")
     if candidate_manifest["parent_adapter_sha256"] != sha256_file(
-        DEFAULT_PARENT_BUNDLE / "adapter/adapter_model.safetensors"
+        parent_bundle / "adapter/adapter_model.safetensors"
     ):
-        raise ValueError("Candidate was trained from a different V0 adapter")
+        raise ValueError("Candidate was trained from a different champion adapter")
+    if data_manifest["champion_version"] != parent_manifest["model_version"]:
+        raise ValueError("Snapshot and evaluation champion differ")
     for name, expected in data_manifest["artifact_sha256"].items():
         if sha256_file(snapshot / name) != expected:
             raise ValueError("Snapshot was modified after training")
@@ -56,9 +66,25 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
     new = set(data_manifest["new_intents"])
     registry = json.loads(DEFAULT_STREAM.with_name("label_registry.json").read_text())
     stage1 = set(registry["known_intents_after_stage"]["stage1"])
-    if not old | new <= stage1:
-        raise ValueError("Development evaluation cannot include Stage-2/3 labels")
-    evaluation_labels = set(registry["known_intents_after_stage"]["stage2"]) if locked else stage1
+    scope_key = locked['protocol'].get('evaluation', {}).get('registry_key', 'stage2') if locked else 'stage1'
+    evaluation_labels = set(registry["known_intents_after_stage"][scope_key])
+    if not old | new <= evaluation_labels:
+        raise ValueError("Development evaluation cannot include labels beyond its locked scope")
+    parent_rows = read_jsonl(DEFAULT_STREAM.with_name("initial_train_stage0.jsonl"))
+    if locked and locked["protocol"].get("champion_transition"):
+        transition = active_transition or locked["protocol"]["champion_transition"]
+        if parent_manifest["model_version"] != transition["model_version"]:
+            raise ValueError("Parent model differs from locked champion transition")
+        serving = json.loads((PROJECT_ROOT / transition["serving_manifest"]).read_text())
+        for name, digest in serving["artifact_sha256"].items():
+            bundle = parent_bundle if name.startswith("adapter/") or name == "label_schema.json" else detector_bundle
+            if sha256_file(bundle / name) != digest:
+                raise ValueError(f"Locked champion artifact mismatch: {name}")
+        if active_transition:
+            parent_rows = read_jsonl(PROJECT_ROOT / transition['replay_pool'])
+        else:
+            parent_rows += read_jsonl(PROJECT_ROOT / locked["protocol"]["continuation"]["source_session"]
+                                     / "snapshot/train.jsonl")
     future = evaluation_labels - old - new
     grouped = defaultdict(list)
     for row in read_jsonl(DEFAULT_STREAM.with_name("test_pool.jsonl")):
@@ -72,7 +98,7 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
                          "reference_is_ood": label in future or label == "oos"})
     # All variants inherit V0, including R0: exclude the whole parent's training set,
     # not only whichever old samples happened to be drawn into this replay buffer.
-    training = read_jsonl(DEFAULT_STREAM.with_name("initial_train_stage0.jsonl")) + [
+    training = parent_rows + [
         row for name in ("train.jsonl", "replay.jsonl") for row in read_jsonl(snapshot / name)
     ]
     train_ids = {row.get("sample_id", row.get("source_sample_id")) for row in training}
@@ -82,12 +108,11 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
             and row["text"].strip().casefold() not in train_texts]
     validation_pool = read_jsonl(DEFAULT_STREAM.with_name("validation_pool.jsonl"))
     serving = [row for row in validation_pool if row["label"] in old][:40]
-    prototype_old = [row for row in read_jsonl(DEFAULT_STREAM.with_name("initial_train_stage0.jsonl"))
-                     if row["label"] in old]
+    prototype_old = [row for row in parent_rows if row["label"] in old]
     scripts = {}
     plans = {}
     for role, bundle, model_manifest, kernel in (
-        ("champion", DEFAULT_PARENT_BUNDLE, parent_manifest, f"{owner}/qwen3-4b-qlora-v0-90"),
+        ("champion", parent_bundle, parent_manifest, parent_kernel),
         ("candidate", candidate, candidate_manifest, candidate_kernel),
     ):
         schema = json.loads((bundle / "label_schema.json").read_text())
@@ -128,7 +153,7 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
             "data": {"known_intents": known, "schema_version": schema["schema_version"],
                      "source_sha256": {"test_pool": sha256_file(DEFAULT_STREAM.with_name("test_pool.jsonl"))},
                      "stage0_train_sha256": sha256_file(DEFAULT_STREAM.with_name("initial_train_stage0.jsonl"))},
-            "frozen_detector": {"artifact_sha256": {name: sha256_file(DEFAULT_DETECTOR / name)
+            "frozen_detector": {"artifact_sha256": {name: sha256_file(detector_bundle / name)
                 for name in ("prototype_detector.safetensors", "prototype_labels.json", "threshold.json")}},
         })
         if locked and role == "candidate":
@@ -165,7 +190,7 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
     metadata = json.loads((TEMPLATE_DIR / "kernel-metadata.template.json").read_text())
     metadata.update(id=f"{owner}/{slug}", title=slug.replace("-", " ").title(),
                     code_file="paired_evaluation.py", kernel_sources=[
-                        f"{owner}/qwen3-4b-qlora-v0-90", f"{owner}/qwen3-4b-v0-prototype-ood",
+                        parent_kernel, detector_kernel,
                         candidate_kernel])
     write_json(destination / "kernel-metadata.json", metadata)
     write_json(destination / "promotion_selection.json", yaml.safe_load(
@@ -182,7 +207,7 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
         "snapshot_manifest": data_manifest, "roles": plans,
         "test_samples": len(test), "old_test_samples_per_intent": 15,
         "new_test_samples_per_intent_maximum": 30, "stage2_stage3_evaluated": bool(locked),
-        "evaluation_scope": "through_stage2" if locked else "through_stage1",
+        "evaluation_scope": "through_" + scope_key,
         "stage3_evaluated": False, "independent_confirmation": False,
         "excluded_train_test_text_duplicates": original_test_count - len(test),
     })
@@ -193,6 +218,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["prepare", "submit", "status", "download"])
     parser.add_argument("--protocol-lock", type=Path)
+    parser.add_argument("--parent-bundle", type=Path, default=DEFAULT_PARENT_BUNDLE)
+    parser.add_argument("--parent-kernel")
+    parser.add_argument("--detector-bundle", type=Path, default=DEFAULT_DETECTOR)
+    parser.add_argument("--detector-kernel")
     parser.add_argument("--owner", required=True)
     parser.add_argument("--slug", default="qwen3-v1-r10-paired-evaluation")
     parser.add_argument("--candidate-kernel", default="trnhongxunlc/qwen3-v1-development-r10")
@@ -204,7 +233,9 @@ def main() -> None:
     if args.action in {"prepare", "submit"}:
         prepare_job(destination=args.prepared, snapshot=args.snapshot, candidate=args.candidate,
                     owner=args.owner, candidate_kernel=args.candidate_kernel, slug=args.slug,
-                    protocol_lock=args.protocol_lock)
+                    protocol_lock=args.protocol_lock, parent_bundle=args.parent_bundle,
+                    parent_kernel=args.parent_kernel, detector_bundle=args.detector_bundle,
+                    detector_kernel=args.detector_kernel)
     if args.action == "prepare":
         print(args.prepared)
         return

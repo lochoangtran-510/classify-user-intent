@@ -82,7 +82,13 @@ def prepare_job(
         if promotion_policy is not None
         else DevelopmentDataGate(_load_yaml(promotion_draft)).validate_training_input(snapshot)
     )
-    _metrics, parent_manifest = TrainingOutputContract().validate(parent_bundle)
+    # Promoted continual champions retain their original training-only bundle;
+    # promotion evidence is stored separately, not fabricated into metrics.json.
+    parent_metadata = _load_json(parent_bundle / "training_manifest.json")
+    contract = (ContinualTrainingOutputContract()
+                if "initialized_from_champion_adapter" in parent_metadata
+                else TrainingOutputContract())
+    _metrics, parent_manifest = contract.validate(parent_bundle)
     snapshot_manifest = _load_json(snapshot / "promotion_data_manifest.json")
     parent_schema = _load_json(parent_bundle / "label_schema.json")
     parent_intents = [str(item["name"]) for item in parent_schema["intents"]]
@@ -92,6 +98,9 @@ def prepare_job(
     if parent_model.get("model_version") != parent_manifest.get("model_version"):
         raise ValueError("Snapshot parent_model does not match the supplied champion bundle")
     adapter_dir = parent_bundle / "adapter"
+    expected_adapter = parent_model.get("adapter_model_sha256")
+    if expected_adapter and _sha256(adapter_dir / "adapter_model.safetensors") != expected_adapter:
+        raise ValueError("Parent adapter hash differs from snapshot champion")
     training_policy = _load_yaml(snapshot / "training_config.yaml")
     hyper = training_policy["hyperparameters"]
     snapshot_files = (*TrainingInputContract.required_files, "promotion_data_manifest.json")

@@ -34,7 +34,9 @@ scale down sau 60 giây không request; app V0 đã dừng, artifact V0 còn ngu
 
 Khi vừa promote, replay controller V0 đã bị vô hiệu hóa để tránh chạy nhầm
 schema/parent. Sau đó runner đã được nối với checkpoint cho champion mới;
-xem [tiếp diễn sau promotion](champion5-continuation.md). Inference nhập tay,
+xem [tiếp diễn sau promotion](champion5-continuation.md). Ngày 21/09, stream sau
+promotion đã tự dừng ở 3.046 với 600 review; xem [kết quả GPU mới](live-champion5-continuation.md).
+Inference nhập tay,
 lưu sự kiện và monitoring/dashboard vẫn hoạt động. Chưa tự gửi job train.
 
 ## Rollback V0 nếu cần

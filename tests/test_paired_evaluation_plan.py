@@ -106,3 +106,52 @@ def test_paired_plan_renders_without_gpu_and_excludes_later_stages(tmp_path: Pat
     frame.to_parquet(predictions)
     with pytest.raises(ValueError, match="reference fields differ"):
         assemble_evidence(tmp_path / "evaluation", destination, tmp_path / "invalid-evidence")
+
+
+def test_locked_stage2_plan_uses_current_champion_and_all_old_prototypes(tmp_path):
+    """Real locked input artifacts, fake candidate weights: never invokes a GPU."""
+    import shutil
+
+    snapshot = PROJECT_ROOT / 'runtime/modal/champion5/sessions/20260921T015948-09bc12e4/snapshot'
+    parent_bundle = PROJECT_ROOT / 'runtime/kaggle/stage2-backlog-20260919/qwen3_continual_bundle'
+    if not snapshot.exists():
+        pytest.skip('Local locked continuation artifacts unavailable')
+    candidate = tmp_path / 'candidate'
+    candidate.mkdir()
+    (candidate / 'adapter').mkdir()
+    shutil.copyfile(parent_bundle / 'adapter/adapter_config.json', candidate / 'adapter/adapter_config.json')
+    (candidate / 'adapter/adapter_model.safetensors').write_bytes(b'fixture-not-real-training')
+    (candidate / 'predictions.parquet').write_bytes(b'fixture')
+    shutil.copyfile(snapshot / 'label_schema.json', candidate / 'label_schema.json')
+    shutil.copyfile(parent_bundle / 'metrics.json', candidate / 'metrics.json')
+    manifest = json.loads((parent_bundle / 'training_manifest.json').read_text())
+    data = json.loads((snapshot / 'promotion_data_manifest.json').read_text())
+    manifest.update(model_version=data['candidate_version'],
+                    parent_model=data['champion_version'],
+                    parent_adapter_sha256=sha256_file(parent_bundle / 'adapter/adapter_model.safetensors'))
+    write_json(candidate / 'training_manifest.json', manifest)
+    output = prepare_job(destination=tmp_path / 'job', snapshot=snapshot, candidate=candidate,
+                         owner='owner', candidate_kernel='owner/candidate', slug='paired',
+                         protocol_lock=PROJECT_ROOT / 'configs/champion_continuation_lock.json',
+                         parent_bundle=parent_bundle, parent_kernel='owner/real-parent',
+                         detector_bundle=PROJECT_ROOT / 'runtime/modal/candidate5',
+                         detector_kernel='owner/real-detector')
+    plan = json.loads((output / 'evaluation_plan.json').read_text())
+    assert plan['roles']['champion']['parent_artifact']['model_version'] == data['champion_version']
+    metadata = json.loads((output / 'kernel-metadata.json').read_text())
+    assert metadata['kernel_sources'] == ['owner/real-parent', 'owner/real-detector', 'owner/candidate']
+    assignment = next(line for line in (output / 'paired_evaluation.py').read_text().splitlines()
+                      if line.startswith('scripts='))
+    encoded = ast.literal_eval(ast.parse(assignment).body[0].value.args[0].args[0].args[0])
+    scripts = json.loads(zlib.decompress(base64.b64decode(encoded)))
+    source = tmp_path / 'candidate_eval.py'
+    source.write_text(scripts['candidate_evaluation.py'])
+    spec = importlib.util.spec_from_file_location('fixture_stage2_eval', source)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    config = module.CONFIG
+    assert len(config['data']['known_intents']) == 112
+    assert set(config['prototype_counts']) == set(config['data']['known_intents'])
+    inputs = json.loads(zlib.decompress(base64.b64decode(config['evaluation_inputs'])))
+    rows = [json.loads(line) for line in inputs['test.jsonl'].splitlines()]
+    assert {r['original_label'] for r in rows if r['evaluation_slice'] == 'new'} == set(data['new_intents'])

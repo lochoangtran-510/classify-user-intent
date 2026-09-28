@@ -1,7 +1,12 @@
 # Tiếp diễn sau promotion version 5
 
-Ngày 20/09/2026: chuẩn bị runner và kiểm tra local, **chưa phát stream GPU mới**.
-Champion vẫn là `candidate-20260918T011955-1e8985b1` (MLflow version 5).
+**Cập nhật 21/09/2026:** đã chạy GPU sau promotion đến **3.046**, tự dừng do policy
+retrain; tổng **600 review**, snapshot **28 mẫu mới / 5 intent**, không gửi training.
+Phiên bị ngắt tại 2.866 đã được xác minh và nối từ 2.867, không phát lại.
+Xem [kết quả phiên và khôi phục](live-champion5-continuation.md).
+
+Phần dưới ghi cấu hình và preflight **tại thời điểm chuẩn bị ngày 20/09**, trước
+phiên GPU này. Champion vẫn là `candidate-20260918T011955-1e8985b1` (MLflow version 5).
 
 ## Điểm tiếp tục và policy
 

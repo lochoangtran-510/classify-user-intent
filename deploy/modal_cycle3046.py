@@ -97,3 +97,31 @@ def advance():
         subprocess.run([sys.executable, '-m', 'modal', 'app', 'stop',
                         'intent-cycle3046', '--env', 'main', '--yes'], check=True, timeout=60)
     return result
+
+
+@app.function(image=image, volumes={'/cycle-state': volume}, timeout=180, retries=0)
+def recover_inference(expected_checkpoint: str, expected_journal_hash: str):
+    from uuid import uuid4
+
+    from intent_mlops.simulation.continuation import load_lock
+    from pipelines.recover_stream_inference import recover
+
+    if not mutex.put('writer', uuid4().hex, skip_if_exists=True):
+        raise ValueError('A writer is active or requires recovery')
+    release = True
+
+    def commit():
+        nonlocal release
+        release = False
+        volume.commit()
+        release = True
+
+    try:
+        volume.reload()
+        project = Path('/opt/cycle')
+        lock = load_lock(project / os.environ['INTENT_CYCLE_LOCK'], project)
+        return recover(Path('/cycle-state'), lock, project, expected_checkpoint,
+                       expected_journal_hash, commit)
+    finally:
+        if release:
+            mutex.pop('writer', None)

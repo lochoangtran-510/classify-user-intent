@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from pipelines.extend_stream_protocol import adopt_extension
 from intent_mlops.simulation.continuation import load_lock
+from pipelines.extend_stream_protocol import adopt_extension
 
 ROOT = Path(__file__).resolve().parents[1]
 

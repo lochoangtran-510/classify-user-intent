@@ -108,7 +108,11 @@ def test_paired_plan_renders_without_gpu_and_excludes_later_stages(tmp_path: Pat
         assemble_evidence(tmp_path / "evaluation", destination, tmp_path / "invalid-evidence")
 
 
-def test_locked_stage2_plan_uses_current_champion_and_all_old_prototypes(tmp_path):
+@pytest.mark.parametrize('lock_name,scope', [
+    ('champion_continuation_lock.json', 'stage2'),
+    ('full_stream_continuation_lock.json', 'stage3'),
+])
+def test_locked_stage2_plan_uses_current_champion_and_all_old_prototypes(tmp_path, lock_name, scope):
     """Real locked input artifacts, fake candidate weights: never invokes a GPU."""
     import shutil
 
@@ -132,11 +136,12 @@ def test_locked_stage2_plan_uses_current_champion_and_all_old_prototypes(tmp_pat
     write_json(candidate / 'training_manifest.json', manifest)
     output = prepare_job(destination=tmp_path / 'job', snapshot=snapshot, candidate=candidate,
                          owner='owner', candidate_kernel='owner/candidate', slug='paired',
-                         protocol_lock=PROJECT_ROOT / 'configs/champion_continuation_lock.json',
+                         protocol_lock=PROJECT_ROOT / 'configs' / lock_name,
                          parent_bundle=parent_bundle, parent_kernel='owner/real-parent',
                          detector_bundle=PROJECT_ROOT / 'runtime/modal/candidate5',
                          detector_kernel='owner/real-detector')
     plan = json.loads((output / 'evaluation_plan.json').read_text())
+    assert plan['evaluation_scope'] == 'through_' + scope
     assert plan['roles']['champion']['parent_artifact']['model_version'] == data['champion_version']
     metadata = json.loads((output / 'kernel-metadata.json').read_text())
     assert metadata['kernel_sources'] == ['owner/real-parent', 'owner/real-detector', 'owner/candidate']
@@ -155,3 +160,5 @@ def test_locked_stage2_plan_uses_current_champion_and_all_old_prototypes(tmp_pat
     inputs = json.loads(zlib.decompress(base64.b64decode(config['evaluation_inputs'])))
     rows = [json.loads(line) for line in inputs['test.jsonl'].splitlines()]
     assert {r['original_label'] for r in rows if r['evaluation_slice'] == 'new'} == set(data['new_intents'])
+    registry = json.loads(DEFAULT_STREAM.with_name('label_registry.json').read_text())
+    assert {r['original_label'] for r in rows} == set(registry['known_intents_after_stage'][scope]) | {'oos'}

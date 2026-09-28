@@ -1,5 +1,7 @@
 # Kiểm tra hệ thống ngày 27/09/2026
 
+> Cập nhật 28/09/2026: stream đã hoàn tất 6.000 request. Xem [kết quả cuối và xử lý review pending](full-stream-completion.md). Các số liệu bên dưới là lịch sử tại thời điểm ghi.
+
 Kết luận: luồng tự động đã hoàn tất horizon 4.000 theo protocol hiện tại. Không phát
 hiện lỗi trong các kiểm tra dưới đây. Không mở rộng sang Stage 3 hoặc gọi GPU mới
 trong lần kiểm tra này.

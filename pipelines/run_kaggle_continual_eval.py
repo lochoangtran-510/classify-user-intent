@@ -65,7 +65,6 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
     old = set(data_manifest["old_intents"])
     new = set(data_manifest["new_intents"])
     registry = json.loads(DEFAULT_STREAM.with_name("label_registry.json").read_text())
-    stage1 = set(registry["known_intents_after_stage"]["stage1"])
     scope_key = locked['protocol'].get('evaluation', {}).get('registry_key', 'stage2') if locked else 'stage1'
     evaluation_labels = set(registry["known_intents_after_stage"][scope_key])
     if not old | new <= evaluation_labels:
@@ -208,7 +207,7 @@ def prepare_job(*, destination: Path, snapshot: Path, candidate: Path,
         "test_samples": len(test), "old_test_samples_per_intent": 15,
         "new_test_samples_per_intent_maximum": 30, "stage2_stage3_evaluated": bool(locked),
         "evaluation_scope": "through_" + scope_key,
-        "stage3_evaluated": False, "independent_confirmation": False,
+        "stage3_evaluated": scope_key == 'stage3', "independent_confirmation": False,
         "excluded_train_test_text_duplicates": original_test_count - len(test),
     })
     return destination

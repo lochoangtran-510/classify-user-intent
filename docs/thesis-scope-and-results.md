@@ -1,5 +1,7 @@
 # Phạm vi luận văn và bảng kết quả thực nghiệm
 
+> Cập nhật 28/09/2026: stream đã hoàn tất 6.000 request. Xem [kết quả cuối và xử lý review pending](full-stream-completion.md). Các số liệu bên dưới là lịch sử tại thời điểm ghi.
+
 Cập nhật ngày 21/09/2026. Phạm vi bảng này là **chuỗi live cluster 20%**:
 V0 → candidate cluster20 bị reject → candidate backlog version 5 được promote →
 stream tiếp diễn với champion mới. Không coi số version MLflow là số lần retrain;

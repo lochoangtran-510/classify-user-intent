@@ -1,5 +1,7 @@
 # Vòng retrain tại request 3.046
 
+> Cập nhật 28/09/2026: stream đã hoàn tất 6.000 request. Xem [kết quả cuối và xử lý review pending](full-stream-completion.md). Các số liệu bên dưới là lịch sử tại thời điểm ghi.
+
 > Cập nhật 27/09/2026: hệ thống đã tự promote v6 (117 intent), chạy tới 4.000
 > và tự dừng coordinator. Xem [kiểm tra mới nhất](system-audit-20260927.md).
 > Các mốc 3.548/EVALUATING bên dưới là lịch sử ngày 26/09.

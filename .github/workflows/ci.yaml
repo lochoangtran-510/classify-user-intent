@@ -76,8 +76,9 @@ jobs:
         run: |
           mkdir -p reports
           docker compose -f compose.ci.yaml exec -T assistant python -m pipelines.smoke_assistant --output /tmp/luma-report
-          docker compose -f compose.ci.yaml cp assistant:/tmp/luma-report/assistant-smoke.json reports/assistant-smoke.json
-          docker compose -f compose.ci.yaml cp assistant:/tmp/luma-report/assistant-openapi.json reports/assistant-openapi.json
+          # Read inside the running container: Docker archive/cp cannot reliably see tmpfs.
+          docker compose -f compose.ci.yaml exec -T assistant cat /tmp/luma-report/assistant-smoke.json > reports/assistant-smoke.json
+          docker compose -f compose.ci.yaml exec -T assistant cat /tmp/luma-report/assistant-openapi.json > reports/assistant-openapi.json
           docker image inspect intent-mlops:ci --format '{{.Id}}' > reports/image-id.txt
           python -m pipelines.luma_build_evidence --reports reports
           docker save intent-mlops:ci | gzip > reports/image.tar.gz

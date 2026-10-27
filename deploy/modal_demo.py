@@ -102,10 +102,13 @@ async def transaction(method: str, path: str, query: str, body: bytes, request_i
             os.environ["INTENT_MLOPS_CONFIG"] = str(config)
             from apps.api.main import create_app
             api = create_app(str(config), enable_stream=False)
+            headers = {"Content-Type": "application/json"}
+            if path == "/predict" and request_id:
+                headers["Idempotency-Key"] = request_id
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api),
                                          base_url="http://demo") as client:
                 response = await client.request(method, path + ("?" + query if query else ""),
-                                                content=body, headers={"Content-Type": "application/json"})
+                                                content=body, headers=headers)
             result = {"status": response.status_code, "body": response.content,
                       "content_type": response.headers.get("content-type", "application/json")}
             if response.status_code < 400 and (method == "POST" or previous is None):

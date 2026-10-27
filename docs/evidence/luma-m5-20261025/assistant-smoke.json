@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "mode": "mock",
+  "domains": 10,
+  "handlers": 30,
+  "reference_labels": 117,
+  "checks": [
+    "intake",
+    "activity_receipt_retry",
+    "pagination",
+    "distance_demo",
+    "repeat_without_reexecution",
+    "repeat_receipt_retry",
+    "manual_ticket",
+    "assignment",
+    "status",
+    "proposal_receipt_retry",
+    "ownership",
+    "readiness"
+  ]
+}

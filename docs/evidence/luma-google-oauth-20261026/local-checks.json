@@ -1,0 +1,18 @@
+{
+  "checks": {
+    "/health": true,
+    "/ready": true,
+    "/assistant/api/me": true,
+    "/staff/": true,
+    "oidc_mode": true,
+    "google_redirect": true,
+    "client_id": true,
+    "callback": true,
+    "openid_only": true,
+    "pkce_s256": true,
+    "secure_flow_cookie": true
+  },
+  "all_passed": true,
+  "tls_certificate_verified": true,
+  "google_callback_completed": false
+}

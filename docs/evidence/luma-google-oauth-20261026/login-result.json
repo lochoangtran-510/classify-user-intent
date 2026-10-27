@@ -1,0 +1,12 @@
+{
+  "date": "2026-10-26",
+  "provider": "Google",
+  "origin": "https://localhost:9443",
+  "user_confirmed_application_access": true,
+  "active_authorized_session_observed": false,
+  "roles": [],
+  "onboarding_disabled": true,
+  "public_https_deployment": false,
+  "authorized_session_observed": true,
+  "session_expired_at_check": true
+}

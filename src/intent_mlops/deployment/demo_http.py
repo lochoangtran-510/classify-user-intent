@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from starlette.responses import JSONResponse, Response
 
 READ_PATHS = {"/health", "/dashboard/state", "/dashboard/experiments", "/events",
-              "/reviews", "/models", "/models/registry", "/models/current",
+              "/reviews", "/reviews/queue", "/models", "/models/registry", "/models/current",
               "/stream/status", "/docs", "/openapi.json"}
 
 

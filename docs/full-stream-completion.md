@@ -123,3 +123,6 @@ Tái kiểm chứng:
 Phần thực nghiệm trong phạm vi này đã khép lại để chuyển sang phân tích kết quả.
 Không suy ra QLoRA luôn tốt hơn baseline, không quên kiến thức cũ, đủ 150 intent,
 hoặc đạt chất lượng production từ các kết quả development này.
+
+Phân tích chi tiết: [phân tích kết quả và giới hạn](results-analysis-6000.md).
+Kiểm tra dịch vụ mới: [audit ngày 02/10/2026](system-audit-20261002.md).

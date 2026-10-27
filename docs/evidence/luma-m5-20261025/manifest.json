@@ -1,0 +1,85 @@
+{
+  "created_at": "2026-10-25T15:48:48.082595+00:00",
+  "scope": "M5 local application implementation; mock inference; direct Uvicorn HTTP smoke",
+  "base_commit": "d570dbf067455b5bd365af71a9e3a6e19db5bcc0",
+  "workspace_dirty": true,
+  "environment": {
+    "platform": "Linux-7.0.0-29-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "python": "3.12.3",
+    "cpu_count": 8,
+    "gpu_used": false
+  },
+  "catalog": {
+    "version": "personal-assistant-v2",
+    "handlers": 30,
+    "domains_with_handlers": 10,
+    "reference_labels": 117,
+    "sha256": "32f1805c4839ce27a3cd1a9bd6cd43bb8a796d2a17b5a4595b1a61a74a163a5c"
+  },
+  "fixture": {
+    "version": "distance-demo-v1",
+    "sha256": "0252e1ab4e6a0ce57e40942ad5de4e770bdbce90434e71be44979481f8aac37b"
+  },
+  "tests": {
+    "pytest_summary": "352 passed, 2 subtests passed in 101.83s",
+    "junit": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "354",
+      "time": "101.824",
+      "timestamp": "2026-10-25T22:43:51.823625+07:00",
+      "hostname": "loc-IdeaPad-3-15ITL6"
+    },
+    "targeted_summary": "68 passed in 10.53s"
+  },
+  "checks": {
+    "http_smoke": "passed",
+    "ui": "passed: missing distance correction, distance 8.5 km, latest repeat with source and status",
+    "browser_console_errors_warnings": 0,
+    "ruff_src_apps_pipelines_tests": "passed",
+    "ruff_entire_workspace": "17 errors in unrelated kaggle and outputs files",
+    "git_diff_check": "passed"
+  },
+  "commands": [
+    ".venv/bin/pytest -q -ra --junitxml=docs/evidence/luma-m5-20261025/workspace-tests.xml",
+    ".venv/bin/python -m pipelines.smoke_assistant --base-url http://127.0.0.1:8140 --output docs/evidence/luma-m5-20261025",
+    ".venv/bin/ruff check src apps pipelines tests",
+    "git diff --check"
+  ],
+  "limitations": [
+    "No image build or GitHub CI run for this M5 change",
+    "No staging or cloud deployment",
+    "No real classifier accuracy measurement or retraining",
+    "Distance fixtures are fictional; no maps provider",
+    "Existing unrelated workspace changes preserved"
+  ],
+  "source_sha256": {
+    "src/intent_mlops/assistant/distance.py": "0252e1ab4e6a0ce57e40942ad5de4e770bdbce90434e71be44979481f8aac37b",
+    "src/intent_mlops/assistant/catalog.py": "8f3dfad33e5c14e28f809bfda4f62ec24dbc4f968ca54721983c0b568712976d",
+    "src/intent_mlops/assistant/activities.py": "119ca6f921910f201156b047da3d79018b2d2a3600644c4751a1c49ba1a3df7d",
+    "src/intent_mlops/support/routing.py": "6a851f45c64309e665b6e7711638988737f8344aaf072e087b759bcdfacdf355",
+    "apps/assistant/static/app.js": "90d94512b0536c198d43d1585024bfee441364df84c1938175ebc37f794ee4b0",
+    "configs/assistant_capabilities_v1.json": "32f1805c4839ce27a3cd1a9bd6cd43bb8a796d2a17b5a4595b1a61a74a163a5c",
+    "tests/test_assistant.py": "f41460787b8d5c494c4262ba7a73770f3c89ce1ded342ef9fb3d902d07b34d34",
+    "tests/test_assistant_m5.py": "6094836b161509b70dbdcb8102d837037dacc4b809d26693dc420852bd383afb",
+    "pipelines/smoke_assistant.py": "2c0ab358dc4de85d7e6add5f9d5d3ba1acad46071544aa342170a32bf2160b87",
+    "docs/luma-m5-20261025.md": "6f63f3f2acd595e3e000d786d9bc5cfdc99739192674c61086d60a69704f4a1c",
+    "docs/luma-implementation.md": "9f87de055dc41fd9c607d8512a9dad572ff705391bb4036aa534deba80c1895d",
+    "spec/01-product.md": "f760189f251cfa9238b5194be9e7a0709afee120e93de3acc3d35e9e111c7250",
+    "spec/02-architecture.md": "2127345735700c1c83f9cf3fbe1114cf3ff4b4be2c543bfcf583c7f284e39510",
+    "spec/06-acceptance-roadmap.md": "d6111b3179c5d4475bdc309b1d06b3c4ffdaedd1071b7c2b73b651ba48bd1fea",
+    "spec/README.md": "b058150525dae162c686fb47589c38e512999783f1901103b8e473aa41f10e77",
+    "README.md": "fce5b4e0fe7b16a1de7e675914fd29b37624eb41490bd2f16f9441886f3b4d61",
+    "runtime/luma-m5-demo/config.yaml": "039a65c77a58edc786c99c361da70b387c99980950f1218f61f48aaddb20f25a"
+  },
+  "evidence_sha256": {
+    "assistant-openapi.json": "1488eb7d63cd31c4cf61e9b47a876611a0408b636e13b08ef6470cc1664f3f2b",
+    "assistant-smoke.json": "308b08b77032f27523827cf96434ad98ff53c181c86badd4499a2cee65dd25b7",
+    "repeat-distance.jpg": "7f5cac321589776d69d973eb14b006754513dad882e415288491aac7d8888a0d",
+    "ruff.txt": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "workspace-tests.xml": "ea1bd5e653c39fbf408950eea288af949f442fadb5fd05d9ea3470b1139ade2b"
+  }
+}

@@ -9,6 +9,7 @@ from intent_mlops.inference.gateway import (
     BatchReplayOnlyGateway,
     MockModelGateway,
     OpenAICompatibleModelGateway,
+    UnavailableModelGateway,
 )
 from intent_mlops.inference.service import PredictionService
 from intent_mlops.monitoring.model_output import ModelOutputOODDetector
@@ -24,11 +25,41 @@ class AppContainer:
     monitoring_service: MonitoringService
 
 
-def build_container(config_path: str | Path | None = None) -> AppContainer:
+def build_container(config_path: str | Path | None = None, *, allow_unavailable: bool = False) -> AppContainer:
     settings = load_settings(config_path)
     repository = SQLiteRepository(settings.paths.database)
     repository.initialize()
 
+    try:
+        gateway, ood_detector = _prediction_dependencies(settings)
+    except (ValueError, OSError, KeyError):
+        if not allow_unavailable or settings.model.backend == "mock":
+            raise
+        gateway, ood_detector = UnavailableModelGateway(), KeywordOODDetector()
+    prediction_service = PredictionService(
+        gateway=gateway,
+        ood_detector=ood_detector,
+        repository=repository,
+        ood_threshold=settings.monitoring.ood_threshold,
+    )
+    monitoring_service = MonitoringService(
+        repository=repository,
+        monitor=WindowMonitor(),
+        trigger_engine=TriggerEngine(
+            minimum_samples=settings.monitoring.minimum_samples,
+            ood_rate_threshold=settings.monitoring.ood_rate_threshold,
+        ),
+        window_size=settings.monitoring.window_size,
+    )
+    return AppContainer(
+        settings=settings,
+        repository=repository,
+        prediction_service=prediction_service,
+        monitoring_service=monitoring_service,
+    )
+
+
+def _prediction_dependencies(settings):
     if settings.model.backend == "mock":
         gateway = MockModelGateway(
             model_version=settings.model.version,
@@ -82,24 +113,4 @@ def build_container(config_path: str | Path | None = None) -> AppContainer:
             f"unsupported model backend {settings.model.backend!r}; "
             "supported values are 'mock', 'batch_replay', 'modal_prototype' and 'openai_compatible'"
         )
-    prediction_service = PredictionService(
-        gateway=gateway,
-        ood_detector=ood_detector,
-        repository=repository,
-        ood_threshold=settings.monitoring.ood_threshold,
-    )
-    monitoring_service = MonitoringService(
-        repository=repository,
-        monitor=WindowMonitor(),
-        trigger_engine=TriggerEngine(
-            minimum_samples=settings.monitoring.minimum_samples,
-            ood_rate_threshold=settings.monitoring.ood_rate_threshold,
-        ),
-        window_size=settings.monitoring.window_size,
-    )
-    return AppContainer(
-        settings=settings,
-        repository=repository,
-        prediction_service=prediction_service,
-        monitoring_service=monitoring_service,
-    )
+    return gateway, ood_detector

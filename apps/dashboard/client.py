@@ -16,12 +16,14 @@ def api_url() -> str:
     return os.environ.get("INTENT_API_URL", "http://127.0.0.1:8001").rstrip("/")
 
 
-def request_api(method: str, path: str, payload: dict | None = None) -> Any:
+def request_api(
+    method: str, path: str, payload: dict | None = None, *, idempotency_key: str | None = None,
+) -> Any:
     try:
         token = os.environ.get("INTENT_API_TOKEN")
         headers = {"Authorization": f"Bearer {token}"} if token else {}
-        if token and method == "POST":
-            headers["Idempotency-Key"] = uuid4().hex
+        if method == "POST" and (token or path == "/predict" or idempotency_key is not None):
+            headers["Idempotency-Key"] = idempotency_key if idempotency_key is not None else uuid4().hex
         response = httpx.request(method, api_url() + path, json=payload,
                                 headers=headers,
                                 timeout=600 if path == "/predict" else 90 if method == "POST" else 10,

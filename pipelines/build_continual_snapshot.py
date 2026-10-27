@@ -36,6 +36,7 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--replay-oos-samples", type=int, default=25)
     parser.add_argument("--min-new-validation", type=int, default=10)
+    parser.add_argument("--lineage-database", type=Path, help="Record exact review membership in this application DB")
     parser.add_argument("--seed", type=int, default=42)
     return parser.parse_args()
 
@@ -43,7 +44,13 @@ def _parse_args() -> argparse.Namespace:
 def main() -> int:
     args = _parse_args()
     replay = None if args.replay_per_old_intent == "full" else int(args.replay_per_old_intent)
+    repository = None
+    if args.lineage_database:
+        from intent_mlops.db.repository import SQLiteRepository
+        repository = SQLiteRepository(args.lineage_database)
+        repository.initialize()
     manifest = build_continual_training_snapshot(
+        repository=repository,
         output_dir=args.output,
         champion_schema=_load_json(args.champion_schema),
         parent_model=_load_json(args.parent_model),

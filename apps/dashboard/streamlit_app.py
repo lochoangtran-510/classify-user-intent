@@ -5,13 +5,15 @@ import hmac
 import json
 import os
 from datetime import datetime
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
 
 from apps.dashboard.client import DashboardAPIError, api_url, request_api
+from apps.dashboard.lineage_view import render_lineage
 
 st.set_page_config(page_title="Intent MLOps", page_icon="◈", layout="wide")
 
@@ -54,11 +56,22 @@ def fetch(path: str):
 
 
 def send(path: str, payload: dict) -> bool:
+    options = {}
+    if path == "/predict":
+        pending = st.session_state.get("pending_prediction")
+        if pending is None or pending["payload"] != payload:
+            pending = {"payload": payload, "key": uuid4().hex}
+            st.session_state["pending_prediction"] = pending
+        options["idempotency_key"] = pending["key"]
     try:
-        result = request_api("POST", path, payload)
+        result = request_api("POST", path, payload, **options)
     except DashboardAPIError as exc:
         st.error(str(exc))
+        if path == "/predict":
+            st.caption("Bấm Gửi request lại với cùng nội dung để nhận kết quả của lượt gửi này.")
         return False
+    if path == "/predict":
+        st.session_state.pop("pending_prediction", None)
     st.session_state["last_action"] = result
     return True
 
@@ -256,38 +269,100 @@ def review_page() -> None:
     state = fetch("/dashboard/state")
     batch = mode_notice(state)
     st.button("Làm mới review")
-    rows = fetch("/reviews?limit=1000")
-    pending = [row for row in rows if row["status"] == "PENDING"]
-    st.caption(f"{len(pending)} mẫu chờ trong {len(rows)} mẫu gần nhất; "
-               f"toàn bộ queue có {state['counts']['review_queue']} mẫu. "
-               "Không tự làm mới form trong lúc gán nhãn.")
-    if pending and not batch:
-        by_id = {row["event_id"]: row for row in pending}
-        selected = st.selectbox("Mẫu cần review", list(by_id))
-        st.write(by_id[selected].get("text", "Nội dung chưa có"))
-        st.caption(f"Prediction: {by_id[selected].get('predicted_intent', '—')} · "
-                   f"Nhánh chọn: {by_id[selected].get('selection_stratum', '—')}")
-        with st.form("review_form"):
-            label = st.text_input("Nhãn intent được xác nhận")
-            result = st.selectbox("Loại nhãn", ["EXISTING_INTENT", "NEW_INTENT", "TRUE_OOS"])
-            submitted = st.form_submit_button("Lưu nhãn review")
-        if submitted:
-            resolved = "oos" if result == "TRUE_OOS" else label.strip()
-            if not resolved:
-                st.warning("Nhập nhãn intent trước khi lưu.")
-            elif send(f"/reviews/{quote(selected, safe='')}/complete", {"label": resolved, "result": result}):
-                st.session_state["review_saved"] = selected
-                st.rerun()
+    with st.form("review_search_form"):
+        search = st.text_input("Tìm nội dung hoặc intent", max_chars=200, key="review_search_text")
+        if st.form_submit_button("Tìm kiếm"):
+            st.session_state["review_search"] = search.strip()
+            st.session_state["review_offset"] = 0
+            st.session_state.pop("review_selected", None)
+            st.session_state.pop("review_next_index", None)
+    page_size = 25
+    offset = st.session_state.get("review_offset", 0)
+    query = urlencode({"limit": page_size, "offset": offset,
+                       "search": st.session_state.get("review_search", "")})
+    page = fetch("/reviews/queue?" + query)
+    total = page["total"]
+    if offset and offset >= total:
+        st.session_state["review_offset"] = max(0, (total - 1) // page_size * page_size)
+        st.rerun()
+    rows = page["items"]
+    st.metric("Mẫu chờ review", page["pending_total"])
+    st.caption("Ưu tiên mẫu chờ lâu nhất. Không tự làm mới form trong lúc gán nhãn.")
+    previous, position, following = st.columns([1, 2, 1])
+    if previous.button("Trang trước", disabled=offset == 0):
+        st.session_state["review_offset"] = offset - page_size
+        st.session_state.pop("review_selected", None)
+        st.rerun()
+    position.caption(f"Mẫu {offset + 1}–{offset + len(rows)} / {total} kết quả"
+                     if total else "Không có mẫu phù hợp")
+    if following.button("Trang sau", disabled=offset + len(rows) >= total):
+        st.session_state["review_offset"] = offset + page_size
+        st.session_state.pop("review_selected", None)
+        st.rerun()
     if saved := st.session_state.pop("review_saved", None):
         st.success(f"Đã lưu nhãn cho {saved}.")
     if rows:
+        by_id = {row["event_id"]: row for row in rows}
+        ids = list(by_id)
+        next_index = st.session_state.pop("review_next_index", None)
+        if next_index is not None:
+            st.session_state["review_selected"] = ids[next_index] if next_index < len(ids) else ids[0]
+        if st.session_state.get("review_selected") not in by_id:
+            st.session_state["review_selected"] = ids[0]
+
+        def display_sample(event_id):
+            text = " ".join(by_id[event_id].get("text", "").split())
+            excerpt = text[:110] + ("…" if len(text) > 110 else "")
+            return f"{excerpt} · {event_id[:8]}"
+
+        selected = st.selectbox("Mẫu cần review", ids, format_func=display_sample, key="review_selected")
+        row = by_id[selected]
+        st.subheader("Nội dung cần review")
+        with st.expander("Truy vết review → snapshot → candidate → triển khai"):
+            st.caption("Chỉ các snapshot đã ghi nhận; validation không phải dữ liệu train.")
+            render_lineage(fetch(f"/reviews/{quote(selected, safe='')}/lineage"))
+        st.write(row.get("text", "Nội dung chưa có"))
+        st.caption(f"Prediction: {row.get('predicted_intent', '—')} · "
+                   f"Model: {row.get('model_version', '—')} · "
+                   f"Nhánh chọn: {row.get('selection_stratum', '—')}")
+        with st.expander("Thông tin mẫu"):
+            st.write({"Event ID": selected, "Thời điểm vào queue": row.get("created_at"),
+                      "Schema": row.get("schema_version")})
+        if not batch:
+            with st.form(f"review_form_{selected}"):
+                label = st.text_input("Nhãn intent được xác nhận", max_chars=256,
+                                      key=f"review_label_{selected}")
+                result = st.selectbox("Loại nhãn", ["EXISTING_INTENT", "NEW_INTENT", "TRUE_OOS"],
+                                      key=f"review_result_{selected}")
+                st.caption("Chọn TRUE_OOS để xác nhận ngoài phạm vi; không cần nhập nhãn.")
+                submitted = st.form_submit_button("Lưu và sang mẫu tiếp theo")
+            if submitted:
+                resolved = "oos" if result == "TRUE_OOS" else label.strip()
+                if not resolved:
+                    st.warning("Nhập nhãn intent trước khi lưu.")
+                elif send(f"/reviews/{quote(selected, safe='')}/complete",
+                          {"label": resolved, "result": result}):
+                    st.session_state["review_saved"] = selected
+                    st.session_state["review_next_index"] = ids.index(selected)
+                    st.rerun()
+    elif page["pending_total"]:
+        st.info("Không có mẫu khớp tìm kiếm. Xóa nội dung tìm kiếm để xem toàn bộ hàng đợi.")
+    else:
+        st.success("Đã hết mẫu chờ review.")
+
+    with st.expander("Review gần đây (50 mẫu)"):
+        recent = fetch("/reviews?limit=50")
         columns = {"text": "Nội dung", "selection_stratum": "Nhánh review", "status": "Trạng thái",
                    "human_label": "Nhãn xác nhận", "review_result": "Loại nhãn", "reviewed_at": "Thời điểm review"}
-        frame = pd.DataFrame(rows)
-        st.dataframe(frame[[key for key in columns if key in frame]].rename(columns=columns),
-                     hide_index=True, use_container_width=True)
-    else:
-        st.info("Chưa có mẫu review.")
+        if recent:
+            frame = pd.DataFrame(recent)
+            st.dataframe(frame[[key for key in columns if key in frame]].rename(columns=columns),
+                         hide_index=True, use_container_width=True)
+        else:
+            st.info("Chưa có mẫu review.")
+        if recent:
+            trace_id = st.selectbox("Truy vết mẫu đã review", [r["event_id"] for r in recent])
+            render_lineage(fetch(f"/reviews/{quote(trace_id, safe='')}/lineage"))
 
 
 def experiments_page() -> None:

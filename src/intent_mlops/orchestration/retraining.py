@@ -18,6 +18,7 @@ from intent_mlops.evaluation.quality_gate import QualityGate
 from intent_mlops.orchestration.state_machine import LifecycleStateMachine
 from intent_mlops.registry.base import ModelRegistry
 from intent_mlops.retraining.accumulator import NewIntentAccumulatorStore
+from intent_mlops.retraining.lineage import record_candidate, record_deployment, register_snapshot
 from intent_mlops.retraining.monitoring import MonitoringBaselineStore
 from intent_mlops.retraining.policy import RetrainAction, RetrainDecision
 from intent_mlops.training.contracts import (
@@ -76,6 +77,8 @@ class RetrainingOrchestrator:
             if retrain_decision.champion_version != str(parent.get("model_version", "unknown")):
                 raise ValueError("retrain decision does not match the parent champion")
             trigger_reason = ",".join(retrain_decision.reason_codes)
+        snapshot_id = (register_snapshot(self.repository, input_path)
+                       if (input_path / "promotion_data_manifest.json").exists() else None)
         now = self._now()
         job_id = str(uuid4())
         machine = LifecycleStateMachine(LifecycleState.RETRAIN_QUEUED)
@@ -190,8 +193,11 @@ class RetrainingOrchestrator:
             if candidate_metrics is None:
                 raise RuntimeError("candidate metrics were not finalized")
             candidate = self.registry.register_candidate(bundle, candidate_metrics, manifest)
+            if snapshot_id:
+                record_candidate(self.repository, snapshot_id, candidate)
             champion = self.registry.promote(candidate)
             deployment = self.deployment.promote(champion)
+            record_deployment(self.repository, deployment, target=self.deployment.pointer_path)
             machine.transition(LifecycleState.DEPLOYED)
             self.repository.update_retrain_job(job_id, machine.state, self._now())
             self.repository.archive_other_model_versions(champion.version)
@@ -224,6 +230,7 @@ class RetrainingOrchestrator:
         previous_version = str(current["previous"]["model_version"])
         champion = self.registry.promote_version(previous_version)
         deployment = self.deployment.rollback()
+        record_deployment(self.repository, deployment, target=self.deployment.pointer_path, action="ROLLED_BACK")
         self.repository.archive_other_model_versions(champion.version)
         self.repository.upsert_model_version(champion, self._now())
         return deployment

@@ -1,0 +1,156 @@
+name: luma-vm
+
+# Private services for one VM. A reviewed HTTPS/identity gateway is still required.
+x-service: &service
+  init: true
+  restart: "no"
+  stop_grace_period: 60s
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+
+x-airflow: &airflow
+  <<: *service
+  image: ${LUMA_AIRFLOW_IMAGE:?Choose a tested immutable Airflow image}
+  user: "${LOCAL_UID:-1000}:0"
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?Set a private env file}@postgres/airflow
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Set a private env file}
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_WEB_SECRET:?Set a private env file}
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__PARALLELISM: "2"
+    AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "2"
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+    AIRFLOW__WEBSERVER__WORKERS: "1"
+    AIRFLOW__LOGGING__LOGGING_LEVEL: WARNING
+    HF_HUB_OFFLINE: "1"
+    TRANSFORMERS_OFFLINE: "1"
+  volumes:
+    - type: bind
+      source: ${LUMA_VM_ROOT:?Choose a dedicated persistent data directory}/airflow/work
+      target: /opt/airflow/work
+      bind: {create_host_path: false}
+    - type: bind
+      source: ${LUMA_VM_ROOT}/airflow/logs
+      target: /opt/airflow/logs
+      bind: {create_host_path: false}
+  networks: [background]
+  depends_on:
+    postgres: {condition: service_healthy}
+
+services:
+  assistant:
+    <<: *service
+    image: ${LUMA_APP_IMAGE:?Choose a tested immutable application image}
+    command: [uvicorn, apps.assistant.main:app, --host, 0.0.0.0, --port, "8000", --no-access-log]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      INTENT_MLOPS_CONFIG: /app/configs/deployment.yaml
+      LUMA_GATEWAY_CONFIG: /run/luma/gateway.json
+      SUPPORT_DEMO_LOGIN: "0"
+      SUPPORT_SECURE_COOKIE: "1"
+      SUPPORT_AGENT_URL: ${LUMA_STAFF_PUBLIC_URL:?Set the browser-facing staff URL}
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    volumes:
+      - type: bind
+        source: ${LUMA_VM_ROOT}/config/application.yaml
+        target: /app/configs/deployment.yaml
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${LUMA_VM_ROOT}/config/gateway.json
+        target: /run/luma/gateway.json
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${LUMA_VM_ROOT}/app
+        target: /app/runtime/deployed
+        bind: {create_host_path: false}
+    secrets: [gateway-client-secret]
+    networks: [application]
+    ports: ["127.0.0.1:${LUMA_HTTP_PORT:-8180}:8000"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+  staff:
+    <<: *service
+    image: ${LUMA_APP_IMAGE}
+    command: [python, -m, streamlit, run, apps/assistant/agent_app.py, --server.address, 0.0.0.0, --server.port, "8502"]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      ASSISTANT_API_URL: http://assistant:8000
+      INTENT_MLOPS_DASHBOARD_URL: ${LUMA_DASHBOARD_PUBLIC_URL:?Set a reviewed dashboard URL}
+    networks: [application]
+    ports: ["127.0.0.1:${LUMA_STAFF_PORT:-8582}:8502"]
+    depends_on:
+      assistant: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8502/_stcore/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+  postgres:
+    <<: *service
+    image: postgres:16.14-bookworm@sha256:64154d0babcb1741988719e703419af0382b19953706149f9872fbd0f438efa8
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      POSTGRES_DB: airflow
+    volumes:
+      - type: bind
+        source: ${LUMA_VM_ROOT}/postgres
+        target: /var/lib/postgresql/data
+        bind: {create_host_path: false}
+    networks: [background]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U airflow -d airflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  airflow-init:
+    <<: *airflow
+    command: [python, /opt/luma/init.py]
+    environment:
+      <<: *airflow-env
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?Set a private env file}
+  scheduler:
+    <<: *airflow
+    command: [scheduler]
+    depends_on:
+      airflow-init: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8974/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 30s
+  airflow-web:
+    <<: *airflow
+    command: [webserver]
+    networks: [background, application]
+    ports: ["127.0.0.1:${LUMA_AIRFLOW_PORT:-8183}:8080"]
+    depends_on:
+      airflow-init: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 30s
+
+networks:
+  application: {}
+  background: {internal: true}
+secrets:
+  gateway-client-secret:
+    file: ${LUMA_VM_ROOT}/secrets/gateway-client-secret

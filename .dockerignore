@@ -1,6 +1,7 @@
 # Allow only application sources into the build context.
 **
 !Dockerfile
+!Dockerfile.assistant
 !.dockerignore
 !pyproject.toml
 !README.md
@@ -15,6 +16,9 @@
 !configs/**
 !pipelines/
 !pipelines/**
+!deploy/
+!deploy/airflow/
+!deploy/airflow/**
 !.streamlit/
 !.streamlit/config.toml
 **/__pycache__/

@@ -1,0 +1,640 @@
+{
+  "assertions": {
+    "business_result_unchanged": true,
+    "candidate_count": 2,
+    "pointer_after_rollback": "1",
+    "prediction_unchanged": true,
+    "proposal_retry_stable": true
+  },
+  "audit": {
+    "dataset_snapshot_membership": {
+      "coverage": "registered_snapshots_only",
+      "members": [
+        {
+          "count": 1,
+          "linked_review": 0,
+          "split": "replay"
+        },
+        {
+          "count": 1,
+          "linked_review": 1,
+          "split": "train"
+        },
+        {
+          "count": 2,
+          "linked_review": 0,
+          "split": "validation"
+        }
+      ],
+      "reviewed_events": 1,
+      "reviewed_events_in_training": 1,
+      "snapshots": 1,
+      "status": "TRACKED"
+    },
+    "feedback": [
+      {
+        "count": 1,
+        "intent": "pto_balance",
+        "linked": true,
+        "review_status": "REVIEWED",
+        "source": "assistant_activity_feedback",
+        "status": "REVIEWED"
+      }
+    ],
+    "model": "support-demo-v1",
+    "queue": [
+      {
+        "count": 1,
+        "intent": "meeting_schedule",
+        "status": "REVIEWED"
+      }
+    ],
+    "rules_version": "review-lineage-v2",
+    "schema": "luma-review-audit-v1",
+    "schema_version": "support-demo-schema-v1",
+    "snapshot_sha256": "3203fc59d0519dc7e10a3185cf24a20555c3767f9eefc2f478c2a539489416f4"
+  },
+  "lineage": {
+    "coverage": "registered_snapshots_only",
+    "decisions": [
+      {
+        "label": "pto_balance",
+        "result": "NEW_INTENT",
+        "reviewed_at": "2026-10-25T02:41:54.029673+00:00",
+        "reviewer_id": "fixture-reviewer"
+      }
+    ],
+    "event_id": "202a73c2-02f7-4b0f-88b7-5b8db0faf430",
+    "proposals": [
+      {
+        "created_at": "2026-10-25T02:41:54.019665+00:00",
+        "id": "df19bf2b369b418495a557353dfc601b",
+        "proposed_label": "pto_balance",
+        "review_id": "dc48ab7444c74588972f0a725969ade7",
+        "source": "assistant_activity_feedback",
+        "status": "REVIEWED"
+      }
+    ],
+    "reviews": [
+      {
+        "human_label": "pto_balance",
+        "id": "dc48ab7444c74588972f0a725969ade7",
+        "review_result": "NEW_INTENT",
+        "reviewed_at": "2026-10-25T02:41:54.029673+00:00",
+        "status": "REVIEWED"
+      }
+    ],
+    "snapshots": [
+      {
+        "candidate_name": "fixture-candidate",
+        "candidates": [
+          {
+            "candidate_id": "local-c46402c3-8bee-4712-a925-25efa3cb039d",
+            "created_at": "2026-10-25T02:41:54.045888+00:00",
+            "deployments": [
+              {
+                "action": "PROMOTED",
+                "deployed_at": "2026-10-25T02:41:54.047883+00:00",
+                "target": "/home/loc/classify-user-intent/runtime/luma-lineage-20261025-final/mock-pointer.json"
+              },
+              {
+                "action": "ROLLED_BACK",
+                "deployed_at": "2026-10-25T02:41:54.073663+00:00",
+                "target": "/home/loc/classify-user-intent/runtime/luma-lineage-20261025-final/mock-pointer.json"
+              }
+            ],
+            "model_version": "1",
+            "run_id": "local-c46402c3-8bee-4712-a925-25efa3cb039d",
+            "snapshot_id": "cd01e3ba9cc498019f04a21335de2d7160f0f882c2edfd5c5f6a200bcb096800"
+          },
+          {
+            "candidate_id": "local-ccfd566b-77e9-4755-974d-bcde8678914f",
+            "created_at": "2026-10-25T02:41:54.062603+00:00",
+            "deployments": [
+              {
+                "action": "PROMOTED",
+                "deployed_at": "2026-10-25T02:41:54.064083+00:00",
+                "target": "/home/loc/classify-user-intent/runtime/luma-lineage-20261025-final/mock-pointer.json"
+              }
+            ],
+            "model_version": "2",
+            "run_id": "local-ccfd566b-77e9-4755-974d-bcde8678914f",
+            "snapshot_id": "cd01e3ba9cc498019f04a21335de2d7160f0f882c2edfd5c5f6a200bcb096800"
+          }
+        ],
+        "label": "pto_balance",
+        "review_id": "dc48ab7444c74588972f0a725969ade7",
+        "reviewed_at": "2026-10-25T02:41:54.029673+00:00",
+        "sample_id": "202a73c2-02f7-4b0f-88b7-5b8db0faf430",
+        "snapshot_id": "cd01e3ba9cc498019f04a21335de2d7160f0f882c2edfd5c5f6a200bcb096800",
+        "split": "train",
+        "training_member": true
+      }
+    ],
+    "status": "IN_SNAPSHOT"
+  },
+  "mode": "CPU/mock",
+  "operations": {
+    "metrics": {
+      "business": [
+        {
+          "cancelled": 0,
+          "completed": 1,
+          "completion_rate": 1.0,
+          "domain": "work",
+          "handling_seconds": {
+            "p50": 0.012896,
+            "p95": 0.012896,
+            "samples": 1
+          },
+          "needs_staff": 0,
+          "pending": 0,
+          "pending_ticket_age_seconds": {
+            "oldest": null,
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "requests": 1,
+          "reselected": 0,
+          "reselection_rate": 0.0,
+          "selected": 1,
+          "staff_rate": 0.0
+        },
+        {
+          "cancelled": 0,
+          "completed": 0,
+          "completion_rate": null,
+          "domain": "home",
+          "handling_seconds": {
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "needs_staff": 0,
+          "pending": 0,
+          "pending_ticket_age_seconds": {
+            "oldest": null,
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "requests": 0,
+          "reselected": 0,
+          "reselection_rate": null,
+          "selected": 0,
+          "staff_rate": null
+        },
+        {
+          "cancelled": 0,
+          "completed": 0,
+          "completion_rate": null,
+          "domain": "travel",
+          "handling_seconds": {
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "needs_staff": 0,
+          "pending": 0,
+          "pending_ticket_age_seconds": {
+            "oldest": null,
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "requests": 0,
+          "reselected": 0,
+          "reselection_rate": null,
+          "selected": 0,
+          "staff_rate": null
+        },
+        {
+          "cancelled": 0,
+          "completed": 0,
+          "completion_rate": null,
+          "domain": "auto_and_commute",
+          "handling_seconds": {
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "needs_staff": 0,
+          "pending": 0,
+          "pending_ticket_age_seconds": {
+            "oldest": null,
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "requests": 0,
+          "reselected": 0,
+          "reselection_rate": null,
+          "selected": 0,
+          "staff_rate": null
+        },
+        {
+          "cancelled": 0,
+          "completed": 0,
+          "completion_rate": null,
+          "domain": "kitchen_and_dining",
+          "handling_seconds": {
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "needs_staff": 0,
+          "pending": 0,
+          "pending_ticket_age_seconds": {
+            "oldest": null,
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "requests": 0,
+          "reselected": 0,
+          "reselection_rate": null,
+          "selected": 0,
+          "staff_rate": null
+        },
+        {
+          "cancelled": 0,
+          "completed": 0,
+          "completion_rate": null,
+          "domain": "banking",
+          "handling_seconds": {
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "needs_staff": 0,
+          "pending": 0,
+          "pending_ticket_age_seconds": {
+            "oldest": null,
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "requests": 0,
+          "reselected": 0,
+          "reselection_rate": null,
+          "selected": 0,
+          "staff_rate": null
+        },
+        {
+          "cancelled": 0,
+          "completed": 0,
+          "completion_rate": null,
+          "domain": "credit_cards",
+          "handling_seconds": {
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "needs_staff": 0,
+          "pending": 0,
+          "pending_ticket_age_seconds": {
+            "oldest": null,
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "requests": 0,
+          "reselected": 0,
+          "reselection_rate": null,
+          "selected": 0,
+          "staff_rate": null
+        },
+        {
+          "cancelled": 0,
+          "completed": 0,
+          "completion_rate": null,
+          "domain": "utility",
+          "handling_seconds": {
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "needs_staff": 0,
+          "pending": 0,
+          "pending_ticket_age_seconds": {
+            "oldest": null,
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "requests": 0,
+          "reselected": 0,
+          "reselection_rate": null,
+          "selected": 0,
+          "staff_rate": null
+        },
+        {
+          "cancelled": 0,
+          "completed": 0,
+          "completion_rate": null,
+          "domain": "small_talk",
+          "handling_seconds": {
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "needs_staff": 0,
+          "pending": 0,
+          "pending_ticket_age_seconds": {
+            "oldest": null,
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "requests": 0,
+          "reselected": 0,
+          "reselection_rate": null,
+          "selected": 0,
+          "staff_rate": null
+        },
+        {
+          "cancelled": 0,
+          "completed": 0,
+          "completion_rate": null,
+          "domain": "meta",
+          "handling_seconds": {
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "needs_staff": 0,
+          "pending": 0,
+          "pending_ticket_age_seconds": {
+            "oldest": null,
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "requests": 0,
+          "reselected": 0,
+          "reselection_rate": null,
+          "selected": 0,
+          "staff_rate": null
+        },
+        {
+          "cancelled": 0,
+          "completed": 0,
+          "completion_rate": null,
+          "domain": "unassigned",
+          "handling_seconds": {
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "needs_staff": 0,
+          "pending": 0,
+          "pending_ticket_age_seconds": {
+            "oldest": null,
+            "p50": null,
+            "p95": null,
+            "samples": 0
+          },
+          "requests": 0,
+          "reselected": 0,
+          "reselection_rate": null,
+          "selected": 0,
+          "staff_rate": null
+        }
+      ],
+      "database": {
+        "file_bytes": 348160,
+        "scope": "process_since_start",
+        "sql_execute": [
+          {
+            "busy": 0,
+            "count": 7,
+            "errors": 0,
+            "operation": "BATCH",
+            "total_ms": 0.09675800174591132
+          },
+          {
+            "busy": 0,
+            "count": 30,
+            "errors": 0,
+            "operation": "BEGIN",
+            "total_ms": 0.1593089909874834
+          },
+          {
+            "busy": 0,
+            "count": 52,
+            "errors": 0,
+            "operation": "COMMIT",
+            "total_ms": 55.68874299933668
+          },
+          {
+            "busy": 0,
+            "count": 33,
+            "errors": 0,
+            "operation": "INSERT",
+            "total_ms": 1.0942139942926588
+          },
+          {
+            "busy": 0,
+            "count": 4,
+            "errors": 0,
+            "operation": "OTHER",
+            "total_ms": 3.971199001171044
+          },
+          {
+            "busy": 0,
+            "count": 115,
+            "errors": 0,
+            "operation": "PRAGMA",
+            "total_ms": 19.91790200190735
+          },
+          {
+            "busy": 0,
+            "count": 3,
+            "errors": 0,
+            "operation": "SCHEMA",
+            "total_ms": 56.723977002548054
+          },
+          {
+            "busy": 0,
+            "count": 116,
+            "errors": 0,
+            "operation": "SELECT",
+            "total_ms": 2.754420002020197
+          },
+          {
+            "busy": 0,
+            "count": 16,
+            "errors": 0,
+            "operation": "UPDATE",
+            "total_ms": 0.6242010022106115
+          }
+        ],
+        "wal_bytes": 210152
+      },
+      "definitions": {
+        "completion_rate": "DONE/ACTIVE/CONFIRMED activities or RESOLVED/CLOSED tickets divided by intakes; excludes cancelled and pending leave requests",
+        "coverage": "inference from instrumentation installation; business/review from persisted records; no text/user/request IDs",
+        "domain": "executed activity domain, else selected card flow domain, else routing domain; unknown is unassigned",
+        "handling_seconds": "intake to activity creation or first ticket resolution for completed requests; includes user waiting time",
+        "reselection_rate": "selected handler differs from suggestion, divided by intakes with a committed selection",
+        "staff_rate": "ticket created or routing requires staff, divided by intakes"
+      },
+      "http": [
+        {
+          "count": 1,
+          "route": "/assistant/api/activities",
+          "status": 200
+        },
+        {
+          "count": 2,
+          "route": "/assistant/api/activities/{activity_id}",
+          "status": 200
+        },
+        {
+          "count": 2,
+          "route": "/assistant/api/activities/{activity_id}/feedback",
+          "status": 200
+        },
+        {
+          "count": 3,
+          "route": "/assistant/api/demo/login",
+          "status": 200
+        },
+        {
+          "count": 1,
+          "route": "/assistant/api/requests",
+          "status": 200
+        }
+      ],
+      "inference": {
+        "bucket_semantics": "exclusive buckets; -1 means above 120000ms; completed calls only; cache hits excluded",
+        "histogram": [
+          {
+            "bucket_ms": 10,
+            "count": 1,
+            "outcome": "SUCCESS",
+            "total_ms": 0.28833499891334213
+          }
+        ],
+        "persisted_predictions": [
+          {
+            "count": 1,
+            "mean_gateway_ms": 0.07344900041061919,
+            "mean_server_ms": null,
+            "model_version": "support-demo-v1",
+            "ood": 0,
+            "schema_version": "support-demo-schema-v1",
+            "thermal_state": "unknown"
+          }
+        ],
+        "queue_time": {
+          "reason": "intake rejects excess concurrency instead of maintaining an inference queue",
+          "status": "not_measured"
+        }
+      },
+      "latency_ms": [
+        {
+          "p50": 11.782171000959352,
+          "p95": 11.782171000959352,
+          "route": "/assistant/api/activities",
+          "samples": 1
+        },
+        {
+          "p50": 1.8759419999696547,
+          "p95": 1.8759419999696547,
+          "route": "/assistant/api/activities/{activity_id}",
+          "samples": 2
+        },
+        {
+          "p50": 2.366840999457054,
+          "p95": 2.366840999457054,
+          "route": "/assistant/api/activities/{activity_id}/feedback",
+          "samples": 2
+        },
+        {
+          "p50": 4.707895999672473,
+          "p95": 4.707895999672473,
+          "route": "/assistant/api/demo/login",
+          "samples": 3
+        },
+        {
+          "p50": 24.918884999351576,
+          "p95": 24.918884999351576,
+          "route": "/assistant/api/requests",
+          "samples": 1
+        }
+      ],
+      "observed_at": "2026-10-25T02:41:54.089048+00:00",
+      "review": {
+        "membership": {
+          "coverage": "registered_snapshots_only",
+          "members": [
+            {
+              "count": 1,
+              "linked_review": 0,
+              "split": "replay"
+            },
+            {
+              "count": 1,
+              "linked_review": 1,
+              "split": "train"
+            },
+            {
+              "count": 2,
+              "linked_review": 0,
+              "split": "validation"
+            }
+          ],
+          "reviewed_events": 1,
+          "reviewed_events_in_training": 1,
+          "snapshots": 1,
+          "status": "TRACKED"
+        },
+        "pending": 0,
+        "pending_age_seconds": {
+          "p50": null,
+          "p95": null,
+          "samples": 0
+        },
+        "proposals": [
+          {
+            "disagreement": 0,
+            "proposals": 1,
+            "reviewed": 1
+          },
+          {
+            "disagreement": null,
+            "proposals": 0,
+            "reviewed": null
+          }
+        ],
+        "reviewed": 1,
+        "reviewed_last_24h": 1,
+        "turnaround_seconds": {
+          "p50": 0.010223,
+          "p95": 0.010223,
+          "samples": 1
+        }
+      },
+      "routing": [
+        {
+          "count": 1,
+          "kind": "SUPPORTED"
+        }
+      ],
+      "scope": "database_lifetime"
+    },
+    "readiness": {
+      "inference": {
+        "mode": "mock",
+        "reason": "MOCK_NOT_CHAMPION",
+        "status": "ready"
+      },
+      "manual": true,
+      "status": "ready",
+      "storage": "ready"
+    }
+  },
+  "serving_model_changed": false
+}

@@ -1,0 +1,8 @@
+{
+  "accepted": true,
+  "candidate": "2",
+  "champion_after_rollback": "1",
+  "input_sha256": "18214ae49c4d746e31ced95db73f0b378f2206b0af42efa8402cc59e98dcbc37",
+  "mode": "mock",
+  "registered_versions": 2
+}

@@ -1,0 +1,58 @@
+experiment: unknown-stage1-development-v1
+seed: 42
+folds: 5
+arms: [candidate_ce, candidate_unknown]
+promotion_eligible: false
+test_access: false
+known_false_positive_budget: 0.03
+confidence: 0.95
+checkpoint_selection: fixed_final_epoch_no_validation
+model:
+  id: Qwen/Qwen3-4B-Instruct-2507
+  revision: cdbee75f17c01a7cc42f958dc650907174af0554
+  max_length: 256
+candidate_max_length: 1024
+qlora:
+  rank: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules: all-linear
+training:
+  stage1_epochs: 3
+  per_device_batch_size: 2
+  target_effective_batch_size: 32
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  warmup_ratio: 0.05
+  max_grad_norm: 1.0
+  gradient_scaler_init_scale: 1024.0
+unknown:
+  token: oos
+  schedule: per_class_rank_plus_epoch_mod4
+  full_set_phases: [0, 1]
+  subset_phases: [2, 3]
+  excluded_phase: 3
+  subset_size: floor_half_retained_known
+  ce_reduction: mean_of_per_row_completion_token_means
+  inference_candidates: all_retained_known_in_locked_order
+  novelty_score: mean_logp_oos_minus_mean_logp_greedy_known_including_eos
+generation:
+  batch_size: 4
+  max_new_tokens: 32
+  do_sample: false
+score_batch_size: 2
+primary_arm: candidate_unknown
+primary_score: unknown_margin
+comparator_arm: candidate_ce
+comparator_score: prototype_cosine
+primary_calibration: tolerance_95pct
+diagnostic_calibration: current_quantile_3pct
+valid_pair_requires_zero_skipped_updates: true
+prototype_math_max_abs: 0.00025
+distance_math_max_abs: 0.000003
+screening:
+  known_fpr_upper_all_folds_below: 0.03
+  pseudo_total_strictly_above_matched_ce_cosine: true
+  ood_f1_each_fold_at_least_matched_ce_cosine: true
+  generated_old_new_f1_each_fold_at_least_matched_ce_cosine: true
+  confirmation_before_promotion: true

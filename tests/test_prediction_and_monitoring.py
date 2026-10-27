@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,6 +39,31 @@ class PredictionAndMonitoringTest(unittest.TestCase):
         self.assertTrue(unknown.is_ood)
         self.assertEqual(self.repository.counts()["prediction_events"], 2)
         self.assertEqual(self.repository.counts()["review_queue"], 1)
+
+    def test_review_failure_rolls_back_prediction_and_allows_clean_retry(self) -> None:
+        # Fail at either SQL write in enqueue, including after the review insert.
+        for table, operation in (("review_queue", "INSERT"), ("prediction_events", "UPDATE")):
+            with self.subTest(table=table):
+                with sqlite3.connect(self.repository.database_path) as connection:
+                    connection.execute(f"""
+                        CREATE TRIGGER fail_review BEFORE {operation} ON {table}
+                        BEGIN SELECT RAISE(ABORT, 'injected review failure'); END
+                    """)
+                with self.assertRaisesRegex(sqlite3.IntegrityError, "injected review failure"):
+                    self.service.predict("Connect a crypto wallet")
+                self.assertEqual(self.repository.counts()["prediction_events"], 0)
+                self.assertEqual(self.repository.counts()["review_queue"], 0)
+                with sqlite3.connect(self.repository.database_path) as connection:
+                    connection.execute("DROP TRIGGER fail_review")
+
+        event = self.service.predict("Connect a crypto wallet")
+        # Read from a fresh repository to verify the committed state.
+        recovered = SQLiteRepository(self.repository.database_path)
+        self.assertEqual(recovered.counts()["prediction_events"], 1)
+        reviews = recovered.list_reviews()
+        self.assertEqual(len(reviews), 1)
+        self.assertEqual(reviews[0]["event_id"], event.event_id)
+        self.assertEqual(recovered.list_prediction_events()[0].review_status, "QUEUED")
 
     def test_window_triggers_on_high_ood_rate(self) -> None:
         for text in (

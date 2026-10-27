@@ -1,0 +1,192 @@
+{
+  "airflow_version": "2.11.0",
+  "attempt_history": [
+    {
+      "dag_id": "mlops_lifecycle_mock",
+      "run_id": "kill-eval",
+      "state": "failed",
+      "task_id": "lifecycle",
+      "try_number": 1
+    },
+    {
+      "dag_id": "mlops_lifecycle_mock",
+      "run_id": "kill-train",
+      "state": "failed",
+      "task_id": "lifecycle",
+      "try_number": 1
+    }
+  ],
+  "cases": [
+    {
+      "final_phase": "DECISION_READY",
+      "job_count": 2,
+      "job_hashes": [
+        "687a86f93b5663db01e3ae4a7e744727a56dfee14cc7c82b40f5ee3215ec0943",
+        "89d216f2fbc46c337e1f2a244fa4f9c44931acd58b37fa342c2c5cac19bf769d"
+      ],
+      "kill": {
+        "job_sha256": "687a86f93b5663db01e3ae4a7e744727a56dfee14cc7c82b40f5ee3215ec0943",
+        "manifest_sha256": "6bfdc8a4fc3a277be8ed2db4f6920b78cff5f43662437d148a4e2e43e78d991f",
+        "phase": "train",
+        "pid": 92,
+        "signal": "SIGKILL",
+        "try_number": 1
+      },
+      "registry": {
+        "accepted": true,
+        "candidate": "2",
+        "champion_after_rollback": "1",
+        "input_sha256": "6bfdc8a4fc3a277be8ed2db4f6920b78cff5f43662437d148a4e2e43e78d991f",
+        "mode": "mock",
+        "registered_versions": 2
+      },
+      "snapshot_unchanged": true
+    },
+    {
+      "final_phase": "DECISION_READY",
+      "job_count": 2,
+      "job_hashes": [
+        "b5a2b35947856e16e40a443e3f9d49cc56cdb11b1fce3925e4a7d043f3f9c8de",
+        "ded1a171139a63a51eb469503a262fda78d2cb7d0394713aee32f9e57b116e5d"
+      ],
+      "kill": {
+        "job_sha256": "b5a2b35947856e16e40a443e3f9d49cc56cdb11b1fce3925e4a7d043f3f9c8de",
+        "manifest_sha256": "a12b246ee7e9410128b89ba621a71d6c36060b90b63a1823cd78145527b4cea0",
+        "phase": "eval",
+        "pid": 171,
+        "signal": "SIGKILL",
+        "try_number": 1
+      },
+      "registry": {
+        "accepted": true,
+        "candidate": "2",
+        "champion_after_rollback": "1",
+        "input_sha256": "a12b246ee7e9410128b89ba621a71d6c36060b90b63a1823cd78145527b4cea0",
+        "mode": "mock",
+        "registered_versions": 2
+      },
+      "snapshot_unchanged": true
+    }
+  ],
+  "executor": "LocalExecutor",
+  "image_id": "sha256:d42d0297937582d579fbcb969a52dcd2d6c5ae10b018f7ca1290e8714e9faed3",
+  "killed_processes": [
+    {
+      "first_attempt": "failed",
+      "run_id": "kill-train",
+      "scheduler_detected_zombie": true,
+      "signal_requested_by_checkpoint": "SIGKILL"
+    },
+    {
+      "first_attempt": "failed",
+      "run_id": "kill-eval",
+      "scheduler_detected_zombie": true,
+      "signal_requested_by_checkpoint": "SIGKILL"
+    }
+  ],
+  "mode": "CPU/mock",
+  "runs": [
+    {
+      "dag_id": "mlops_lifecycle_mock",
+      "end_date": "2026-10-25T02:33:42.555802+00:00",
+      "run_id": "kill-eval",
+      "start_date": "2026-10-25T02:33:19.188775+00:00",
+      "state": "success"
+    },
+    {
+      "dag_id": "mlops_lifecycle_mock",
+      "end_date": "2026-10-25T02:32:32.900338+00:00",
+      "run_id": "kill-train",
+      "start_date": "2026-10-25T02:32:10.584213+00:00",
+      "state": "success"
+    },
+    {
+      "dag_id": "review_backlog_audit",
+      "end_date": "2026-10-25T02:35:49.93901+00:00",
+      "run_id": "updated-audit",
+      "start_date": "2026-10-25T02:35:47.627382+00:00",
+      "state": "success"
+    },
+    {
+      "dag_id": "backup_restore_check",
+      "end_date": "2026-10-25T02:35:59.603904+00:00",
+      "run_id": "updated-backup",
+      "start_date": "2026-10-25T02:35:57.710668+00:00",
+      "state": "success"
+    }
+  ],
+  "schedule": null,
+  "status": "passed",
+  "tasks": [
+    {
+      "dag_id": "mlops_lifecycle_mock",
+      "run_id": "kill-eval",
+      "state": "success",
+      "task_id": "lifecycle",
+      "try_number": 2
+    },
+    {
+      "dag_id": "mlops_lifecycle_mock",
+      "run_id": "kill-eval",
+      "state": "success",
+      "task_id": "prepare",
+      "try_number": 1
+    },
+    {
+      "dag_id": "mlops_lifecycle_mock",
+      "run_id": "kill-eval",
+      "state": "success",
+      "task_id": "registry",
+      "try_number": 1
+    },
+    {
+      "dag_id": "mlops_lifecycle_mock",
+      "run_id": "kill-train",
+      "state": "success",
+      "task_id": "lifecycle",
+      "try_number": 2
+    },
+    {
+      "dag_id": "mlops_lifecycle_mock",
+      "run_id": "kill-train",
+      "state": "success",
+      "task_id": "prepare",
+      "try_number": 1
+    },
+    {
+      "dag_id": "mlops_lifecycle_mock",
+      "run_id": "kill-train",
+      "state": "success",
+      "task_id": "registry",
+      "try_number": 1
+    },
+    {
+      "dag_id": "review_backlog_audit",
+      "run_id": "updated-audit",
+      "state": "success",
+      "task_id": "audit",
+      "try_number": 1
+    },
+    {
+      "dag_id": "review_backlog_audit",
+      "run_id": "updated-audit",
+      "state": "success",
+      "task_id": "prepare",
+      "try_number": 1
+    },
+    {
+      "dag_id": "backup_restore_check",
+      "run_id": "updated-backup",
+      "state": "success",
+      "task_id": "prepare",
+      "try_number": 1
+    },
+    {
+      "dag_id": "backup_restore_check",
+      "run_id": "updated-backup",
+      "state": "success",
+      "task_id": "restore_check",
+      "try_number": 1
+    }
+  ]
+}

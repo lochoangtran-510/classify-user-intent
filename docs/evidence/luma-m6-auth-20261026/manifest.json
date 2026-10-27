@@ -1,0 +1,32 @@
+{
+  "scope": "OIDC browser login and local HTTPS rehearsal; no public/provider/GPU activation",
+  "app_image": "sha256:8d506a34214c131b0bda838312113793460a06e64541b10e21d7a0c2ecc839f2",
+  "source_sha256": {
+    "src/intent_mlops/assistant/oidc.py": "593f207e54542f095d7f6d98472ec6f3e6dd8d8788d7749607393deceaa54261",
+    "src/intent_mlops/assistant/http.py": "f4d7d047940db0b8ad9e1baaf1e85d20aff31f83c327bd832f66d73179b85bdc",
+    "apps/assistant/main.py": "2e5ea72154b2f7f1a3ffff747ffe9d1eb04d2c318e8fe5163354529f30850f09",
+    "apps/assistant/staff_client.py": "2acc06cf4d1744561507368fd747f8f0fe9eb8ebf749b34d52bf61f56e801a33",
+    "apps/assistant/agent_app.py": "670d0505123b37388714bba9a44f8416e3ac5e9976131897cfc42a0050ba9515",
+    "apps/assistant/static/app.js": "facda6ddb3bdd585ab893217fb330ef5001d73f3567918b46dcd7197fc63ad8c",
+    "compose.vm-https.yaml": "b96b3c65b26c28c2286cf573ead8ff352eb206af3b1b168f2fbaf83a43e58f2e",
+    "deploy/https/Caddyfile": "c625fe2ce19ea36fde4b30dffdca70364aa1afbc8ea387f2ca9bf0bb2c6f137c",
+    "configs/oidc.example.json": "d9683b53ab7e482cdf4106391cb4369163b60efec9c07a295e7fa5fa17318e7c",
+    "tests/test_oidc_login.py": "157553df640f1a92223b353bc2040c5b4f4de5ebe35a2f0bed5f6e6fcc66a1fa",
+    "pipelines/luma_https_evidence.py": "9319e2d3cb6fea9a544c3560d9646fda4d1a890421879f965b96d2923ab131d6",
+    "pyproject.toml": "bdf656785c53fc13ad9f14d619862f7fc8f37420ca70c6140afa95f719354f10",
+    "requirements/docker.txt": "00e4b22d6d796e1cb218623379109efe4fbf6072b030ca97adab00c386c9036e",
+    "Dockerfile.assistant": "f3a3e7e733a5a2626201a822bf549cc4a88ee4a069b8ab8f7cddb3bb5f69b2ab"
+  },
+  "validation": {
+    "pytest": {
+      "passed": 83,
+      "failed": 0,
+      "skipped": 0
+    },
+    "ruff": "passed",
+    "git_diff_check": "passed",
+    "javascript_syntax": "passed",
+    "venv_pip_check": "passed",
+    "docker_tls_checks": "9 passed including cleanup"
+  }
+}

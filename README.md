@@ -78,8 +78,18 @@ MLflow là optional. Nếu chỉ phát triển core pipeline, có thể bỏ `ml
 
 ```bash
 .venv/bin/pytest -q
-.venv/bin/ruff check .
+.venv/bin/ruff check --config pyproject.toml src apps pipelines tests deploy
 ```
+
+GitHub Actions chạy kiểm tra CPU và smoke test Docker khi push hoặc mở pull request.
+Smoke test dùng mock backend, dữ liệu tạm và không gọi GPU. Xem
+[hướng dẫn CI](docs/ci.md) để chạy lại trên máy và biết phạm vi kiểm tra.
+
+`POST /predict` nhận header `Idempotency-Key` để retry mà không ghi trùng event/review.
+Xem [quy ước gửi lại prediction](docs/prediction-retry.md) về timeout và request đồng thời.
+
+Trang Review hỗ trợ tìm nội dung/intent, phân trang hàng đợi chờ và lưu rồi sang mẫu
+tiếp theo. Xem [hướng dẫn review](docs/review-interface.md).
 
 ## Demo stream và drift trigger
 
@@ -285,3 +295,13 @@ Chi tiết các field bắt buộc và hai điểm cần tích hợp nằm trong
 - Cần chạy shortlist replay/n_min/patience trên Kaggle rồi đánh giá promotion đúng một lần/candidate.
 - Dashboard Streamlit đã có. DVC và Airflow chưa được tích hợp; chưa có cơ chế tự tiếp tục
   phiên stream sau khi API bị dừng đột ngột.
+
+### Triển khai theo đặc tả Luma
+
+Các thay đổi về xác nhận thao tác, phân trang, retry, gateway xác thực, readiness, backup/restore, phát hành ứng dụng và ba DAG CPU/mock được mô tả trong [hướng dẫn triển khai](docs/luma-implementation.md). Đối chiếu bằng chứng và phần còn cần cấu hình trước staging tại [báo cáo nghiệm thu local](docs/luma-acceptance-20261024.md). Đợt này giữ nguyên champion và không chạy GPU/cloud.
+
+Hai chức năng M5 **tra khoảng cách demo** và **nhắc lại kết quả đã lưu** đã bật; catalog có 30 handler trong 10 domain. Cách thử và kết quả 352 kiểm thử workspace nằm trong [báo cáo M5](docs/luma-m5-20261025.md).
+
+Bước đầu M6 có [cấu hình chung cho một VM và hướng dẫn diễn tập](docs/luma-m6-preparation.md): Web/API, staff, Airflow/Postgres, dữ liệu bền vững và kiểm tra backup/restore/restart trên CPU/mock. Đây là phần chuẩn bị local; chưa triển khai hoặc nghiệm thu demo trên GCP.
+
+Bước tiếp theo có [đăng nhập OIDC và HTTPS cho Luma](docs/luma-m6-auth.md), gồm phân quyền web/staff, CSRF, thu hồi phiên và diễn tập TLS. Để bật công khai vẫn cần OAuth client, tài khoản được cấp quyền và hostname Luma; HTTPS của bản Modal hiện có chưa thay thế phần này.

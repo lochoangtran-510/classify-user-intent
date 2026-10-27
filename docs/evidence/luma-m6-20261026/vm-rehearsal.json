@@ -1,0 +1,48 @@
+{
+  "backups": {
+    "postgres_sha256": "9b8b23c00c1a365efc47f6f63008ff20f14b8f2043a4f42334202fa94360e7fc",
+    "postgres_tables": 48,
+    "sqlite_restore_seconds": 0.010674318000042149,
+    "sqlite_sha256": "4c69cf5edc411baf6122cb81d9ca449872f6c1364e32ba12ea805bad4c85e9bd",
+    "sqlite_tables": 33,
+    "work_files": {
+      "inputs.json": "5828d933ea85255f22e91bff6f5cfe0529872d3105b355debf687a479847df2b",
+      "requests/d7552b148e1735964e45d0334bdc139ea73f92120d7d489f36f65358b672e639.json": "b092ae9d3c7b7b1b41109371faef904cb8dfa4a14dd542b8fe9816ce866e25da",
+      "requests/d7552b148e1735964e45d0334bdc139ea73f92120d7d489f36f65358b672e639.json.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "runs/5828d933ea85255f22e91bff6f5cfe0529872d3105b355debf687a479847df2b/.backup-g5skakdi-shm": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb",
+      "runs/5828d933ea85255f22e91bff6f5cfe0529872d3105b355debf687a479847df2b/.backup-g5skakdi-wal": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "runs/5828d933ea85255f22e91bff6f5cfe0529872d3105b355debf687a479847df2b/backup.db": "2c9ed6d386b6c9e185aada41863c82910cc30c53db990b0d4db7b1abc9fbeca5",
+      "runs/5828d933ea85255f22e91bff6f5cfe0529872d3105b355debf687a479847df2b/backup.db-wal": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "runs/5828d933ea85255f22e91bff6f5cfe0529872d3105b355debf687a479847df2b/backup.db.json": "fb875755d893338c994061e8e0cc102c092fe8416c2361b4a669a06baa32d049",
+      "runs/5828d933ea85255f22e91bff6f5cfe0529872d3105b355debf687a479847df2b/backup.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "runs/5828d933ea85255f22e91bff6f5cfe0529872d3105b355debf687a479847df2b/input.json": "5828d933ea85255f22e91bff6f5cfe0529872d3105b355debf687a479847df2b",
+      "runs/5828d933ea85255f22e91bff6f5cfe0529872d3105b355debf687a479847df2b/restore-report.json": "f5a2159a6a2dcfbcb84ccdfbac7d651c6ca574a10dc5d7bd932da971b30d5107",
+      "snapshots/.backup-o7b7wbg0-shm": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb",
+      "snapshots/.backup-o7b7wbg0-wal": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "snapshots/demo.db": "5a49240f3b76dc0b596866c3fa89e1eb55aee939c838de33e93c631920eaf188",
+      "snapshots/demo.db-shm": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb",
+      "snapshots/demo.db-wal": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "snapshots/demo.db.json": "71d9c1889ad47d8a989cfd8b63345195b59ac2414a340a86a38976188d4217f3"
+    }
+  },
+  "checks": [
+    "http_business_smoke",
+    "manual_backup_dag",
+    "sqlite_restore_all_tables",
+    "postgres_restore_all_tables",
+    "backup_did_not_change_sources",
+    "sqlite_survives_container_recreation",
+    "airflow_metadata_survives_container_recreation",
+    "session_and_receipt_retry_survive",
+    "no_duplicate_activity_or_dag_run"
+  ],
+  "cloud_verified": false,
+  "images": {
+    "airflow": "sha256:35343748a30c5830c21e1bc67d46b55039e39c13a823dfb8c8831bf9ba64c556",
+    "application": "sha256:3dfb93639de151e6c9d5a84e9ca70119e725e583a7616c92776138a259e615b7"
+  },
+  "mode": "local-cpu-mock",
+  "project": "luma-vm-23b51cc38ece",
+  "services_stopped": true,
+  "status": "passed"
+}

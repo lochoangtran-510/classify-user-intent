@@ -1,10 +1,15 @@
 from __future__ import annotations
 
+import hashlib
+import logging
 from datetime import UTC, datetime
+from time import perf_counter
 from uuid import uuid4
 
+from intent_mlops.assistant.telemetry import observe_inference
 from intent_mlops.db.repository import SQLiteRepository
 from intent_mlops.domain import PredictionEvent
+from intent_mlops.idempotency import validate_idempotency_key
 from intent_mlops.inference.gateway import ModelGateway
 from intent_mlops.monitoring.ood import OODDetector
 
@@ -22,12 +27,41 @@ class PredictionService:
         self.repository = repository
         self.ood_threshold = ood_threshold
 
-    def predict(self, text: str) -> PredictionEvent:
+    def cached_prediction(self, text: str, *, idempotency_key: str):
+        validate_idempotency_key(idempotency_key)
+        return self.repository.completed_prediction_request(idempotency_key, hashlib.sha256(text.encode("utf-8")).hexdigest())
+
+    def predict(self, text: str, *, idempotency_key: str | None = None) -> PredictionEvent:
         if not text or not text.strip():
             raise ValueError("text must not be empty")
 
+        owner = None
+        if idempotency_key is not None:
+            validate_idempotency_key(idempotency_key)
+            fingerprint = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            owner, cached = self.repository.claim_prediction_request(idempotency_key, fingerprint)
+            if cached is not None:
+                return cached
+        try:
+            return self._predict_and_save(text, idempotency_key, owner)
+        except Exception:
+            if idempotency_key is not None and owner is not None:
+                try:
+                    self.repository.release_prediction_request(idempotency_key, owner)
+                except Exception:
+                    logging.getLogger(__name__).exception("Unable to release failed prediction request")
+            raise
+
+    def _predict_and_save(
+        self, text: str, request_key: str | None, request_owner: str | None,
+    ) -> PredictionEvent:
         timestamp = datetime.now(UTC).isoformat()
-        prediction = self.gateway.predict(text.strip())
+        start, outcome = perf_counter(), "ERROR"
+        try:
+            prediction = self.gateway.predict(text.strip())
+            outcome = "SUCCESS"
+        finally:
+            observe_inference(self.repository, outcome, (perf_counter() - start) * 1000)
         ood_score = self.ood_detector.score(text, prediction)
         event = PredictionEvent(
             event_id=str(uuid4()),
@@ -37,13 +71,8 @@ class PredictionService:
             ood_score=ood_score,
             is_ood=ood_score >= self.ood_threshold,
         )
-        self.repository.save_prediction(event)
-
-        if event.is_ood:
-            self.repository.enqueue_review(
-                review_id=str(uuid4()),
-                event_id=event.event_id,
-                reason="OOD",
-                created_at=timestamp,
-            )
+        self.repository.save_prediction(
+            event, review_reason="OOD" if event.is_ood else None,
+            request_key=request_key, request_owner=request_owner,
+        )
         return event

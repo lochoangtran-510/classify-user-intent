@@ -204,7 +204,7 @@ class LiveStreamController:
                                              "runtime/modal/v0/label_schema.json")).read_text())
                 selected = settings["selected"]
                 build_continual_training_snapshot(
-                    output_dir=output / "snapshot", champion_schema=schema,
+                    output_dir=output / "snapshot", champion_schema=schema, repository=self.repository,
                     parent_model=(transition["parent_model"] if transition else
                                   {"model_version": decision["champion_version"]}),
                     confirmed_new_rows=read_jsonl(output / "confirmed-new.jsonl"),

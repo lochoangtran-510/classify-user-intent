@@ -1,0 +1,42 @@
+name: luma-assistant-demo
+
+x-app: &app
+  image: luma-assistant:local
+  build:
+    context: .
+    dockerfile: Dockerfile.assistant
+  user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+  init: true
+  restart: "no"
+  environment: &environment
+    INTENT_MLOPS_CONFIG: configs/support_mock.yaml
+    SUPPORT_DEMO_LOGIN: "1"
+    SUPPORT_AGENT_URL: http://127.0.0.1:8502
+    HF_HUB_OFFLINE: "1"
+    TRANSFORMERS_OFFLINE: "1"
+
+services:
+  assistant:
+    <<: *app
+    command: ["uvicorn", "apps.assistant.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:${ASSISTANT_PORT:-8002}:8000"
+    volumes:
+      - ./runtime/support-demo:/app/runtime/support-demo
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 6
+  staff:
+    <<: *app
+    command: ["python", "-m", "streamlit", "run", "apps/assistant/agent_app.py", "--server.address", "0.0.0.0", "--server.port", "8502"]
+    environment:
+      <<: *environment
+      ASSISTANT_API_URL: http://assistant:8000
+      INTENT_MLOPS_DASHBOARD_URL: http://127.0.0.1:8501
+    ports:
+      - "127.0.0.1:${ASSISTANT_STAFF_PORT:-8502}:8502"
+    depends_on:
+      assistant:
+        condition: service_healthy

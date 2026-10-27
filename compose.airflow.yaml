@@ -1,0 +1,79 @@
+name: luma-airflow
+
+x-airflow: &airflow
+  image: luma-airflow:local
+  build:
+    context: .
+    dockerfile: deploy/airflow/Dockerfile
+  user: "${LOCAL_UID:-1000}:0"
+  init: true
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?Set airflow.env}@postgres/airflow
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Set airflow.env}
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_WEB_SECRET:?Set airflow.env}
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__PARALLELISM: "2"
+    AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "2"
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+    AIRFLOW__CORE__DEFAULT_TASK_RETRIES: "2"
+    AIRFLOW__LOGGING__LOGGING_LEVEL: WARNING
+    HF_HUB_OFFLINE: "1"
+    TRANSFORMERS_OFFLINE: "1"
+  volumes:
+    - ${LUMA_JOB_WORKSPACE:?Set a dedicated workspace}:/opt/airflow/work
+    - airflow-logs:/opt/airflow/logs
+  networks: [background]
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16.14-bookworm@sha256:64154d0babcb1741988719e703419af0382b19953706149f9872fbd0f438efa8
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD:?Set airflow.env}
+      POSTGRES_DB: airflow
+    volumes: [airflow-metadata:/var/lib/postgresql/data]
+    networks: [background]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U airflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  init:
+    <<: *airflow
+    command: [python, /opt/luma/init.py]
+    environment:
+      <<: *airflow-env
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?Set airflow.env}
+  scheduler:
+    <<: *airflow
+    command: [scheduler]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8974/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  webserver:
+    <<: *airflow
+    command: [webserver]
+    networks: [background, ui]
+    ports: ["127.0.0.1:${AIRFLOW_PORT:-8083}:8080"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+networks:
+  background:
+    internal: true
+  ui: {}
+volumes:
+  airflow-metadata:
+  airflow-logs:

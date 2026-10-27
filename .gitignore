@@ -14,6 +14,9 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+/output/
+/outputs/
+/reports/
 
 # Personal thesis documents and presentation exports kept locally.
 /*.pdf
@@ -45,6 +48,10 @@ data/replay/*
 !data/scenarios/clinc_cgid_90_20_20_20_v1.json
 
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
+*.sqlite-wal
+*.sqlite-shm
 mlruns/
 /:memory:.ses

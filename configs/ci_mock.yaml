@@ -1,0 +1,26 @@
+app:
+  name: intent-mlops-ci
+  environment: ci
+paths:
+  runtime_dir: /tmp/intent-mlops-ci/runtime
+  database: /tmp/intent-mlops-ci/runtime/app.db
+  artifact_dir: /tmp/intent-mlops-ci/artifacts
+  local_registry: /tmp/intent-mlops-ci/runtime/registry.json
+  deployment_pointer: /tmp/intent-mlops-ci/runtime/deployment/current.json
+model:
+  backend: mock
+  version: ci-mock-v1
+  schema_version: ci-schema-v1
+monitoring:
+  window_size: 10
+  ood_threshold: 0.70
+  ood_rate_threshold: 0.25
+  minimum_samples: 5
+registry:
+  backend: local
+  model_name: intent-classifier-ci
+  tracking_uri: http://127.0.0.1:5000
+quality_gate:
+  max_old_f1_drop: 0.02
+  min_new_f1: 0.80
+  max_overall_f1_drop: 0.01

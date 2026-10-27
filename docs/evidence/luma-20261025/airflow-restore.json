@@ -1,0 +1,160 @@
+{
+  "backup_age_seconds": 0.017496,
+  "backup_sha256": "e618c88e9e4b7f638f338b4ec07d7beebfaec2204bf9dba0f52873415f38166f",
+  "inventory": {
+    "schema_version": 0,
+    "tables": {
+      "assistant_accounts": {
+        "content_sha256": "68b52c73d021835b9b7d384c4c309bbf31c50872f96e3b9db83078e8ef1b7199",
+        "count": 2
+      },
+      "assistant_activities": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_activity_audit": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_activity_feedback": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_activity_receipts": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_flights": {
+        "content_sha256": "c657d77c9d4710dd7c6db964b427e5ea1cf4567ac613d5bd918f2171caac6cf1",
+        "count": 2
+      },
+      "assistant_intake_attempts": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_meetings": {
+        "content_sha256": "1cfff8eed2fcbe94ff8e59742350f11ae0d30a629264a163f740ecee859f6c99",
+        "count": 3
+      },
+      "assistant_operation_receipts": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_request_traces": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_restaurants": {
+        "content_sha256": "8e7d5a7c8cb5ab183a4427fed170451021f3247134fdcb234914c1455468b9b2",
+        "count": 3
+      },
+      "assistant_selections": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "dataset_membership": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "dataset_snapshots": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "drift_windows": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "inference_observations": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "intent_schema": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "lineage_candidates": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "lineage_deployments": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "model_versions": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "prediction_events": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "prediction_requests": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "retrain_jobs": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "review_queue": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_cards": {
+        "content_sha256": "6f0e6d7a7c08c666022dd2dd9f8cd9d3fbb612fcf2d95e69a9df1521296a3133",
+        "count": 3
+      },
+      "support_label_feedback": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_requests": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_sessions": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_ticket_audit": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_ticket_receipts": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_tickets": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_transactions": {
+        "content_sha256": "7869ad8c450d5604b8eae59e5017f0ec109e6547d8a62fe1c928b5f44b377ccf",
+        "count": 4
+      },
+      "support_users": {
+        "content_sha256": "fd10c87f198080768e88e6ae89256b02ffd925df8e7ac6a4a844cfe5d5639a11",
+        "count": 5
+      }
+    }
+  },
+  "release": {
+    "catalog_sha256": "43cbcd40a50de0ef746249972ca8649bfefbb111189da6cd86b02bb84e475fd1",
+    "catalog_version": "personal-assistant-v1",
+    "commit": "d570dbf067455b5bd365af71a9e3a6e19db5bcc0",
+    "config_sha256": "b9ceae26950b644124d8f23a288140983a2eadb383493a5c5273f1eb871c8919",
+    "created_at": "2026-10-25T02:29:59.113504+00:00",
+    "image_digest": "local-fixture-not-a-release",
+    "manifest_sha256": null,
+    "model_version": "support-demo-v1",
+    "runtime": "mock",
+    "schema": "luma-release-v1",
+    "schema_version": "support-demo-schema-v1",
+    "workspace_dirty": true
+  },
+  "restore_seconds": 0.012103933000616962,
+  "rpo_schedule_enabled": false,
+  "snapshot_age_seconds": 360.304291,
+  "snapshot_sha256": "ecc9727c80965202dd406295b9f3a27b11d72bc6906ccc79acb0d0af1fc0ab4a",
+  "status": "passed"
+}

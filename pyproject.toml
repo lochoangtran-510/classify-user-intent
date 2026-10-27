@@ -9,14 +9,17 @@ description = "Model-independent MLOps skeleton for open-world intent classifica
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-  "fastapi==0.116.1",
+  "Authlib==1.9.1",
+  "httpx2==2.16.0",
+  "fastapi==0.162.0",
+  "httpx>=0.28,<0.29",
   "pydantic>=2.10,<3",
   "PyYAML>=6,<7",
   "uvicorn[standard]>=0.34,<0.53",
 ]
 
 [project.optional-dependencies]
-review = ["fastembed==0.7.4", "scikit-learn>=1.7,<2"]
+review = ["fastembed==0.9.1", "scikit-learn>=1.7,<2"]
 modal = ["modal==1.5.5"]
 dashboard = ["streamlit>=1.37,<2", "httpx>=0.28,<0.29", "pandas>=2,<3"]
 mlflow = ["mlflow>=3,<4"]
@@ -35,6 +38,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
 testpaths = ["tests"]
+markers = ["local_artifact(path): requires an optional, frozen local research artifact; never downloads weights"]
 
 [tool.ruff]
 line-length = 100

@@ -1,0 +1,43 @@
+{
+	admin off
+	skip_install_trust
+}
+
+{$LUMA_SITE} {
+	# For local verification, the separate rehearsal file uses an internal CA.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+	request_body {
+		max_size 64KB
+	}
+	@private path /airflow /airflow/* /dashboard /dashboard/*
+	handle @private {
+		respond "Not available on the public application" 404
+	}
+	@staff path /staff /staff/*
+	handle @staff {
+		forward_auth assistant:8000 {
+			uri /auth/staff/check
+			header_up -Authorization
+			# Auth is an ordinary GET, even when the original request upgrades to WebSocket.
+			header_up -Upgrade
+			header_up -Connection
+		}
+		reverse_proxy staff:8502 {
+			header_up -Authorization
+			header_up -X-Auth-Request-User
+			header_up -X-Auth-Request-Email
+		}
+	}
+	handle {
+		reverse_proxy assistant:8000 {
+			header_up -Authorization
+			header_up -X-Forwarded-User
+			header_up -X-Forwarded-Email
+		}
+	}
+}

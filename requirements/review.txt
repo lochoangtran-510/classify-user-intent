@@ -1,5 +1,5 @@
-# Match the CPU encoder/clustering environment used by the Stage-1 comparison.
-fastembed==0.7.4
+# Current CPU encoder dependencies; historical experiments retain their frozen locks.
+fastembed==0.9.1
 numpy==2.5.2
 scikit-learn==1.9.0
 onnxruntime==1.30.0

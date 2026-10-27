@@ -1,0 +1,19 @@
+{
+  "schema": "luma-cpu-baseline-v1",
+  "mode": "mock",
+  "workload": "GET /assistant/api/resources",
+  "requests": 1000,
+  "warmup": 50,
+  "concurrency": 5,
+  "p50_ms": 15.385243000309856,
+  "p95_ms": 25.737219999427907,
+  "elapsed_seconds": 3.3230535350003265,
+  "status_counts": {
+    "200": 1000
+  },
+  "client_cpu_count": 8,
+  "client_platform": "Linux-7.0.0-29-generic-x86_64-with-glibc2.41",
+  "target_p95_ms": 500,
+  "passed": true,
+  "limits": "One endpoint, single-host CPU/mock; not an inference or production SLA benchmark"
+}

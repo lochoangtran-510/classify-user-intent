@@ -10,8 +10,10 @@ import pytest
 from pipelines.run_kaggle_qwen3_stream import prepare_job
 
 
-def test_stream_payload_excludes_oracle_and_pins_frozen_artifacts(tmp_path: Path) -> None:
-    prepare_job(tmp_path, owner="trnhongxunlc", slug="stream-test", limit=10)
+def test_stream_payload_excludes_oracle_and_pins_frozen_artifacts(tmp_path: Path, stage0_bundles) -> None:
+    parent, detector = stage0_bundles
+    prepare_job(tmp_path, owner="owner", slug="stream-test", limit=10,
+                parent_bundle=parent, detector_bundle=detector)
     config = json.loads((tmp_path / "resolved_config.json").read_text())
     public = zlib.decompress(base64.b64decode(config["public_stream_zlib_base64"])).decode()
     assert all(set(json.loads(line)) == {"event_id", "text", "timestamp"}

@@ -17,11 +17,12 @@ from intent_mlops.training.snapshot import SnapshotConfig, build_continual_train
 from pipelines.evaluate_continual_candidate import assemble_evidence
 from pipelines.run_kaggle_continual_eval import prepare_job
 from pipelines.run_kaggle_qwen3_stream import DEFAULT_STREAM
-from pipelines.run_kaggle_qwen3_v0_eval import DEFAULT_PARENT_BUNDLE, PROJECT_ROOT
+from pipelines.run_kaggle_qwen3_v0_eval import PROJECT_ROOT
 
 
-def test_paired_plan_renders_without_gpu_and_excludes_later_stages(tmp_path: Path) -> None:
-    schema = json.loads((DEFAULT_PARENT_BUNDLE / "label_schema.json").read_text())
+def test_paired_plan_renders_without_gpu_and_excludes_later_stages(tmp_path: Path, stage0_bundles) -> None:
+    parent_bundle, detector_bundle = stage0_bundles
+    schema = json.loads((parent_bundle / "label_schema.json").read_text())
     old = {row["name"] for row in schema["intents"]}
     validation = read_jsonl(DEFAULT_STREAM.with_name("validation_pool.jsonl"))
     registry = json.loads(DEFAULT_STREAM.with_name("label_registry.json").read_text())
@@ -43,17 +44,18 @@ def test_paired_plan_renders_without_gpu_and_excludes_later_stages(tmp_path: Pat
     (candidate / "label_schema.json").write_bytes((snapshot / "label_schema.json").read_bytes())
     write_json(candidate / "metrics.json", {key: 0.0 for key in (
         "macro_f1", "old_intent_f1", "new_intent_f1", "harmonic_f1", "forgetting", "training_time_sec")})
-    parent = json.loads((DEFAULT_PARENT_BUNDLE / "training_manifest.json").read_text())
+    parent = json.loads((parent_bundle / "training_manifest.json").read_text())
     write_json(candidate / "training_manifest.json", {
         "base_model": parent["base_model"], "base_model_resolved_revision": parent["base_model_resolved_revision"],
         "parent_model": "qwen3-v0-90", "model_version": "fixture-v1", "data_version": "fixture-data",
         "schema_version": "fixture-schema", "strategy": "QLORA_CONTINUAL", "replay_version": "R0",
         "initialized_from_champion_adapter": True, "promotion_evaluation_performed": False,
         "ood_metrics_status": "pending_frozen_promotion_evaluation", "training_policy_sha256": "fixture",
-        "parent_adapter_sha256": sha256_file(DEFAULT_PARENT_BUNDLE / "adapter/adapter_model.safetensors"),
+        "parent_adapter_sha256": sha256_file(parent_bundle / "adapter/adapter_model.safetensors"),
     })
     destination = prepare_job(destination=tmp_path / "job", snapshot=snapshot, candidate=candidate,
-                              owner="owner", candidate_kernel="owner/candidate", slug="paired")
+                              owner="owner", candidate_kernel="owner/candidate", slug="paired",
+                              parent_bundle=parent_bundle, detector_bundle=detector_bundle)
     # Execute only the payload assignment, never the driver that launches GPU workers.
     driver = (destination / "paired_evaluation.py").read_text()
     assignment = next(line for line in driver.splitlines() if line.startswith("scripts="))

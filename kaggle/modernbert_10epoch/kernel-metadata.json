@@ -1,0 +1,15 @@
+{
+  "id": "trnhongxunlc/modernbert-clinc150-10-epoch-20261003",
+  "title": "ModernBERT CLINC150 10 Epoch 20261003",
+  "code_file": "modernbert_10epoch.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

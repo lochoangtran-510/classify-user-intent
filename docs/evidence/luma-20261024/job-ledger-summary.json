@@ -1,0 +1,9 @@
+{
+  "fake_jobs": 2,
+  "phases": [
+    "eval",
+    "train"
+  ],
+  "mode": "mock",
+  "remote_training": false
+}

@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "image_id": "sha256:7e690d92d7d3a0529b7b7c780321853952c7b7a7aa83421422ac0727ea1a9fba",
+  "openapi_sha256": "1488eb7d63cd31c4cf61e9b47a876611a0408b636e13b08ef6470cc1664f3f2b",
+  "mode": "mock",
+  "checks": [
+    "intake",
+    "activity_receipt_retry",
+    "pagination",
+    "manual_ticket",
+    "assignment",
+    "status",
+    "proposal_receipt_retry",
+    "ownership",
+    "readiness"
+  ]
+}

@@ -1,0 +1,108 @@
+name: CPU CI
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cpu-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      INTENT_MLOPS_CONFIG: configs/ci_mock.yaml
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements/*.txt
+      - name: Install CPU test dependencies
+        run: |
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements/ci.txt -e '.[dev,mlflow,dashboard,modal]'
+          python -m pip check
+      - name: Lint application and tests
+        run: ruff check --config pyproject.toml src apps pipelines tests deploy
+      - name: Run CPU tests
+        run: pytest -q -ra --junitxml=reports/cpu-tests.xml
+      - name: Validate Compose configurations
+        run: |
+          docker compose config --quiet
+          docker compose -f compose.ci.yaml config --quiet
+          docker compose -f compose.assistant.yaml config --quiet
+      - name: Export isolated CPU job evidence
+        run: |
+          python -m pipelines.luma_ops prepare-demo --workspace /tmp/luma-jobs
+          python -m pipelines.luma_ops jobs --workspace /tmp/luma-jobs --run-key ci > reports/jobs.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cpu-evidence
+          path: reports/
+          retention-days: 14
+
+  docker-smoke:
+    needs: cpu-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build the application image once
+        run: docker compose -f compose.ci.yaml build api
+      - name: Start isolated core and assistant from the same image
+        run: docker compose -f compose.ci.yaml up --no-build --detach --wait --wait-timeout 120
+      - name: Exercise prediction and human review over HTTP
+        run: docker compose -f compose.ci.yaml exec -T api python -m pipelines.smoke_api
+      - name: Exercise assistant, ownership and feedback retries
+        run: |
+          mkdir -p reports
+          docker compose -f compose.ci.yaml exec -T assistant python -m pipelines.smoke_assistant --output /tmp/luma-report
+          docker compose -f compose.ci.yaml cp assistant:/tmp/luma-report/assistant-smoke.json reports/assistant-smoke.json
+          docker compose -f compose.ci.yaml cp assistant:/tmp/luma-report/assistant-openapi.json reports/assistant-openapi.json
+          docker image inspect intent-mlops:ci --format '{{.Id}}' > reports/image-id.txt
+          python -m pipelines.luma_build_evidence --reports reports
+          docker save intent-mlops:ci | gzip > reports/image.tar.gz
+      - name: Scan exact image for high and critical vulnerabilities
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/image-scan.json intent-mlops:ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: application-image-and-evidence
+          path: reports/
+          retention-days: 7
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose -f compose.ci.yaml logs --no-color
+      - name: Stop test containers
+        if: always()
+        run: docker compose -f compose.ci.yaml down --volumes --remove-orphans
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Scan checked-out sources (redacted)
+        run: docker run --rm -v "$PWD:/source:ro" zricethezav/gitleaks:v8.24.3 dir /source --config /source/.gitleaks.toml --redact --no-banner

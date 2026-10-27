@@ -6,7 +6,6 @@ from pathlib import Path
 
 from pipelines.run_kaggle_qwen3_v0_eval import (
     DEFAULT_CONFIG,
-    DEFAULT_PARENT_BUNDLE,
     DEFAULT_PROTOTYPE_CONFIG,
     prepare_job,
 )
@@ -20,7 +19,7 @@ def _load_rendered_module(script_path: Path):
     return module
 
 
-def test_prepare_job_pins_parent_adapter_and_disallows_training(tmp_path: Path) -> None:
+def test_prepare_job_pins_parent_adapter_and_disallows_training(tmp_path: Path, stage0_bundles) -> None:
     parent_ref = "test-owner/qwen3-4b-qlora-v0-90"
     job_dir = prepare_job(
         "test-owner",
@@ -28,7 +27,7 @@ def test_prepare_job_pins_parent_adapter_and_disallows_training(tmp_path: Path) 
         parent_ref,
         tmp_path / "job",
         DEFAULT_CONFIG,
-        DEFAULT_PARENT_BUNDLE,
+        stage0_bundles[0],
     )
 
     metadata = json.loads((job_dir / "kernel-metadata.json").read_text(encoding="utf-8"))
@@ -49,7 +48,7 @@ def test_prepare_job_pins_parent_adapter_and_disallows_training(tmp_path: Path) 
 
 
 def test_threshold_is_selected_on_validation_under_known_f1_constraint(
-    tmp_path: Path,
+    tmp_path: Path, stage0_bundles,
 ) -> None:
     job_dir = prepare_job(
         "test-owner",
@@ -57,7 +56,7 @@ def test_threshold_is_selected_on_validation_under_known_f1_constraint(
         "test-owner/qwen3-4b-qlora-v0-90",
         tmp_path / "job",
         DEFAULT_CONFIG,
-        DEFAULT_PARENT_BUNDLE,
+        stage0_bundles[0],
     )
     module = _load_rendered_module(job_dir / "qwen3_v0_eval.py")
     rows = [
@@ -101,14 +100,14 @@ def test_threshold_is_selected_on_validation_under_known_f1_constraint(
     assert [row["predicted_label"] for row in predictions] == ["a", "b", "oos", "oos", "a"]
 
 
-def test_evaluation_builder_excludes_future_intents_from_validation(tmp_path: Path) -> None:
+def test_evaluation_builder_excludes_future_intents_from_validation(tmp_path: Path, stage0_bundles) -> None:
     job_dir = prepare_job(
         "test-owner",
         "test-v0-eval",
         "test-owner/qwen3-4b-qlora-v0-90",
         tmp_path / "job",
         DEFAULT_CONFIG,
-        DEFAULT_PARENT_BUNDLE,
+        stage0_bundles[0],
     )
     module = _load_rendered_module(job_dir / "qwen3_v0_eval.py")
     module.WORKING_DIR = tmp_path / "working"
@@ -130,14 +129,14 @@ def test_evaluation_builder_excludes_future_intents_from_validation(tmp_path: Pa
     assert sum(row["category"] == "future_intent" for row in test) == 1_800
 
 
-def test_prototype_profile_uses_only_stage0_known_train_rows(tmp_path: Path) -> None:
+def test_prototype_profile_uses_only_stage0_known_train_rows(tmp_path: Path, stage0_bundles) -> None:
     job_dir = prepare_job(
         "test-owner",
         "test-v0-prototype",
         "test-owner/qwen3-4b-qlora-v0-90",
         tmp_path / "job",
         DEFAULT_PROTOTYPE_CONFIG,
-        DEFAULT_PARENT_BUNDLE,
+        stage0_bundles[0],
     )
     module = _load_rendered_module(job_dir / "qwen3_v0_eval.py")
     module.WORKING_DIR = tmp_path / "working"
@@ -160,7 +159,7 @@ def test_prototype_profile_uses_only_stage0_known_train_rows(tmp_path: Path) -> 
 
 
 def test_detector_and_threshold_selection_never_needs_future_intents(
-    tmp_path: Path,
+    tmp_path: Path, stage0_bundles,
 ) -> None:
     job_dir = prepare_job(
         "test-owner",
@@ -168,7 +167,7 @@ def test_detector_and_threshold_selection_never_needs_future_intents(
         "test-owner/qwen3-4b-qlora-v0-90",
         tmp_path / "job",
         DEFAULT_PROTOTYPE_CONFIG,
-        DEFAULT_PARENT_BUNDLE,
+        stage0_bundles[0],
     )
     module = _load_rendered_module(job_dir / "qwen3_v0_eval.py")
     rows = [

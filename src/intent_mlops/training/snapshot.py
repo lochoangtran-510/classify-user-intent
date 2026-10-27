@@ -54,6 +54,7 @@ def build_continual_training_snapshot(
     validation_pool: Iterable[dict[str, Any]],
     training_policy: dict[str, Any],
     config: SnapshotConfig,
+    repository=None,
 ) -> dict[str, Any]:
     """Build a leak-free new+replay snapshot using confirmed labels only."""
     frozen_training_policy = False
@@ -219,6 +220,9 @@ def build_continual_training_snapshot(
     }
     _write_json(output / "promotion_data_manifest.json", manifest)
     TrainingInputContract().validate(output)
+    if repository is not None:
+        from intent_mlops.retraining.lineage import register_snapshot
+        register_snapshot(repository, output)
     return manifest
 
 

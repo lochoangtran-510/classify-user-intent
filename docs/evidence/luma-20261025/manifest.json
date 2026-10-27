@@ -1,0 +1,81 @@
+{
+  "base_commit": "d570dbf067455b5bd365af71a9e3a6e19db5bcc0",
+  "commands": [
+    ".venv/bin/pytest -q -ra --junitxml=docs/evidence/luma-20261025/workspace-tests.xml",
+    ".venv/bin/ruff check --config pyproject.toml src apps pipelines tests deploy",
+    "git diff --check",
+    ".venv/bin/python -m pip check",
+    ".venv/bin/python -m pipelines.luma_local_evidence --workspace runtime/luma-lineage-20261025-final --output docs/evidence/luma-20261025/lineage-operations.json",
+    ".venv/bin/python -m pipelines.luma_airflow_evidence --workspace runtime/luma-recovery-20261025 --project luma-recovery-20261025 --output docs/evidence/luma-20261025/airflow-recovery.json"
+  ],
+  "created_at": "2026-10-25T09:43:51.659040+07:00",
+  "environment": {
+    "host_memory_bytes": 8110092288,
+    "logical_cpus": 8,
+    "platform": "Linux-7.0.0-29-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3"
+  },
+  "evidence_sha256": {
+    "airflow-recovery.json": "e20bf92580c7c6a4563554922a3fdc7a00dea91b1c75b168d2e6b13424c477bd",
+    "airflow-restore.json": "5aea3e13f56b36226f8a5af36874fa39a354b2bfa19b74a8dbdcafff186a58e7",
+    "lineage-operations.json": "cd263f2d77ea5b121377c44e86aec670848374f4b773cbbeb932a4e209caf9b0",
+    "targeted-tests.xml": "f95834416558222373f3cdda7ec4dda08c8e6c5da62bc7878b7652976c8ea60a",
+    "training-snapshot-manifest.json": "cd01e3ba9cc498019f04a21335de2d7160f0f882c2edfd5c5f6a200bcb096800",
+    "workspace-tests.xml": "76f24e647cafb017a68397f983221384108306017c6ecbbf2593fb3814d1690f"
+  },
+  "limits": [
+    "Workspace hashes are for final local source, not a clean commit or released image.",
+    "Airflow evidence names the dedicated image used for task recovery; later reporting/UI additions are verified in the workspace suite.",
+    "HTTP and SQL observations are process-local; inference/business/review aggregates use SQLite.",
+    "No GitHub CI, security scanner, identity provider, staging, real model training, host-loss or DB-full drill performed."
+  ],
+  "mode": "local CPU/mock, no model quality or staging claim",
+  "source_sha256": {
+    "apps/api/main.py": "95cbb159b0e39776fa57a180daa7283906d84c143067fe6aaca97d1f2dde5a35",
+    "apps/assistant/agent_app.py": "ab0d9898cc082d76f8e30afd4a42b5745bb0db3ef3b66ea8c56af9e13dcbf67b",
+    "apps/assistant/main.py": "8a53933ff1adda374f917cdeb1043771ecfb008658e28967caa5d4962528fd92",
+    "apps/dashboard/lineage_view.py": "428e35a727669aac5c366cd8eaa6154a5dbd6a5610a5bb236ebc71e09e304904",
+    "apps/dashboard/streamlit_app.py": "5d48260d919956c243ae9727287004e25f4c9c766ac0a70458244c933d24b7d7",
+    "compose.airflow.yaml": "9d23c26335b2b1a29c9a3fc6576f8e4319f72155dc7aa7726a944adba95b0347",
+    "configs/assistant_capabilities_v1.json": "43cbcd40a50de0ef746249972ca8649bfefbb111189da6cd86b02bb84e475fd1",
+    "configs/support_mock.yaml": "132b15a18c9ccd45fc14b2e11e641c631b0a6a359256332887ad12fe092b5da2",
+    "deploy/airflow/Dockerfile": "d2a36eef20e4d0fe978d9445dbf6e24c5b53bc0d81f8ce34a2a72ffdc342b6c6",
+    "deploy/airflow/dags/luma.py": "f94087b6c0fac3f5ba6d8c9f1a25ba8c3f40b319c15405561034a373d973457b",
+    "docs/luma-acceptance-20261025.md": "fbda5947090007a6b0b59ac0e0e22184c81808d2b22b8ef2e803e2c12fecbbf3",
+    "docs/luma-implementation.md": "61e4b95ffc0720bc1bf0f400c5ae9e520c624f100c121f6ba7bc4351e04d42d7",
+    "pipelines/build_continual_snapshot.py": "078857711bc419054696e213ee7a220d4b58c626cf4ed120533f4e1d8844129c",
+    "pipelines/luma_airflow_evidence.py": "bdfe88760d9d927d425f2334d87edefea393196c063bea8d3416be85d7041833",
+    "pipelines/luma_local_evidence.py": "d49e1a1b455520f7abbd2e6b06d21e1c6bb9d117016e1e5710fc92f28b7bd27c",
+    "pyproject.toml": "8dbca5f1c93f88fe0d5bd495e9be2430cb0174b78499b08969c126ac6022ee71",
+    "src/intent_mlops/assistant/access.py": "9d930e5b36ab1fd04a631c3014b80ef54082374a7e25db9793d3ae2a7c2add6c",
+    "src/intent_mlops/assistant/activities.py": "a6225bff235d31233b73c48dda91622a35711cb1dab09d06eb8be8216c0ab9d2",
+    "src/intent_mlops/assistant/telemetry.py": "83ef6a1ea47561022b33159bdbec9fde0ec4d5cab4bfdf3d6beefb1f91158fe9",
+    "src/intent_mlops/db/repository.py": "2f1d8d9c8749fb46e3573d752ae78c07c105df547fd17241e1a7d172cadd9e6b",
+    "src/intent_mlops/inference/service.py": "2957c24fb77450bdf78d488da78854547cc253b33239958bc35c7e5061a73412",
+    "src/intent_mlops/orchestration/local_jobs.py": "58c71be827104238901f5400ad2858d60332975aa9f817540e73995873c46fc5",
+    "src/intent_mlops/orchestration/retraining.py": "654b83d939ebf0d4b8f9624fa312c59b90a70c310eaafdb8108eef97854cd0b6",
+    "src/intent_mlops/retraining/lineage.py": "8b76cd26c34f584be0ff82b689093c8058ce5a497669ba199007c5ca64e2d3b7",
+    "src/intent_mlops/simulation/live_stream.py": "b57971310eb637fe946ef9a77f88956e2a1d4e1e6ba0803af38a14a016d3e6e1",
+    "src/intent_mlops/support/store.py": "18415a0965dc2b75c9eacb5a31e33b8cd1e824ab1f5cc8ee28ff951dec4b1408",
+    "src/intent_mlops/training/snapshot.py": "0594f2d92a88f46bb954c69965ef6fdf655af6dfb241a4e0f5a3efb17de7a188",
+    "tests/test_assistant_workspace.py": "81f37a07f1a252b933f0ea8de2f6b7dee33797cd94c0914ae5603ba588a66c89",
+    "tests/test_lineage_operations.py": "aaacdd1b99f776fbca078fdd8c06beb0b3a077e7d43d587938dddb0456905124",
+    "tests/test_local_jobs.py": "f0d11cc9199698c0e47ccaf199da2403736080db1a9fa6af063610957d2d5ada"
+  },
+  "validation": {
+    "full_suite": {
+      "failed": 0,
+      "passed": 340,
+      "skipped": 0,
+      "subtests_passed": 2
+    },
+    "git_diff_check": "passed",
+    "pip_check": "passed",
+    "ruff": "passed",
+    "targeted_suite": {
+      "passed": 27
+    }
+  },
+  "workspace_dirty": true,
+  "workspace_status_sha256": "5388acc554f01db13e31a2c3da93f9321abd045677a72ff9e3e1fb79428db1b8"
+}

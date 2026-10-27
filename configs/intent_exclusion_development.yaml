@@ -1,0 +1,28 @@
+experiment: intent-exclusion-development-v4
+seed: 42
+folds: 5
+initialization: pinned_base_no_parent_adapter
+checkpoint_selection: fixed_final_epoch_no_validation
+promotion_eligible: false
+test_access: false
+known_false_positive_budget: 0.03
+confidence: 0.95
+methods: [current_quantile_3pct, tolerance_95pct]
+model:
+  id: Qwen/Qwen3-4B-Instruct-2507
+  revision: cdbee75f17c01a7cc42f958dc650907174af0554
+  max_length: 256
+qlora:
+  rank: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules: all-linear
+training:
+  stage0_epochs: 3
+  stage1_epochs: 3
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  warmup_ratio: 0.05
+  max_grad_norm: 1.0
+  per_device_batch_size: 8
+  target_effective_batch_size: 32

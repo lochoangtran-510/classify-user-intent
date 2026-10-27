@@ -1,0 +1,17 @@
+{
+  "id": "trnhongxunlc/modernbert-10-epoch-eval-20261003",
+  "title": "ModernBERT 10 Epoch Eval 20261003",
+  "code_file": "modernbert_eval.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [
+    "trnhongxunlc/modernbert-clinc150-10-epoch-20261003"
+  ],
+  "model_sources": []
+}

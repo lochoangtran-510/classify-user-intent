@@ -1,0 +1,21 @@
+{
+  "schema": "luma-https-rehearsal-v1",
+  "project": "luma-vm-e1cda4b537c2",
+  "app_image": "sha256:8d506a34214c131b0bda838312113793460a06e64541b10e21d7a0c2ecc839f2",
+  "caddy_image": "caddy:2-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f",
+  "public_deployment": false,
+  "external_provider_login": false,
+  "inference_calls": 0,
+  "synthetic_sessions": true,
+  "checks": {
+    "https_certificate_verified": true,
+    "demo_and_identity_header_bypass_blocked": true,
+    "anonymous_staff_and_private_admin_blocked": true,
+    "body_limit_enforced": true,
+    "staff_role_and_websocket_proxy": true,
+    "staff_cookie_reaches_internal_api_and_renders_actor": true,
+    "session_survives_container_restart": true,
+    "csrf_logout_and_copied_cookie_revocation": true,
+    "containers_removed": true
+  }
+}

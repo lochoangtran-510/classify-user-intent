@@ -23,6 +23,15 @@ class ModelGateway(ABC):
 JsonPost = Callable[[str, dict[str, Any], float], dict[str, Any]]
 
 
+class UnavailableModelGateway(ModelGateway):
+    """Preserve manual intake when a configured serving bundle cannot be initialized."""
+
+    configuration_unavailable = True
+
+    def predict(self, text: str):
+        raise RemoteInferenceError("Inference configuration is unavailable")
+
+
 class RemoteInferenceError(RuntimeError):
     """Raised when a remote OpenAI-compatible inference service cannot be used."""
 

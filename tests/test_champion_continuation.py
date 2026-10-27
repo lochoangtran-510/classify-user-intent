@@ -60,7 +60,7 @@ def test_promoted_controller_blocks_v0_fresh_replay_before_any_gpu(tmp_path):
 
 
 def test_promoted_controller_does_not_replay_consumed_requests_even_without_summary(tmp_path, monkeypatch):
-    import shutil
+    import sqlite3
 
     import intent_mlops.simulation.continuation as module
 
@@ -68,7 +68,9 @@ def test_promoted_controller_does_not_replay_consumed_requests_even_without_summ
     runtime = tmp_path / "runtime"
     session = runtime / "sessions/interrupted"
     session.mkdir(parents=True)
-    shutil.copyfile(source / "app.db", session / "app.db")
+    # Capture committed WAL too; copying only app.db can omit the entire schema.
+    with sqlite3.connect(source / "app.db") as original, sqlite3.connect(session / "app.db") as copied:
+        original.backup(copied)
     monkeypatch.setattr(module, "preflight", lambda *args: {"next_sequence": 7})
     controller = LiveStreamController(runtime, SimpleNamespace(manifest={"model_version": "v1"}))
     with pytest.raises(ValueError, match="already consumed"):

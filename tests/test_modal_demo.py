@@ -77,7 +77,7 @@ def test_auth_blocks_every_route_and_disallows_stream_and_training():
     async def run():
         app = create_demo_proxy(invoke, "x" * 32)
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
-            for path in ["/health", "/docs", "/events", "/dashboard/state"]:
+            for path in ["/health", "/docs", "/events", "/dashboard/state", "/reviews/queue"]:
                 assert (await c.get(path)).status_code == 401
             assert not calls
             headers = {"Authorization": "Bearer " + "x" * 32}
@@ -88,6 +88,10 @@ def test_auth_blocks_every_route_and_disallows_stream_and_training():
             assert len(calls) == 1
             assert (await c.post("/predict", headers=headers, content=b"x" * 32769)).status_code == 413
             assert len(calls) == 1
+            assert (await c.get("/reviews/queue?limit=25&search=wallet", headers=headers)).status_code == 200
+            assert calls[-1][:3] == ("GET", "/reviews/queue", "limit=25&search=wallet")
+            assert (await c.post("/reviews/queue", headers=headers)).status_code == 403
+            assert len(calls) == 2
 
     asyncio.run(run())
 

@@ -1,0 +1,39 @@
+{
+  "artifact_sha256": {
+    "label_schema.json": "94e65332d7dc1d2f42845c3928d86bfe0a6abd63c1138bdbc2b81064af2bf72b",
+    "parent_model.json": "2e33d333753c5d1b3fffa95bcf1484756f66e5d1ada69e039680379f0a61d244",
+    "replay.jsonl": "1ee174347f24699fb9ddead3d83b9b46385bcd2d2951e789ccbc7e33d2738080",
+    "train.jsonl": "549bd3a96d683148f15cb5c44ca69e8f1f77c469139fee481d8bd7a7308d746e",
+    "training_config.yaml": "0a0362df2819281f4a0e8c3c79e80552256c1432bf022caeb37ca0c93c591700",
+    "validation.jsonl": "5f3ccfa04f72d13c25de2bf256fd0344ad17fc5dcd0eb990e983b78e4c9c8b9a"
+  },
+  "candidate_version": "fixture-candidate",
+  "champion_version": "fixture-old",
+  "comparison_id": "fixture-old--fixture-candidate",
+  "duplicate_count": 0,
+  "expected_schema_version": "fixture-schema",
+  "leakage_count": 0,
+  "manifest_version": "2.0",
+  "min_total_new_train_samples": 1,
+  "min_train_samples_per_new_intent": 1,
+  "new_intent_train_counts": {
+    "pto_balance": 1
+  },
+  "new_intent_validation_counts": {
+    "pto_balance": 1
+  },
+  "new_intents": [
+    "pto_balance"
+  ],
+  "observed_schema_version": "fixture-schema",
+  "old_intents": [
+    "greeting"
+  ],
+  "replay_per_old_intent": 1,
+  "replay_sample_count": 1,
+  "schema_valid": true,
+  "training_policy_sha256": "65e3cab12ea8a77a4a7cef0b63227bab9da6d01caa5622c3c70a71417f30e76c",
+  "training_validation_overlap_count": 0,
+  "unconfirmed_intent_samples": 0,
+  "validation_unlock_rule": "champion_labels_plus_confirmed_ready_intents"
+}

@@ -30,6 +30,23 @@ không mở port ra máy và không có mạng ngoài. Smoke test chạy bên tr
 qua loopback và từ chối gọi prediction nếu backend không phải mock/môi trường CI.
 Container được dọn sau khi kiểm tra, kể cả khi lỗi.
 
+## Image ứng dụng và bản vá hệ thống
+
+`Dockerfile.assistant` dùng Wolfi, khóa base image bằng digest và giữ Python 3.12.
+Nền này dùng glibc nên giữ khả năng cài các wheel NumPy/Pandas/PyArrow hiện tại.
+Ngày 2026-10-27, image Debian mới nhất còn các cảnh báo HIGH chưa có bản vá trong
+kho ổn định, dù kiểm thử ứng dụng đã đạt; chuyển nền giúp sử dụng các gói hệ thống
+đã vá mà không trộn kho Debian unstable vào production.
+
+Pip chỉ dùng trong lúc build, kiểm tra dependency rồi gỡ khỏi virtualenv chạy
+ứng dụng cùng các thư viện vendored của nó. Cập nhật ứng dụng bằng cách build image
+mới, không cài thêm package trực tiếp trong container đang chạy.
+
+CI vẫn chặn **mọi HIGH/CRITICAL**, kể cả lỗi chưa có bản vá: không dùng
+`--ignore-unfixed`, không có ngoại lệ CVE và không bỏ qua lỗi quét. Kết quả chỉ áp
+dụng cho image cụ thể và dữ liệu lỗ hổng tại thời điểm quét; không khẳng định image
+sẽ luôn không có lỗ hổng. Bằng chứng và image trong artifact gắn với cùng lần build.
+
 ## Chạy lại trên máy
 
 Từ thư mục gốc, trong môi trường Python 3.12 dành cho kiểm thử:

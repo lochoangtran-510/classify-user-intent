@@ -2,8 +2,10 @@
 
 The web/API pilot is deployed at https://assistant-hub.duckdns.org. This is a
 manual deployment of verified GitHub Actions artifacts; automatic continuous
-deployment is not configured. Intent inference still uses the mock backend.
-No Modal inference or GPU deployment was performed in this release.
+deployment is not configured. The initial release used mock intent inference;
+the [Modal cutover](luma-modal-integration.md#vm-cutover--2026-10-28) at 13:46 Vietnam
+time now uses the existing 117-label Modal champion. Historical image identities
+and checks below describe the initial web release unless stated otherwise.
 
 ## Resources and lifetime
 
@@ -13,12 +15,14 @@ No Modal inference or GPU deployment was performed in this release.
 - Network: `luma-pilot`; subnet: `luma-pilot-us` (`10.80.0.0/24`).
 - Public ingress: TCP 80/443 only. SSH is restricted to IAP's source range.
 - No VM service account. Project-wide SSH keys are blocked.
-- Ephemeral public IPv4 during this session: `34.41.0.236`.
+- Current ephemeral public IPv4: `34.46.198.129` (DuckDNS updated by the owner).
+  The initial session used `34.41.0.236`.
 - Boot disk: 20 GB standard persistent disk. Separate 10 GB data disk:
   `luma-pilot-data`, device `luma-data`, mounted at `/srv/luma`, auto-delete off.
 - Compute Engine enforces `maxRunDuration=7200s`, termination action `STOP`,
-  automatic restart disabled. This session started at 07:09:32 Vietnam time
-  on 2026-10-28 and is scheduled to stop at approximately **09:09:32**.
+  automatic restart disabled. The current authorized session started at 12:24:58
+  Vietnam time on 2026-10-28 and stops at approximately **14:24:58**. The initial
+  session started at 07:09:32 and has already stopped.
 - A new VM start begins another two-hour period and requires a newly authorized
   pilot session. Its ephemeral IP may change; update DuckDNS before testing.
 - The project budget is 75,000 VND, with alerts at 25,000/50,000/75,000 VND,

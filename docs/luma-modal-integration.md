@@ -85,3 +85,48 @@ The 2026-10-28 check passed: balance → `balance`, lost card → `lost_card`, q
 entanglement → rejected/manual. Exactly three predictions persisted despite
 immediate retries and restart. Round-trip times were 38.98 s (cold), 1.38 s and
 1.08 s (warm). This is an integration smoke test, not a quality or load benchmark.
+
+## VM cutover — 2026-10-28
+
+Completed at 13:46 Vietnam time on `assistant-hub-pilot`, using commit
+`6e9ae1ddfa94cb4abceba700c6f54f5552640e61` from passing
+[CI run 40637173920](https://github.com/lochoangtran-510/classify-user-intent/actions/runs/40637173920).
+The deployed image passed the unchanged HIGH/CRITICAL gate with zero findings.
+No image was rebuilt on the VM.
+
+- CI image config: `sha256:863dcbc601477c3d48dcd036f10861eede4d5187e5deecd6d0a7ee0d315d2aec`.
+- Archive checksum: `49253c0b2551c75657a06e6017f97daea71fcbc94012d5a878d4a368c49b7682`.
+- Imported VM image: `sha256:713285e765f82f516d853ded131e613d137bf1164fe71b073d51ff0ae283d485`.
+
+Docker normalized metadata during import; root filesystem layers, runtime config,
+architecture and OS were verified against the CI artifact before use. The HTTPS
+proxy image, Google authentication, database mount and VM stop policy were retained.
+The rollback backup is `/srv/luma/backups/modal-cutover-20261028T064529Z`.
+
+The live smoke ran inside the deployed image with its mounted Modal credentials,
+through Luma HTTP handlers and a temporary isolated database. Balance and lost-card
+requests routed correctly; an unrelated question was rejected to manual intake.
+Exactly three predictions persisted despite receipt retries and application restart.
+Latency was 28.74 s cold, then 0.85 s and 0.70 s warm. These synthetic checks did not
+create customer requests in the production database.
+
+Twelve external checks passed using normal DNS and verified TLS, including
+`/ready` with `inference.status=ready`, metadata reporting `real`/`oidc`, protected
+customer/staff routes, blocked demo login and Google callback/PKCE/secure cookies.
+A separate restart of the actual assistant container retained the existing Google
+session and user records, and all three containers became healthy. A new complete
+Google browser login and production customer intake were not repeated during this
+cutover; record persistence does not establish that an old session is unexpired.
+
+The first cutover attempt safely rolled back after the isolated smoke inherited
+production authentication at module import. The smoke runner was corrected to
+bootstrap a temporary test configuration before importing the application, then
+the same verified image was deployed successfully. Production authentication was
+never disabled. When running this smoke inside a production container, isolate
+the child process configuration before import; do not change the service environment.
+
+Sanitized deployment evidence is stored at `/srv/luma/modal-release-evidence.json`;
+local checks are under the ignored `outputs/modal-integration-20261028/` directory.
+The current VM IP is `34.46.198.129`; DuckDNS was updated by the owner. This session
+automatically stops at approximately **14:24:58 Vietnam time on 2026-10-28**.
+The retained disks remain billable after shutdown. CD remains unconfigured.

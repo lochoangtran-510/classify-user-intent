@@ -77,7 +77,8 @@ def _prediction_dependencies(settings):
 
         if settings.model.serving_manifest is None:
             raise ValueError("modal_prototype requires serving_manifest")
-        gateway = ModalPrototypeGateway(settings.model.serving_manifest, settings.model.modal_app)
+        gateway = ModalPrototypeGateway(settings.model.serving_manifest, settings.model.modal_app,
+                                        timeout_seconds=settings.model.timeout_seconds)
         if (gateway.manifest["model_version"] != settings.model.version
                 or gateway.manifest["schema_version"] != settings.model.schema_version
                 or gateway.manifest["threshold"] != settings.monitoring.ood_threshold):

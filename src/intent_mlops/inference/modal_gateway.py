@@ -1,6 +1,7 @@
 """Authenticated remote inference with a pinned serving artifact contract."""
 from __future__ import annotations
 
+import asyncio
 import json
 import math
 from collections.abc import Callable
@@ -15,7 +16,11 @@ from intent_mlops.monitoring.ood import OODDetector
 
 class ModalPrototypeGateway(ModelGateway):
     def __init__(self, manifest_path: Path, app_name: str = "intent-v0-inference",
-                 invoke: Callable[[str], dict] | None = None):
+                 invoke: Callable[[str], dict] | None = None,
+                 timeout_seconds: float = 300):
+        if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
+            raise ValueError("Modal timeout must be finite and positive")
+        self.timeout_seconds = timeout_seconds
         self.manifest = json.loads(manifest_path.read_text())
         self.manifest_sha256 = sha256_file(manifest_path)
         self.app_name = app_name
@@ -28,7 +33,14 @@ class ModalPrototypeGateway(ModelGateway):
         if self._remote is None:
             self._remote = modal.Cls.from_name(self.app_name, "V0Classifier",
                                               environment_name="main")()
-        return self._remote.predict.remote(text)
+        async def bounded_prediction():
+            # Bound lookup, queueing, cold start and execution together. Cancellation
+            # stops waiting locally; Modal may still finish its pure inference call.
+            # No retry or background thread may later persist a second prediction.
+            return await asyncio.wait_for(
+                self._remote.predict.remote.aio(text), timeout=self.timeout_seconds)
+
+        return asyncio.run(bounded_prediction())
 
     def predict(self, text: str) -> PredictionResult:
         started = perf_counter()

@@ -1,0 +1,31 @@
+# Mount as /app/configs/deployment.yaml; keeps the existing website database.
+app:
+  name: Luma Personal Assistant
+  environment: staging
+paths:
+  runtime_dir: /app/runtime/deployed
+  database: /app/runtime/deployed/app.db
+  artifact_dir: /app/runtime/deployed/artifacts
+  local_registry: /app/runtime/deployed/registry.json
+  deployment_pointer: /app/runtime/deployed/deployment.json
+model:
+  backend: modal_prototype
+  version: candidate-auto-807e6fe469bb45b3
+  schema_version: schema-auto-807e6fe469bb45b3
+  serving_manifest: /app/configs/assistant_modal_manifest.json
+  modal_app: intent-auto-66e5db1930067cbe
+  # Includes GPU cold start. The intake lease adds another 60 seconds.
+  timeout_seconds: 300
+monitoring:
+  window_size: 250
+  ood_threshold: 0.12085819244384767
+  ood_rate_threshold: 0.08
+  minimum_samples: 250
+registry:
+  backend: local
+  model_name: intent-classifier
+  tracking_uri: http://127.0.0.1:5000
+quality_gate:
+  max_old_f1_drop: 0.02
+  min_new_f1: 0.80
+  max_overall_f1_drop: 0.01

@@ -113,7 +113,8 @@ def load_settings(config_path: str | Path | None = None) -> AppSettings:
             remote_model=_optional_string(model, "remote_model"),
             label_registry=_optional_path(root, model, "label_registry"),
             known_stage=_optional_string(model, "known_stage"),
-            timeout_seconds=float(model.get("timeout_seconds", 60.0)),
+            timeout_seconds=float(model.get(
+                "timeout_seconds", 300.0 if model["backend"] == "modal_prototype" else 60.0)),
             max_tokens=int(model.get("max_tokens", 80)),
             temperature=float(model.get("temperature", 0.0)),
             structured_output=bool(model.get("structured_output", False)),

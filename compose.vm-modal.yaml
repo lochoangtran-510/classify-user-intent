@@ -1,0 +1,18 @@
+# Apply AFTER compose.vm-https.yaml. Only assistant receives Modal credentials.
+services:
+  assistant:
+    environment:
+      MODAL_CONFIG_PATH: /run/secrets/modal-config
+      LUMA_MODEL_MANIFEST_SHA256: 7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775
+      LUMA_CONCURRENT_INFERENCE: "1"
+    volumes:
+      - type: bind
+        source: ${LUMA_VM_ROOT:?Choose the existing persistent data directory}/config/assistant_modal_manifest.json
+        target: /app/configs/assistant_modal_manifest.json
+        read_only: true
+        bind: {create_host_path: false}
+    secrets:
+      - modal-config
+secrets:
+  modal-config:
+    file: ${LUMA_VM_ROOT}/secrets/modal-config

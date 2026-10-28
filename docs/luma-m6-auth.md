@@ -51,7 +51,7 @@ Giới hạn: đăng xuất chỉ kết thúc phiên Luma, không đăng xuất 
 LUMA_PUBLIC_ORIGIN=https://luma.example.invalid
 LUMA_SITE=luma.example.invalid
 LUMA_CADDY_CONFIG=/absolute/path/to/deploy/https/Caddyfile
-LUMA_CADDY_IMAGE=caddy:2-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f
+LUMA_CADDY_IMAGE=sha256:<tested-and-scanned-https-image>
 LUMA_HTTPS_BIND=0.0.0.0
 LUMA_HTTPS_PORT=443
 LUMA_REDIRECT_PORT=80
@@ -85,7 +85,8 @@ Không ghép `compose.vm-rehearsal.yaml` vào lệnh này. Không dùng workspac
 .venv/bin/python -m pipelines.luma_https_evidence \
   --workspace runtime/m6-https-new-run \
   --app-image sha256:<tested-assistant-image> \
-  --airflow-image sha256:<existing-airflow-image>
+  --airflow-image sha256:<existing-airflow-image> \
+  --caddy-image sha256:<tested-and-scanned-https-image>
 ```
 
 Airflow image là tham số bắt buộc của env VM nhưng không được khởi động trong diễn tập này. Script chỉ bind localhost, dùng port 9443/9080/8280/8682, dọn container trong `finally`, giữ DB/CA và báo cáo riêng để điều tra. Các file đó có dữ liệu phiên và khóa CA giả, không copy vào báo cáo công khai. Bằng chứng chia sẻ đã lược bỏ secret ở `docs/evidence/luma-m6-auth-20261026/`.

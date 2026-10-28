@@ -2,6 +2,7 @@
 **
 !Dockerfile
 !Dockerfile.assistant
+!Dockerfile.https
 !.dockerignore
 !pyproject.toml
 !README.md
@@ -19,6 +20,8 @@
 !deploy/
 !deploy/airflow/
 !deploy/airflow/**
+!deploy/https/
+!deploy/https/**
 !.streamlit/
 !.streamlit/config.toml
 **/__pycache__/

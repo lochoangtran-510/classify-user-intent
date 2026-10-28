@@ -1,0 +1,12 @@
+FROM golang:1.27.3-alpine@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb AS builder
+WORKDIR /src
+COPY deploy/https/go.mod deploy/https/go.sum ./
+RUN go mod download && go mod verify
+COPY deploy/https/main.go ./
+RUN CGO_ENABLED=0 go build -mod=readonly -trimpath -o /caddy .
+
+FROM cgr.dev/chainguard/wolfi-base@sha256:0feab531471d2edfcca55f18883441cb7df598e724fa2dedf9985273f532eed7
+COPY --from=builder /caddy /usr/bin/caddy
+ENV XDG_CONFIG_HOME=/config XDG_DATA_HOME=/data
+EXPOSE 80 443
+CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

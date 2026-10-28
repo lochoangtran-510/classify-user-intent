@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import secrets
 import sqlite3
 import ssl
@@ -25,10 +26,10 @@ from intent_mlops.assistant.oidc import COOKIE, digest
 from intent_mlops.config import PROJECT_ROOT
 from pipelines.luma_vm import prepare
 
-CADDY = "caddy:2-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f"
 
-
-def rehearse(workspace, app_image, airflow_image):
+def rehearse(workspace, app_image, airflow_image, *, caddy_image):
+    if not re.fullmatch(r"(?:[A-Za-z0-9_./:-]+@)?sha256:[a-f0-9]{64}", caddy_image):
+        raise ValueError("Use an immutable, scanned Caddy image ID or repository digest")
     root = Path(workspace).resolve()
     marker = prepare(root, app_image, airflow_image, http_port=8280, staff_port=8682, airflow_port=8283)
     origin = "https://localhost:9443"
@@ -54,7 +55,7 @@ def rehearse(workspace, app_image, airflow_image):
         "{$LUMA_SITE} {", "{$LUMA_SITE} {\n\ttls internal", 1))
     with (root / "vm.env").open("a") as stream:
         stream.write(f"LUMA_PUBLIC_ORIGIN={origin}\nLUMA_SITE=localhost\nLUMA_HTTPS_PORT=9443\n"
-                     f"LUMA_REDIRECT_PORT=9080\nLUMA_CADDY_CONFIG={caddy}\nLUMA_CADDY_IMAGE={CADDY}\n")
+                     f"LUMA_REDIRECT_PORT=9080\nLUMA_CADDY_CONFIG={caddy}\nLUMA_CADDY_IMAGE={caddy_image}\n")
     compose = ["docker", "compose", "--env-file", str(root / "vm.env"),
                "-f", str(PROJECT_ROOT / "compose.vm.yaml"),
                "-f", str(PROJECT_ROOT / "compose.vm-https.yaml")]
@@ -68,7 +69,7 @@ def rehearse(workspace, app_image, airflow_image):
         return result.stdout
 
     report = {"schema": "luma-https-rehearsal-v1", "project": marker["project"],
-              "app_image": app_image, "caddy_image": CADDY,
+              "app_image": app_image, "caddy_image": caddy_image,
               "public_deployment": False, "external_provider_login": False,
               "inference_calls": 0, "synthetic_sessions": True, "checks": {}}
     checks = report["checks"]
@@ -159,9 +160,11 @@ def main():
     parser.add_argument("--workspace", required=True)
     parser.add_argument("--app-image", required=True)
     parser.add_argument("--airflow-image", required=True)
+    parser.add_argument("--caddy-image", required=True)
     args = parser.parse_args()
     os.umask(0o077)
-    print(json.dumps(rehearse(args.workspace, args.app_image, args.airflow_image), indent=2))
+    print(json.dumps(rehearse(args.workspace, args.app_image, args.airflow_image,
+                             caddy_image=args.caddy_image), indent=2))
 
 
 if __name__ == "__main__":

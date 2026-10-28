@@ -47,6 +47,20 @@ CI vẫn chặn **mọi HIGH/CRITICAL**, kể cả lỗi chưa có bản vá: kh
 dụng cho image cụ thể và dữ liệu lỗ hổng tại thời điểm quét; không khẳng định image
 sẽ luôn không có lỗ hổng. Bằng chứng và image trong artifact gắn với cùng lần build.
 
+## Image HTTPS
+
+Workflow `https.yaml` build và quét `Dockerfile.https` độc lập, kiểm tra Caddyfile,
+rồi lưu image cùng image ID và báo cáo trong artifact `https-image-and-evidence`.
+Caddy 2.11.7 được build bằng Go 1.27.3 với `golang.org/x/net` 0.60.0; dependency
+được khóa trong `deploy/https/go.mod` và `go.sum`. Image chạy chỉ chứa binary
+Caddy và Wolfi, không chứa compiler. Các bản Caddy đóng sẵn được kiểm tra ngày
+2026-10-27 còn HIGH, nên không dùng chúng cho bản cloud này.
+
+Gate HTTPS vẫn chặn mọi HIGH/CRITICAL, kể cả lỗi chưa có bản vá. Thay proxy
+không yêu cầu build lại image ứng dụng đã qua CI. Trước phát hành, chạy thêm
+`pipelines.luma_https_evidence` với `--caddy-image` bất biến để kiểm tra TLS,
+phân quyền, WebSocket, restart và thu hồi phiên trên đúng cặp image.
+
 ## Chạy lại trên máy
 
 Từ thư mục gốc, trong môi trường Python 3.12 dành cho kiểm thử:

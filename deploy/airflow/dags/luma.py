@@ -3,8 +3,11 @@ import os
 import signal
 from datetime import UTC, datetime, timedelta
 
-from airflow.decorators import dag, task
-from airflow.operators.python import get_current_context
+try:
+    from airflow.sdk import dag, get_current_context, task
+except ImportError:  # Retain the separately recorded Airflow 2 local rehearsal.
+    from airflow.decorators import dag, task
+    from airflow.operators.python import get_current_context
 
 from intent_mlops.assistant.operations import atomic_json, sha256
 from intent_mlops.orchestration.local_jobs import (

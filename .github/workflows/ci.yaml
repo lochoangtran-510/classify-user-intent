@@ -4,16 +4,26 @@ on:
   pull_request:
   push:
   workflow_dispatch:
+    inputs:
+      deploy_run:
+        description: 'Optional: successful CPU CI run ID to deploy (leave empty for CI only)'
+        required: false
+        type: string
+      deploy_commit:
+        description: 'Full commit SHA belonging to the selected successful run'
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !inputs.deploy_run }}
 
 jobs:
   cpu-tests:
+    if: ${{ !inputs.deploy_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -99,6 +109,7 @@ jobs:
         run: docker compose -f compose.ci.yaml down --volumes --remove-orphans
 
   secret-scan:
+    if: ${{ !inputs.deploy_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -107,3 +118,103 @@ jobs:
           persist-credentials: false
       - name: Scan checked-out sources (redacted)
         run: docker run --rm -v "$PWD:/source:ro" zricethezav/gitleaks:v8.24.3 dir /source --config /source/.gitleaks.toml --redact --no-banner
+
+  airflow-cloud:
+    if: ${{ !inputs.deploy_run }}
+    needs: cpu-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HF_HUB_OFFLINE: '1'
+      TRANSFORMERS_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Prepare tools and build the background image once
+        run: |
+          python -m pip install -c requirements/docker.txt -e .
+          mkdir -p reports
+          docker build -f deploy/airflow/Dockerfile.cloud -t luma-airflow:ci --iidfile reports/airflow-image-id.txt .
+          python - <<'PY'
+          from pathlib import Path
+          from pipelines.luma_cloud_airflow import prepare
+          prepare('runtime/airflow-ci', Path('reports/airflow-image-id.txt').read_text().strip(), port=8283)
+          PY
+          # Hosted runners do not necessarily use the image's UID 1000.
+          sudo chown -R 1000:0 runtime/airflow-ci/work runtime/airflow-ci/logs
+      - name: Run authenticated manual DAGs and verify restart without duplicate runs
+        run: |
+          docker compose -f runtime/airflow-ci/compose.json up -d --wait --wait-timeout 240
+          python -m pipelines.luma_cloud_airflow_evidence --root runtime/airflow-ci --output reports/airflow-evidence.json
+      - name: Scan both exact runtime images and export the tested Airflow image
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/airflow-scan.json luma-airflow:ci
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/postgres-scan.json cgr.dev/chainguard/postgres@sha256:6ff491c63a3d3295e68a09c784d96f9d337a91d1bad1feeecc78da222b858817
+          docker save luma-airflow:ci | gzip > reports/airflow-image.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: airflow-image-and-evidence
+          path: reports/
+          retention-days: 7
+      - name: Stop only the isolated background test
+        if: always()
+        run: docker compose -f runtime/airflow-ci/compose.json down --timeout 60
+
+  deploy-selected-release:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_run != '' && github.ref == 'refs/heads/m3-m6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: luma-pilot
+    concurrency:
+      group: luma-pilot-deployment
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      PYTHONPATH: src
+      GH_TOKEN: ${{ github.token }}
+      SELECTED_RUN: ${{ inputs.deploy_run }}
+      SELECTED_COMMIT: ${{ inputs.deploy_commit }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Verify CI origin, commit, smoke and vulnerability gate before cloud authentication
+        run: python -m pipelines.luma_ci_select --run "$SELECTED_RUN" --commit "$SELECTED_COMMIT" --output selected-release
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.LUMA_WIF_PROVIDER }}
+          service_account: ${{ vars.LUMA_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - name: Require a running operator-authorized session; never start or extend the VM
+        run: |
+          gcloud compute instances describe assistant-hub-pilot --project=luma-512807 --zone=us-central1-a --format=json > /tmp/vm.json
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          vm = json.load(open('/tmp/vm.json'))
+          scheduling = vm['scheduling']
+          duration = int(scheduling['maxRunDuration']['seconds'])
+          age = (datetime.now(timezone.utc) - datetime.fromisoformat(vm['lastStartTimestamp'])).total_seconds()
+          assert vm['status'] == 'RUNNING' and scheduling['instanceTerminationAction'] == 'STOP'
+          assert scheduling['automaticRestart'] is False and 0 < duration <= 1800
+          assert 0 <= age < duration - 600, 'At least ten minutes must remain in the existing session'
+          PY
+      - name: Transfer the selected artifact and deploy with automatic code rollback
+        run: |
+          gcloud compute scp --recurse selected-release pipelines/luma_cloud_release.py lumacd@assistant-hub-pilot: --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet
+          mkdir -p reports
+          gcloud compute ssh lumacd@assistant-hub-pilot --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet --command='sudo python3 /home/lumacd/luma_cloud_release.py --artifact /home/lumacd/selected-release' > reports/cloud-release.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: cloud-release-report
+          path: reports/cloud-release.json
+          retention-days: 14

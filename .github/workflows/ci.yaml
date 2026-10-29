@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.deploy_run && 'deploy' || 'test' }}
   cancel-in-progress: ${{ !inputs.deploy_run }}
 
 jobs:
@@ -209,9 +209,17 @@ jobs:
           PY
       - name: Transfer the selected artifact and deploy with automatic code rollback
         run: |
-          gcloud compute scp --recurse selected-release pipelines/luma_cloud_release.py lumacd@assistant-hub-pilot: --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet
+          # Reuse a previously transferred archive only after its full checksum matches.
+          expected=$(sha256sum selected-release/image.tar.gz | cut -d ' ' -f 1)
+          actual=$(gcloud compute ssh lumacd@assistant-hub-pilot --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet --ssh-key-expire-after=30m --command='sha256sum /home/lumacd/selected-release/image.tar.gz 2>/dev/null || true' | cut -d ' ' -f 1)
+          if [ "$actual" != "$expected" ]; then
+            gcloud compute scp --recurse selected-release lumacd@assistant-hub-pilot: --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet --ssh-key-expire-after=30m
+          else
+            gcloud compute scp selected-release/*.json selected-release/image-id.txt lumacd@assistant-hub-pilot:selected-release/ --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet --ssh-key-expire-after=30m
+          fi
+          gcloud compute scp pipelines/luma_cloud_release.py lumacd@assistant-hub-pilot: --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet --ssh-key-expire-after=30m
           mkdir -p reports
-          gcloud compute ssh lumacd@assistant-hub-pilot --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet --command='sudo python3 /home/lumacd/luma_cloud_release.py --artifact /home/lumacd/selected-release' > reports/cloud-release.json
+          gcloud compute ssh lumacd@assistant-hub-pilot --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet --ssh-key-expire-after=30m --command='sudo python3 /home/lumacd/luma_cloud_release.py --artifact /home/lumacd/selected-release' > reports/cloud-release.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

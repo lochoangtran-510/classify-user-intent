@@ -120,10 +120,14 @@ def deploy(directory, root, *, inject_failure=False):
             + repr({"commit": selection["commit"], "previous_image": previous}) + "); "
             "print(json.dumps({'sha256':m['sha256'],'tables':len(m['inventory']['tables'])}))"
         )
+        # Dropping all capabilities means UID 0 cannot bypass the private source
+        # directory permissions. Read as its real owner, still on a read-only mount.
+        owner = (root / 'app/app.db').stat()
+        os.chown(run, owner.st_uid, owner.st_gid)
         report["backup"] = json.loads(command(
             "docker", "run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL",
             "-v", f"{root / 'app'}:/source:ro", "-v", f"{run}:/backup",
-            "--user", "0:0", "--entrypoint", "python", previous, "-c", backup_code))
+            "--user", f"{owner.st_uid}:{owner.st_gid}", "--entrypoint", "python", previous, "-c", backup_code))
         updated = json.loads(json.dumps(original))
         for name in ("assistant", "staff"):
             updated["services"][name]["image"] = image

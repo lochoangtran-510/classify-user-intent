@@ -15,11 +15,14 @@ def commands(p):
     project, number = p["project"], p["project_number"]
     sa = f"luma-release@{project}.iam.gserviceaccount.com"
     pool = f"projects/{number}/locations/global/workloadIdentityPools/luma-github"
+    owner, repository_name = p['repository'].split('/')
+    subject = (f"repo:{owner}@{p['repository_owner_id']}/{repository_name}@{p['repository_id']}"
+               ":environment:luma-pilot")
     condition = (f"assertion.repository_id=='{p['repository_id']}' && "
                  f"assertion.repository_owner_id=='{p['repository_owner_id']}' && "
                  f"assertion.ref=='{p['deploy_ref']}' && assertion.event_name=='workflow_dispatch' && "
                  f"assertion.workflow_ref=='{p['repository']}/{p['deploy_workflow']}@{p['deploy_ref']}' && "
-                 f"assertion.sub=='repo:{p['repository']}:environment:luma-pilot'")
+                 f"assertion.sub=='{subject}'")
     member = f"principalSet://iam.googleapis.com/{pool}/attribute.repository_id/{p['repository_id']}"
     return [
         ["services", "enable", "iamcredentials.googleapis.com", "sts.googleapis.com", "iam.googleapis.com", "storage.googleapis.com", f"--project={project}"],

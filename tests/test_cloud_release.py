@@ -34,9 +34,10 @@ def test_artifact_binds_smoke_scan_and_archive_and_blocks_findings(tmp_path):
 
 
 def test_normalized_image_must_retain_all_runtime_config_and_layers():
-    archived = {"rootfs": {"diff_ids": ["one", "two"]}, "config": {"User": "1000", "Env": ["MODEL=frozen"]},
+    archived = {"rootfs": {"type": "layers", "diff_ids": ["one", "two"]}, "config": {"User": "1000", "Env": ["MODEL=frozen"]},
                 "os": "linux", "architecture": "amd64"}
-    imported = {"RootFS": archived["rootfs"], "Config": archived["config"], "Os": "linux", "Architecture": "amd64"}
+    imported = {"RootFS": {"Type": "layers", "Layers": ["one", "two"]}, "Config": archived["config"], "Os": "linux", "Architecture": "amd64"}
     assert equivalent_image(imported, archived)
     assert not equivalent_image({**imported, "Config": {"User": "0"}}, archived)
-    assert not equivalent_image({**imported, "RootFS": {"diff_ids": ["two", "one"]}}, archived)
+    assert not equivalent_image({**imported, "RootFS": {"Type": "layers", "Layers": ["two", "one"]}}, archived)
+    assert not equivalent_image({**imported, "RootFS": {"Type": "other", "Layers": ["one", "two"]}}, archived)

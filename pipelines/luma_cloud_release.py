@@ -64,7 +64,8 @@ def check_artifact(directory):
 def equivalent_image(imported, archived):
     # Docker may normalize metadata on import. Check every runtime configuration
     # field and the ordered root filesystem rather than silently trusting a tag.
-    return (imported["RootFS"] == archived["rootfs"]
+    return (imported["RootFS"]["Type"] == archived["rootfs"]["type"]
+            and imported["RootFS"]["Layers"] == archived["rootfs"]["diff_ids"]
             and imported["Config"] == archived["config"]
             and imported["Os"] == archived["os"]
             and imported["Architecture"] == archived["architecture"])

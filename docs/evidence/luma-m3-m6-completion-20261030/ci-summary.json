@@ -1,0 +1,18 @@
+{
+  "source_commit": "f6207b31122dd2fd68ae3aa4f461c25f0085341c",
+  "status": "success",
+  "url": "https://github.com/lochoangtran-510/classify-user-intent/actions/runs/40991452848",
+  "tests": 408,
+  "passed": 384,
+  "skipped": 24,
+  "failures": 0,
+  "errors": 0,
+  "jobs_passed": [
+    "cpu-tests",
+    "docker-smoke",
+    "secret-scan",
+    "airflow-cloud"
+  ],
+  "deployment_job": "intentionally skipped; this run tests operational tooling, previous selected deployment is recorded separately",
+  "skip_reason": "Optional research artifacts absent from clean CI checkout"
+}

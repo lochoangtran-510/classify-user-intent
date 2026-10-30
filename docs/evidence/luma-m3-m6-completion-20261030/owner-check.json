@@ -1,0 +1,10 @@
+{
+  "observed_at": "2026-10-30T02:33:15.318211+00:00",
+  "source": "Owner attestation in this chat",
+  "phone_login_successful": true,
+  "new_calculation_successful": true,
+  "developer_computer_physically_off": true,
+  "exact_shutdown_interval": "not supplied",
+  "mobile_network_type": "not supplied",
+  "attestation_is_not_automated_measurement": true
+}

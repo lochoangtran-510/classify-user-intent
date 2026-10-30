@@ -157,3 +157,26 @@ This closes the three requested operational gaps, not every broader acceptance
 criterion: abrupt power-loss RPO, complete reconstruction from backup on a new VM,
 rollback after new production writes and physically powering off the developer's
 computer were not demonstrated. M7 remains unopened.
+
+
+## M3/M6 completion evidence — 2026-10-30
+
+The [completion report](luma-gcp-pilot.md#completion-of-m3-and-m6-pilot-acceptance--2026-10-30)
+now records the missing real two-image rollback with new writes preserved,
+full seven-service recovery into empty databases in 78.385 seconds, explicit
+owner confirmation of phone use while the developer computer was off, and
+verified end-of-session checkpointing. New-container recovery satisfies OPS-002;
+a second VM and abrupt power loss on the live database are not additional
+mandatory gates. Operator-selected deployment satisfies DEL-003.
+
+Final acceptance and shutdown state are stored in
+[evidence/luma-m3-m6-completion-20261030](evidence/luma-m3-m6-completion-20261030/).
+The latest full CI passed 384 tests with 24 documented optional-artifact skips.
+The two-hour VM limit and existing 75,000 VND budget guard remain; session closure
+starts a verified checkpoint five minutes before the platform limit. This work
+has not started M7, changed the champion or run a vLLM benchmark.
+
+Final status: **M3 and M6 accepted for the defined session-based demo pilot**.
+The real session closed cleanly with its new application data included in a
+verified checkpoint. Compute Engine confirmed `TERMINATED` at **09:43:19 Vietnam
+time on October 30**. The two-hour maximum remains configured for future starts.

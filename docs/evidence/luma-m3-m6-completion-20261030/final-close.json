@@ -1,0 +1,28 @@
+{
+  "schema": "luma-clean-session-close-v1",
+  "status": "closed_cleanly",
+  "started_at": "2026-10-30T02:40:15.260760+00:00",
+  "poweroff_requested": false,
+  "cloud_upload": "Daily GCS snapshot is managed separately; no extra upload during closure",
+  "backup": {
+    "status": "backed_up",
+    "captured_at": "2026-10-30T02:40:20.441414+00:00",
+    "sha256": "e2e2664cf77463ec1920fc23c6f4c07de8d1a1059b71d43ad2c5bc47e31544de",
+    "backup_seconds": 20.86808927700008,
+    "sqlite_tables": 36,
+    "postgres_tables": 71
+  },
+  "restore": {
+    "status": "databases_restored",
+    "sqlite_tables": 36,
+    "postgres_tables": 71,
+    "files_verified": 43,
+    "database_restore_seconds": 19.529608244999963,
+    "isolated_database": "restore_20261030024112964581",
+    "captured_at": "2026-10-30T02:40:20.441414+00:00",
+    "limitations": "Database restore only; service RTO and credential/browser acceptance require separate checks"
+  },
+  "committed_application_rows_lost": 0,
+  "final_checkpoint_matches_drained_application": true,
+  "completed_at": "2026-10-30T02:41:38.445236+00:00"
+}

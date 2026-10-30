@@ -1,0 +1,15 @@
+{
+  "budget": {
+    "projected_total": 58416.0,
+    "currency": "VND",
+    "remaining_reserve": 16584.0,
+    "seconds": 7200,
+    "provider_billing_cap": false
+  },
+  "status": "RUNNING",
+  "started_at": "2026-10-29T19:09:07.574-07:00",
+  "public_ipv4": "136.80.193.114",
+  "stop_after_seconds": 7200,
+  "actual_bill_verified": false,
+  "evidence_recorded_at": "2026-10-30T02:25:54.964956+00:00"
+}

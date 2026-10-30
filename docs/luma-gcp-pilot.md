@@ -196,3 +196,65 @@ hour limit remain in effect. A two-hour start reserves its full planned cost and
 is refused if the budget cannot cover it. Historical evidence above retains the
 30-minute duration used during the completed drill. Current scheduling is saved
 in [two-hour-vm-policy.json](evidence/luma-m3-m6-20261030/two-hour-vm-policy.json).
+
+
+## Completion of M3 and M6 pilot acceptance — 2026-10-30
+
+The earlier list of outstanding checks was broader than the specification.
+OPS-002 permits recovery on a new host **or new containers**; neither buying a
+second VM nor abruptly cutting power to the live database is a mandatory gate.
+DEL-003 explicitly allows operator-selected CD. Centralized tracing and a 24/7
+SLA are not prerequisites for this session-based pilot. The tests below complete
+the concrete rollback, recovery and independent-demo checks; final shutdown
+state is recorded with the evidence.
+
+| Acceptance | Result and evidence |
+| --- | --- |
+| M3 / AC-16, OPS-004 | Real container rollback between two distinct tested images, with a new HTTP activity committed after activation and before the injected failure. The entire database inventory survived rollback; both old and new requests/receipts replayed unchanged, and cross-user access remained denied. |
+| M3 / AC-15, OPS-002/003 | Exact Cloud Storage generation restored into new containers and empty SQLite/Postgres stores. All seven services recovered in **78.385 seconds**, below the predeclared 1,800-second target, with 36 application tables, 71 Postgres tables and 43 files verified. Internal HTTPS certificate chain and hostname passed; DAG/task state did not change. |
+| M3 / AC-17, DEL-001–004 | [CI 40991452848](https://github.com/lochoangtran-510/classify-user-intent/actions/runs/40991452848) passed all four applicable jobs: 384 tests passed, 24 optional research-artifact tests skipped, zero errors/failures. Earlier [selected-image CD 40987486612](https://github.com/lochoangtran-510/classify-user-intent/actions/runs/40987486612) activated the tested app image. Model identity stayed frozen. |
+| M6 / AC-20 | Private GCS generation/checksum, isolated restore, retention/soft-delete controls and storage/budget bounds were verified. This completion reused the verified generation and did not upload another daily snapshot. Temporary service containers were removed after checks. |
+| M6 / AC-22 | The owner confirmed phone login and a new calculation while the developer computer was fully powered off. This is explicit owner attestation; the exact shutdown interval and phone network type were not supplied. [GitHub-hosted availability check 40991452829](https://github.com/lochoangtran-510/classify-user-intent/actions/runs/40991452829) provides separate external observations. The earlier real VM stop/start preserved data and DAG state and recovered in 194.759 seconds. |
+
+Sanitized reports are in
+[evidence/luma-m3-m6-completion-20261030](evidence/luma-m3-m6-completion-20261030/).
+The completion tools are committed at `f6207b31122dd2fd68ae3aa4f461c25f0085341c`.
+The application image and production model were not replaced by the fault drill;
+all injected failures and synthetic writes used separate containers and data.
+
+### Closing and reopening a demo session
+
+`luma-session-close.timer` starts checkpointing 115 minutes after boot, before
+the independent GCE two-hour STOP limit. The closer stops incoming traffic,
+checks that no DAG is active, takes a consistent private application/Airflow
+snapshot, restores it into fresh databases to verify it, stops containers and
+powers off. Failure is recorded as **unclean**, never successful; the platform
+STOP limit remains the cost fallback. A successful isolated rehearsal lost zero
+committed application rows. The final real-session report records the same checks
+for the new activity entered during phone acceptance.
+
+`luma-start.service` explicitly starts both Compose stacks after Docker and the
+retained data disk are ready. This is needed because services gracefully stopped
+at session end cannot rely on `unless-stopped` alone to resume on the next boot.
+Normal starts still pass the budget guard and require an updated DNS record when
+the ephemeral IP changes. No automatic VM start or unattended GPU job is enabled.
+
+The selected daily GCS snapshot and final local checkpoint are distinct recovery
+points. The new final checkpoint remains on the retained data disk; the one-cloud-
+backup-per-rolling-day guard is unchanged. A clean close preserves committed data
+in that final checkpoint. No blanket 24-hour RPO is claimed without a functioning
+daily schedule, and the measured RTO uses cached tested images on the existing
+VM. Public TLS/OAuth and real inference acceptance are supported by their separate
+reports, not inferred from the isolated restore.
+
+The gross-cost planning ledger reserves **58,416 VND**, including this entire
+two-hour session, delayed-cost allowance and retained-resource allowance, against
+the **75,000 VND** ceiling. This is a conservative reservation, not the final
+provider bill. The account-credit screenshot is not treated as permission to
+increase that ceiling. Disks and private backups remain billable while compute
+is stopped. M7 remains unopened and is optional after these pilot checks.
+
+Final status: **M3 and M6 accepted for the defined session-based demo pilot**.
+The real session closed cleanly with its new application data included in a
+verified checkpoint. Compute Engine confirmed `TERMINATED` at **09:43:19 Vietnam
+time on October 30**. The two-hour maximum remains configured for future starts.

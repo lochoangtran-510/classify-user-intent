@@ -1,0 +1,72 @@
+{
+  "status": "passed",
+  "observed_at": "2026-10-30T02:39:13.384105+00:00",
+  "checks": {
+    "sqlite": true,
+    "dag_runs": true,
+    "task_instances_sha256": true,
+    "images": true,
+    "frozen_files": true,
+    "requests": true
+  },
+  "services": {
+    "staff": {
+      "running": true,
+      "health": "healthy"
+    },
+    "assistant": {
+      "running": true,
+      "health": "healthy"
+    },
+    "dag-processor": {
+      "running": true,
+      "health": "no_healthcheck"
+    },
+    "airflow-web": {
+      "running": true,
+      "health": "healthy"
+    },
+    "scheduler": {
+      "running": true,
+      "health": "healthy"
+    },
+    "postgres": {
+      "running": true,
+      "health": "healthy"
+    },
+    "https": {
+      "running": true,
+      "health": "no_healthcheck"
+    }
+  },
+  "checkpoint": {
+    "schema": "luma-clean-session-close-v1",
+    "status": "closed_cleanly",
+    "started_at": "2026-10-30T02:36:57.287509+00:00",
+    "poweroff_requested": false,
+    "cloud_upload": "Daily GCS snapshot is managed separately; no extra upload during closure",
+    "backup": {
+      "status": "backed_up",
+      "captured_at": "2026-10-30T02:37:03.251442+00:00",
+      "sha256": "2d0d406e0f363fe7faab8763dc17119443e38c0565bbf8d60e2fcd4219e055c9",
+      "backup_seconds": 21.413625347000107,
+      "sqlite_tables": 36,
+      "postgres_tables": 71
+    },
+    "restore": {
+      "status": "databases_restored",
+      "sqlite_tables": 36,
+      "postgres_tables": 71,
+      "files_verified": 43,
+      "database_restore_seconds": 19.29596461999995,
+      "isolated_database": "restore_20261030023756304689",
+      "captured_at": "2026-10-30T02:37:03.251442+00:00",
+      "limitations": "Database restore only; service RTO and credential/browser acceptance require separate checks"
+    },
+    "committed_application_rows_lost": 0,
+    "final_checkpoint_matches_drained_application": true,
+    "completed_at": "2026-10-30T02:38:19.488151+00:00"
+  },
+  "source": "Real production stack gracefully checkpointed and resumed by luma-start.service",
+  "application_activity_count": 3
+}

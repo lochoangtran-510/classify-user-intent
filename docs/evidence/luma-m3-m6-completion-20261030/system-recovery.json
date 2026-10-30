@@ -1,0 +1,101 @@
+{
+  "schema": "luma-new-container-recovery-v1",
+  "status": "passed",
+  "observed_at": "2026-10-30T02:24:22.928197+00:00",
+  "source": {
+    "schema": "luma-gcs-generation-v1",
+    "status": "download_verified",
+    "object_uri": "gs://luma-512807-pilot-backups/snapshots/20261030T014616Z-8194aea8014b7bfe466559156feeec7b68015b3bf0988b1ca0eb67df34ec28ad.tar.gz",
+    "generation": "1793324777097760",
+    "sha256": "8194aea8014b7bfe466559156feeec7b68015b3bf0988b1ca0eb67df34ec28ad",
+    "gcs_md5": "Uo0wxAYKdn1JkHlWBkMmVg==",
+    "size": 78461,
+    "uploaded_at": "2026-10-30T01:46:17.105Z",
+    "verified_at": "2026-10-30T01:46:17.187610+00:00",
+    "stored_bytes_before": 0,
+    "limits": "Transport/checksum verified; database and service restore are separate required checks"
+  },
+  "snapshot_captured_at": "2026-10-30T01:45:21.241464+00:00",
+  "recovery_seconds": 78.38546850499995,
+  "rto_target_seconds": 1800,
+  "sqlite_tables": 36,
+  "postgres_tables": 71,
+  "verified_snapshot_files": 43,
+  "services": {
+    "assistant": {
+      "running": true,
+      "health": "healthy",
+      "image": "sha256:0882c6590473d79e722b593783277c2a6def7aad513217e2c04f91de06bfaf67"
+    },
+    "https": {
+      "running": true,
+      "health": "no_healthcheck",
+      "image": "sha256:23057ce27aae5209f07d5c3088d0666ac54fecd780ed7e33aa987358e76e9938"
+    },
+    "staff": {
+      "running": true,
+      "health": "healthy",
+      "image": "sha256:0882c6590473d79e722b593783277c2a6def7aad513217e2c04f91de06bfaf67"
+    },
+    "airflow-web": {
+      "running": true,
+      "health": "healthy",
+      "image": "sha256:a9e8fbb9ebbd48a1b8cad5fc2cd77033f80df3e2eec42e92bd406ed0fec6bda7"
+    },
+    "dag-processor": {
+      "running": true,
+      "health": "no_healthcheck",
+      "image": "sha256:a9e8fbb9ebbd48a1b8cad5fc2cd77033f80df3e2eec42e92bd406ed0fec6bda7"
+    },
+    "postgres": {
+      "running": true,
+      "health": "healthy",
+      "image": "sha256:6ff491c63a3d3295e68a09c784d96f9d337a91d1bad1feeecc78da222b858817"
+    },
+    "scheduler": {
+      "running": true,
+      "health": "healthy",
+      "image": "sha256:a9e8fbb9ebbd48a1b8cad5fc2cd77033f80df3e2eec42e92bd406ed0fec6bda7"
+    }
+  },
+  "application_checks": {
+    "readiness": {
+      "status": "ready",
+      "manual": true,
+      "inference": {
+        "status": "ready"
+      }
+    },
+    "checks": [
+      {
+        "path": "/health",
+        "status": 200
+      },
+      {
+        "path": "/assistant/api/me",
+        "status": 401
+      },
+      {
+        "path": "/assistant/api/resources",
+        "status": 401
+      }
+    ]
+  },
+  "proxy_checks": {
+    "proxy_https_ready": true,
+    "certificate_chain_and_hostname_verified": true,
+    "ca": "isolated internal test CA"
+  },
+  "dag_runs_unchanged": true,
+  "task_instances_unchanged": true,
+  "production_data_modified": false,
+  "external_networks": false,
+  "public_ports": false,
+  "limits": [
+    "New containers and empty databases on existing VM; cached tested images",
+    "Internal test TLS; public certificate and OAuth checked separately",
+    "No inference, new VM provisioning or abrupt host power loss",
+    "Recovery point equals the selected snapshot; no daily RPO promise without daily backups"
+  ],
+  "evidence_recorded_at": "2026-10-30T02:25:54.964579+00:00"
+}

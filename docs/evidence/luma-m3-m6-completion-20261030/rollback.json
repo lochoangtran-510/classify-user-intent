@@ -1,0 +1,68 @@
+{
+  "schema": "luma-real-container-rollback-v1",
+  "status": "passed",
+  "observed_at": "2026-10-30T02:13:29.062867+00:00",
+  "seconds": 59.58369965099999,
+  "previous_image": "sha256:713285e765f82f516d853ded131e613d137bf1164fe71b073d51ff0ae283d485",
+  "activated_image": "sha256:0882c6590473d79e722b593783277c2a6def7aad513217e2c04f91de06bfaf67",
+  "restored_image": "sha256:713285e765f82f516d853ded131e613d137bf1164fe71b073d51ff0ae283d485",
+  "deployment": {
+    "status": "rolled_back",
+    "started_at": "2026-10-30T02:12:47.816819+00:00",
+    "selection": {
+      "repository": "lochoangtran-510/classify-user-intent",
+      "ci_run_id": "40853904937",
+      "commit": "8104953c894ae1839d78db2b2f63c00593b15dac",
+      "ci_url": "https://github.com/lochoangtran-510/classify-user-intent/actions/runs/40853904937",
+      "ci_image": "sha256:5ce4ea80e381f31b613b8b1af7c6215be31b183b1d86fbf4380eee2f86e3c026",
+      "archive_sha256": "6d055bfeb873b9e53b399f939ddb26dc372c497a09ae0646dab452a541ecba9a"
+    },
+    "ci_image": "sha256:5ce4ea80e381f31b613b8b1af7c6215be31b183b1d86fbf4380eee2f86e3c026",
+    "previous_image": "sha256:713285e765f82f516d853ded131e613d137bf1164fe71b073d51ff0ae283d485",
+    "archive_sha256": "6d055bfeb873b9e53b399f939ddb26dc372c497a09ae0646dab452a541ecba9a",
+    "frozen": {
+      "/var/tmp/luma-acceptance-rollback-20261030/config/application.yaml": "ce4171356b2acb4997644288d48bb8fa0da284fc497763f3f577d23d8c4f5c20",
+      "/var/tmp/luma-acceptance-rollback-20261030/config/assistant_modal_manifest.json": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775"
+    },
+    "imported_image": "sha256:0882c6590473d79e722b593783277c2a6def7aad513217e2c04f91de06bfaf67",
+    "backup": {
+      "sha256": "3fd320869887dfd0ebe4ff2350b4c37745a50e683b7427bc2e28a7d390c215d8",
+      "tables": 33
+    },
+    "readiness": {
+      "status": "ready",
+      "storage": "ready",
+      "manual": true,
+      "inference": {
+        "status": "ready",
+        "mode": "mock",
+        "reason": "MOCK_NOT_CHAMPION"
+      },
+      "operator_verified_manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775"
+    },
+    "rollback_readiness": {
+      "status": "ready",
+      "storage": "ready",
+      "manual": true,
+      "inference": {
+        "status": "ready",
+        "mode": "mock",
+        "reason": "MOCK_NOT_CHAMPION"
+      },
+      "operator_verified_manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775"
+    },
+    "finished_at": "2026-10-30T02:13:28.340885+00:00"
+  },
+  "new_write_committed_after_activation": true,
+  "new_write_preserved_after_rollback": true,
+  "database_inventory_unchanged_by_rollback": true,
+  "receipt_replay": {
+    "requests_verified": 2,
+    "activity_receipts_verified": 2,
+    "repetitions": 2,
+    "cross_user_access_rejected": true
+  },
+  "fault": "explicit failure after real readiness and new HTTP activity commit",
+  "isolation": "synthetic database; network none; no public ports or GPU credentials",
+  "production_data_modified": false
+}

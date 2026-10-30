@@ -1,0 +1,196 @@
+{
+  "origin": "https://assistant-hub.duckdns.org",
+  "observer": "GitHub-hosted runner",
+  "tls_verified": true,
+  "inference_invoked": false,
+  "observations": [
+    {
+      "observed_at": "2026-10-30T02:24:06.066425+00:00",
+      "checks": [
+        {
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "path": "/ready",
+          "status": 200
+        },
+        {
+          "path": "/assistant/api/me",
+          "status": 401
+        }
+      ]
+    },
+    {
+      "observed_at": "2026-10-30T02:25:06.382466+00:00",
+      "checks": [
+        {
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "path": "/ready",
+          "status": 200
+        },
+        {
+          "path": "/assistant/api/me",
+          "status": 401
+        }
+      ]
+    },
+    {
+      "observed_at": "2026-10-30T02:26:06.688116+00:00",
+      "checks": [
+        {
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "path": "/ready",
+          "status": 200
+        },
+        {
+          "path": "/assistant/api/me",
+          "status": 401
+        }
+      ]
+    },
+    {
+      "observed_at": "2026-10-30T02:27:07.039486+00:00",
+      "checks": [
+        {
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "path": "/ready",
+          "status": 200
+        },
+        {
+          "path": "/assistant/api/me",
+          "status": 401
+        }
+      ]
+    },
+    {
+      "observed_at": "2026-10-30T02:28:09.015966+00:00",
+      "checks": [
+        {
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "path": "/ready",
+          "status": 200
+        },
+        {
+          "path": "/assistant/api/me",
+          "status": 401
+        }
+      ]
+    },
+    {
+      "observed_at": "2026-10-30T02:29:09.404635+00:00",
+      "checks": [
+        {
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "path": "/ready",
+          "status": 200
+        },
+        {
+          "path": "/assistant/api/me",
+          "status": 401
+        }
+      ]
+    },
+    {
+      "observed_at": "2026-10-30T02:30:09.975941+00:00",
+      "checks": [
+        {
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "path": "/ready",
+          "status": 200
+        },
+        {
+          "path": "/assistant/api/me",
+          "status": 401
+        }
+      ]
+    },
+    {
+      "observed_at": "2026-10-30T02:31:10.447087+00:00",
+      "checks": [
+        {
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "path": "/ready",
+          "status": 200
+        },
+        {
+          "path": "/assistant/api/me",
+          "status": 401
+        }
+      ]
+    },
+    {
+      "observed_at": "2026-10-30T02:32:13.558187+00:00",
+      "checks": [
+        {
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "path": "/ready",
+          "status": 200
+        },
+        {
+          "path": "/assistant/api/me",
+          "status": 401
+        }
+      ]
+    },
+    {
+      "observed_at": "2026-10-30T02:33:13.905903+00:00",
+      "checks": [
+        {
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "path": "/ready",
+          "status": 200
+        },
+        {
+          "path": "/assistant/api/me",
+          "status": 401
+        }
+      ]
+    },
+    {
+      "observed_at": "2026-10-30T02:34:16.664420+00:00",
+      "checks": [
+        {
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "path": "/ready",
+          "status": 200
+        },
+        {
+          "path": "/assistant/api/me",
+          "status": 401
+        }
+      ]
+    }
+  ],
+  "limits": "External availability only; owner must attest physical computer shutdown and authenticated browser journey"
+}

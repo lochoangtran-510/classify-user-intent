@@ -1,0 +1,46 @@
+{
+  "basis": "gross_before_credits",
+  "credit_remaining_reported": 247547.58,
+  "credit_used_for_budget": false,
+  "currency": "VND",
+  "observed_at": "2026-10-29T10:00:31.225423+00:00",
+  "pending_cost_reserve": 15000,
+  "project": "luma-512807",
+  "reservation_basis": "Conservative planning allowances, not current provider tariff quotes. Historical VM hours rounded upward from lifecycle evidence.",
+  "reservations": [
+    {
+      "created_at": "2026-10-29T15:41:18.955561+00:00",
+      "reserved_cost": 3500.0,
+      "seconds": 1800,
+      "status": "start_requested"
+    },
+    {
+      "created_at": "2026-10-30T01:41:29.411067+00:00",
+      "reserved_cost": 3500.0,
+      "seconds": 1800,
+      "status": "start_requested"
+    },
+    {
+      "created_at": "2026-10-30T01:48:07.956895+00:00",
+      "reserved_cost": 3500.0,
+      "seconds": 1800,
+      "status": "start_requested"
+    },
+    {
+      "created_at": "2026-10-30T02:08:53.943717+00:00",
+      "reserved_cost": 11000.0,
+      "seconds": 7200,
+      "status": "start_requested"
+    }
+  ],
+  "retained_resource_reserve": 10000,
+  "session_other_cost": 1000,
+  "source": "Owner-provided Billing screenshot in this chat on 2026-10-29; filtered usage subtotal. Billing may lag.",
+  "spent": 33416.0,
+  "vm_hourly_cost": 5000,
+  "vm_hours_used": 11.5,
+  "spent_field_includes_planning_reservations_not_final_provider_charges": true,
+  "projected_total_with_retained_and_pending_reserve": 58416.0,
+  "budget_limit": 75000,
+  "actual_final_bill_verified": false
+}

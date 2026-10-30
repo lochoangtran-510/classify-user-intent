@@ -1,0 +1,66 @@
+{
+  "origin": "https://assistant-hub.duckdns.org",
+  "dns_resolution": "ordinary system DNS",
+  "tls_certificate_verified": true,
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "path": "/health",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "path": "/ready",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "path": "/assistant/api/me",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "path": "/support/api/cards",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "path": "/assistant/api/resources",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "path": "/dashboard/",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "path": "/airflow/",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "path": "demo_login",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "path": "google_login_redirect",
+      "status": 302,
+      "callback": "https://assistant-hub.duckdns.org/auth/callback",
+      "pkce": "S256",
+      "secure_httponly_cookie": true,
+      "passed": true
+    },
+    {
+      "path": "anonymous_staff",
+      "status": 303,
+      "passed": true
+    }
+  ],
+  "evidence_recorded_at": "2026-10-30T02:25:54.965087+00:00"
+}

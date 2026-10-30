@@ -1,0 +1,37 @@
+{
+  "scope": "M3 and M6; M7 not opened",
+  "source_commit": "f6207b31122dd2fd68ae3aa4f461c25f0085341c",
+  "ci_run": "https://github.com/lochoangtran-510/classify-user-intent/actions/runs/40991452848",
+  "independent_observer_run": "https://github.com/lochoangtran-510/classify-user-intent/actions/runs/40991452829",
+  "status": "accepted",
+  "test_results": {
+    "focused_passed": 15,
+    "focused_failed": 0,
+    "ruff": "passed",
+    "ci_tests": 408,
+    "ci_passed": 384,
+    "ci_skipped": 24,
+    "ci_failures": 0,
+    "ci_errors": 0
+  },
+  "scope_correction": "OPS-002 accepts a new host OR new containers. No forced new VM or abrupt host power-loss test is required for milestone closure.",
+  "physical_shutdown_attestation": "confirmed_by_owner",
+  "final_session_close": "closed_cleanly",
+  "ci_status": "success",
+  "independent_observer_status": "success",
+  "milestones": {
+    "M3": "accepted_for_defined_pilot_scope",
+    "M6": "accepted_for_defined_pilot_scope",
+    "M7": "not_started"
+  },
+  "final_checkpoint_committed_application_rows_lost": 0,
+  "resume_from_clean_close": "passed_all_seven_services_and_stable_data",
+  "infrastructure_limits": [
+    "No 24/7 SLA",
+    "No daily RPO promise without daily backups",
+    "Cached image recovery on existing host",
+    "Final checkpoint on persistent disk; daily GCS generation unchanged"
+  ],
+  "final_compute_state": "TERMINATED",
+  "final_stop_timestamp": "2026-10-29T19:43:19.281-07:00"
+}

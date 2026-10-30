@@ -5,6 +5,7 @@ import tarfile
 
 import pytest
 
+from pipelines import luma_cloud_release
 from pipelines.luma_cloud_release import check_artifact, equivalent_image
 
 
@@ -41,3 +42,39 @@ def test_normalized_image_must_retain_all_runtime_config_and_layers():
     assert not equivalent_image({**imported, "Config": {"User": "0"}}, archived)
     assert not equivalent_image({**imported, "RootFS": {"Type": "layers", "Layers": ["two", "one"]}}, archived)
     assert not equivalent_image({**imported, "RootFS": {"Type": "other", "Layers": ["one", "two"]}}, archived)
+
+
+def test_production_probe_uses_private_manifest_without_unredacting_public_readiness(tmp_path, monkeypatch):
+    manifest = tmp_path / 'manifest.json'
+    manifest.write_text('{"model":"frozen"}')
+    expected = luma_cloud_release.digest(manifest)
+    public_ready = {'status': 'ready', 'manual': True, 'inference': {'status': 'ready'}}
+    calls = []
+
+    def command(*args):
+        calls.append(args)
+        return json.dumps(public_ready) if 'urlopen' in args[-1] else expected + '\n'
+
+    monkeypatch.setattr(luma_cloud_release, 'command', command)
+    result = luma_cloud_release.probe_release(['docker', 'compose'], {str(manifest): expected}, manifest)
+    assert result['operator_verified_manifest_sha256'] == expected
+    assert result['inference'] == {'status': 'ready'}
+    assert len(calls) == 2 and 'load_settings' in calls[1][-1]
+
+
+@pytest.mark.parametrize('failure', ['mounted_manifest', 'frozen_file', 'unavailable'])
+def test_production_probe_rejects_mismatched_identity_and_unavailable_release(tmp_path, monkeypatch, failure):
+    manifest = tmp_path / 'manifest.json'
+    manifest.write_text('original')
+    expected = luma_cloud_release.digest(manifest)
+
+    def command(*args):
+        if 'urlopen' in args[-1]:
+            return json.dumps({'manual': True, 'inference': {'status': 'degraded' if failure == 'unavailable' else 'ready'}})
+        if failure == 'frozen_file':
+            manifest.write_text('changed')
+        return 'b' * 64 if failure == 'mounted_manifest' else expected
+
+    monkeypatch.setattr(luma_cloud_release, 'command', command)
+    with pytest.raises(ValueError):
+        luma_cloud_release.probe_release(['docker', 'compose'], {str(manifest): expected}, manifest)

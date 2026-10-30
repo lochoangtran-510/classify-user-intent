@@ -71,6 +71,25 @@ def equivalent_image(imported, archived):
             and imported["Architecture"] == archived["architecture"])
 
 
+def probe_release(compose, frozen, manifest_path):
+    raw = command(*compose, "exec", "-T", "assistant", "python", "-c",
+                  "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=5).read().decode())")
+    ready = json.loads(raw)
+    if not ready.get("manual") or ready.get("inference", {}).get("status") != "ready":
+        raise ValueError("Release readiness failed")
+    # Production /ready intentionally omits model identity. Read the configured
+    # manifest inside the running container over the existing operator channel.
+    mounted = command(*compose, "exec", "-T", "assistant", "python", "-c",
+                      "import hashlib,os; from intent_mlops.config import load_settings; "
+                      "s=load_settings(os.environ['INTENT_MLOPS_CONFIG']); "
+                      "print(hashlib.sha256(s.model.serving_manifest.read_bytes()).hexdigest())").strip()
+    if mounted != frozen[str(manifest_path)]:
+        raise ValueError("Runtime model identity mismatch")
+    if any(digest(Path(p)) != h for p, h in frozen.items()):
+        raise ValueError("Frozen config/model changed")
+    return {**ready, "operator_verified_manifest_sha256": mounted}
+
+
 def deploy(directory, root, *, inject_failure=False):
     directory, root = Path(directory).resolve(), Path(root).resolve()
     if not root.is_dir() or not (root / "compose.json").is_file():
@@ -135,16 +154,7 @@ def deploy(directory, root, *, inject_failure=False):
         compose = ["docker", "compose", "-f", str(compose_path)]
 
         def probe():
-            raw = command(*compose, "exec", "-T", "assistant", "python", "-c",
-                          "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=5).read().decode())")
-            ready = json.loads(raw)
-            if not ready.get("manual") or ready.get("inference", {}).get("status") != "ready":
-                raise ValueError("Release readiness failed")
-            if ready["inference"].get("manifest_sha256") != frozen[str(model_files[1])]:
-                raise ValueError("Readiness model identity mismatch")
-            if any(digest(Path(p)) != h for p, h in frozen.items()):
-                raise ValueError("Frozen config/model changed")
-            return ready
+            return probe_release(compose, frozen, model_files[1])
 
         try:
             report["status"] = "deploying"

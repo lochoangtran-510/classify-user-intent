@@ -1,0 +1,15 @@
+[Unit]
+Description=Start all Luma pilot services after the retained data disk is mounted
+After=docker.service
+Requires=docker.service
+RequiresMountsFor=/srv/luma
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/docker compose -f /srv/luma/background/compose.json up -d --no-build --wait --wait-timeout 240
+ExecStart=/usr/bin/docker compose -f /srv/luma/compose.json up -d --no-build --wait --wait-timeout 180
+TimeoutStartSec=480
+
+[Install]
+WantedBy=multi-user.target

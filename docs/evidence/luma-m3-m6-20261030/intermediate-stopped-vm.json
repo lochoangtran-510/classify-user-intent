@@ -1,0 +1,16 @@
+{
+  "status": "TERMINATED",
+  "lastStartTimestamp": "2026-10-29T18:41:53.973-07:00",
+  "lastStopTimestamp": "2026-10-29T18:48:01.149-07:00",
+  "scheduling": {
+    "automaticRestart": false,
+    "instanceTerminationAction": "STOP",
+    "maxRunDuration": {
+      "nanos": 0,
+      "seconds": "1800"
+    },
+    "onHostMaintenance": "MIGRATE",
+    "preemptible": false,
+    "provisioningModel": "STANDARD"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "lastStartTimestamp": "2026-10-29T18:48:23.610-07:00",
+  "lastStopTimestamp": "2026-10-29T18:54:55.806-07:00",
+  "name": "assistant-hub-pilot",
+  "scheduling": {
+    "automaticRestart": false,
+    "instanceTerminationAction": "STOP",
+    "maxRunDuration": {
+      "nanos": 0,
+      "seconds": "1800"
+    },
+    "onHostMaintenance": "MIGRATE",
+    "preemptible": false,
+    "provisioningModel": "STANDARD"
+  },
+  "status": "TERMINATED",
+  "retained_disks_and_backup_storage": true
+}

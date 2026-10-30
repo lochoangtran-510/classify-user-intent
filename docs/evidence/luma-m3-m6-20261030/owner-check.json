@@ -1,0 +1,9 @@
+{
+  "observed_at": "2026-10-30T01:52:33.897992+00:00",
+  "source": "Owner response in this chat",
+  "dns_update_confirmed": true,
+  "history_present_confirmed": true,
+  "owner_note": "History preservation had also been checked previously; it is not new evidence of CI or Cloud Storage restore.",
+  "different_device_confirmed": false,
+  "developer_machine_physically_off_confirmed": false
+}

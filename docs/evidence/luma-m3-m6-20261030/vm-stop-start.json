@@ -1,0 +1,52 @@
+{
+  "schema": "luma-vm-stop-start-v1",
+  "status": "passed",
+  "started_at": "2026-10-30T01:47:07.848619+00:00",
+  "completed_at": "2026-10-30T01:50:22.607809+00:00",
+  "stop_start_ready_seconds": 194.75920336399997,
+  "checks": {
+    "sqlite": true,
+    "dag_runs": true,
+    "task_instances_sha256": true,
+    "images": true,
+    "frozen_files": true,
+    "requests": true,
+    "new_boot": true,
+    "seven_services_healthy": true
+  },
+  "sqlite_tables": 36,
+  "dag_runs": 3,
+  "services": {
+    "staff": {
+      "running": true,
+      "health": "healthy"
+    },
+    "assistant": {
+      "running": true,
+      "health": "healthy"
+    },
+    "dag-processor": {
+      "running": true,
+      "health": "no_healthcheck"
+    },
+    "airflow-web": {
+      "running": true,
+      "health": "healthy"
+    },
+    "scheduler": {
+      "running": true,
+      "health": "healthy"
+    },
+    "postgres": {
+      "running": true,
+      "health": "healthy"
+    },
+    "https": {
+      "running": true,
+      "health": "no_healthcheck"
+    }
+  },
+  "public_ipv4": "34.58.229.195",
+  "platform_auto_stop_seconds": 1800,
+  "limits": "Controlled GCE stop/start; not abrupt power loss or browser-session attestation."
+}

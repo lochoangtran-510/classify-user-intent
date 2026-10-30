@@ -1,0 +1,27 @@
+{
+  "name": "luma-512807-pilot-backups",
+  "location": "US-CENTRAL1",
+  "default_storage_class": "STANDARD",
+  "uniform_bucket_level_access": true,
+  "public_access_prevention": "enforced",
+  "soft_delete_policy": {
+    "effectiveTime": "2026-10-29T09:29:54.149000+00:00",
+    "retentionDurationSeconds": "604800"
+  },
+  "lifecycle_config": {
+    "rule": [
+      {
+        "action": {
+          "type": "Delete"
+        },
+        "condition": {
+          "age": 7,
+          "matchesPrefix": [
+            "snapshots/"
+          ]
+        }
+      }
+    ]
+  },
+  "public_principals_present": false
+}

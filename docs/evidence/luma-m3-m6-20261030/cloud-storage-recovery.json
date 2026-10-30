@@ -1,0 +1,46 @@
+{
+  "status": "passed",
+  "backup": {
+    "status": "backed_up",
+    "captured_at": "2026-10-30T01:45:21.241464+00:00",
+    "sha256": "8194aea8014b7bfe466559156feeec7b68015b3bf0988b1ca0eb67df34ec28ad",
+    "backup_seconds": 23.119308754000002,
+    "sqlite_tables": 36,
+    "postgres_tables": 71
+  },
+  "cloud_storage": {
+    "schema": "luma-gcs-generation-v1",
+    "status": "download_verified",
+    "object_uri": "gs://luma-512807-pilot-backups/snapshots/20261030T014616Z-8194aea8014b7bfe466559156feeec7b68015b3bf0988b1ca0eb67df34ec28ad.tar.gz",
+    "generation": "1793324777097760",
+    "sha256": "8194aea8014b7bfe466559156feeec7b68015b3bf0988b1ca0eb67df34ec28ad",
+    "gcs_md5": "Uo0wxAYKdn1JkHlWBkMmVg==",
+    "size": 78461,
+    "uploaded_at": "2026-10-30T01:46:17.105Z",
+    "verified_at": "2026-10-30T01:46:17.187610+00:00",
+    "stored_bytes_before": 0,
+    "limits": "Transport/checksum verified; database and service restore are separate required checks"
+  },
+  "restore": {
+    "status": "databases_restored",
+    "sqlite_tables": 36,
+    "postgres_tables": 71,
+    "files_verified": 43,
+    "database_restore_seconds": 21.100769447000005,
+    "isolated_database": "restore_20261030014617233390",
+    "captured_at": "2026-10-30T01:45:21.241464+00:00",
+    "limitations": "Database restore only; service RTO and credential/browser acceptance require separate checks"
+  },
+  "receipt_replay": {
+    "intakes_replayed": 5,
+    "activities_replayed": 1,
+    "activity_payloads_unreconstructable": 0,
+    "repetitions": 2,
+    "data_unchanged": true,
+    "inference_gateway_created": false
+  },
+  "end_to_end_seconds": 82.110098647,
+  "executed_on": "GCP VM",
+  "private_bundle_published": false,
+  "limits": "Isolated database restore and receipt replay; cold VM restart is checked separately."
+}

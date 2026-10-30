@@ -130,3 +130,30 @@ local checks are under the ignored `outputs/modal-integration-20261028/` directo
 The current VM IP is `34.46.198.129`; DuckDNS was updated by the owner. This session
 automatically stops at approximately **14:24:58 Vietnam time on 2026-10-28**.
 The retained disks remain billable after shutdown. CD remains unconfigured.
+
+
+## M3/M6 cloud verification update — 2026-10-30
+
+The earlier remaining-acceptance list is superseded for the three requested
+cloud checks: CI deployment, Cloud Storage backup/restore and whole-system VM
+stop/start all passed. See the
+[cloud verification report](luma-gcp-pilot.md#m3m6-cloud-verification--2026-10-30)
+and [sanitized evidence](evidence/luma-m3-m6-20261030/).
+
+- GitHub Actions deployed a selected passing CI artifact to the real VM.
+  Deployment is operator-dispatched; automatic deployment on every push is not
+  configured. Final controller CI passed 379 tests with 24 documented skips.
+- Private Airflow ran all three manual CPU/mock DAGs successfully. Cloud Storage
+  recovery verified 36 application tables, 71 Postgres tables, 43 files and
+  idempotent receipt replay against an isolated restored database.
+- A full GCE stop/start recovered all seven services in 194.759 seconds with
+  unchanged application data, DAG/task state, images and frozen configuration.
+  Eleven public HTTPS checks passed after the DNS update. The owner's history
+  confirmation repeats prior evidence and is not counted as a new restore test.
+- The VM was stopped at 08:54:55 Vietnam time on October 30 to end compute usage;
+  retained disks and private backups remain. No GPU trial was started.
+
+This closes the three requested operational gaps, not every broader acceptance
+criterion: abrupt power-loss RPO, complete reconstruction from backup on a new VM,
+rollback after new production writes and physically powering off the developer's
+computer were not demonstrated. M7 remains unopened.

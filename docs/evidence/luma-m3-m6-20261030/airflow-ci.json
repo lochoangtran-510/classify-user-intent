@@ -1,0 +1,22 @@
+{
+  "schema": "luma-airflow-acceptance-v1",
+  "status": "passed",
+  "observed_at": "2026-10-29T10:03:43.640100+00:00",
+  "run_id": "acceptance-20261029T100311",
+  "dag_states": {
+    "backup_restore_check": "success",
+    "mlops_lifecycle_mock": "success",
+    "review_backlog_audit": "success"
+  },
+  "dag_count_after_restart": 3,
+  "duplicate_run_rejected": true,
+  "anonymous_api_rejected": true,
+  "authenticated_api": true,
+  "no_new_dag_after_restart": true,
+  "airflow_image": "sha256:58a85fd4c0404a6e711406e31641fbc840787b87463d1eecdde6ec861bb5537d",
+  "postgres_image": "cgr.dev/chainguard/postgres@sha256:6ff491c63a3d3295e68a09c784d96f9d337a91d1bad1feeecc78da222b858817",
+  "schedule": null,
+  "catchup": false,
+  "gpu_invoked": false,
+  "limits": "Container restart; a GCP VM stop/start requires separate evidence"
+}

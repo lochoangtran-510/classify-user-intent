@@ -1,0 +1,19 @@
+{
+  "test_run": "https://github.com/lochoangtran-510/classify-user-intent/actions/runs/40987183332",
+  "deployment_run": "https://github.com/lochoangtran-510/classify-user-intent/actions/runs/40987486612",
+  "controller_commit": "cb439379c9deb09ffcdfab3ab04a5809442ebdd1",
+  "image_ci_run": "40853904937",
+  "tests": 403,
+  "passed": 379,
+  "skipped": 24,
+  "failures": 0,
+  "errors": 0,
+  "jobs_passed": [
+    "cpu-tests",
+    "docker-smoke",
+    "secret-scan",
+    "airflow-cloud"
+  ],
+  "deployment_status": "active",
+  "skip_reason": "Optional local research artifacts absent in a clean CI checkout"
+}

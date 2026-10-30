@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "observed_at": "2026-10-29T15:50:20.287096+00:00",
+  "dag_states": {
+    "review_backlog_audit": "success",
+    "mlops_lifecycle_mock": "success",
+    "backup_restore_check": "success"
+  },
+  "run_id": "vm-acceptance-20261029T155006",
+  "duplicate_run_rejected": true,
+  "anonymous_api_rejected": true,
+  "gpu_invoked": false,
+  "schedule": null,
+  "executed_on": "GCP VM"
+}

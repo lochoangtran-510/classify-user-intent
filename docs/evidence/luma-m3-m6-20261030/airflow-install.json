@@ -1,0 +1,6 @@
+{
+  "status": "installed",
+  "ci_image": "sha256:58a85fd4c0404a6e711406e31641fbc840787b87463d1eecdde6ec861bb5537d",
+  "imported_image": "sha256:a9e8fbb9ebbd48a1b8cad5fc2cd77033f80df3e2eec42e92bd406ed0fec6bda7",
+  "postgres": "cgr.dev/chainguard/postgres@sha256:6ff491c63a3d3295e68a09c784d96f9d337a91d1bad1feeecc78da222b858817"
+}

@@ -105,3 +105,79 @@ new IP and stop deadline, update DuckDNS if needed, then verify HTTPS, readiness
 and Google login. Do not change the security gate or rebuild an image in place
 without a new passing CI result. Stopping this pilot makes the public site
 unavailable until another authorized session starts.
+
+
+## M3/M6 cloud verification — 2026-10-30
+
+This update supersedes earlier pending items for CI deployment, Airflow on the
+VM, Cloud Storage recovery and whole-system stop/start. The three requested
+cloud checks passed. Evidence is in
+[`docs/evidence/luma-m3-m6-20261030`](evidence/luma-m3-m6-20261030/).
+
+| Check | Observed result |
+| --- | --- |
+| CI deployment | [Deployment run 40987486612](https://github.com/lochoangtran-510/classify-user-intent/actions/runs/40987486612) passed and activated the selected CI image on the VM. |
+| Cloud Storage backup and restore | Downloaded the exact uploaded object generation, verified its SHA-256, restored 36 SQLite tables and 71 Postgres tables into an isolated destination, and verified 43 files. |
+| Whole VM stop/start | GCE reached `TERMINATED`, restarted with a new boot ID, and recovered all seven services in 194.759 seconds. Application table inventories, DAG runs, task state, images and frozen configuration matched before/after. |
+
+The deployment controller was commit
+`cb439379c9deb09ffcdfab3ab04a5809442ebdd1`; its
+[full CI run 40987183332](https://github.com/lochoangtran-510/classify-user-intent/actions/runs/40987183332)
+passed CPU tests, container smoke/security checks, secret scanning and Airflow
+checks. Tests: 379 passed, 24 skipped, zero failures or errors; skips concern
+optional local research artifacts absent in a clean checkout. The deployed app
+artifact was selected from passing CI run `40853904937`, source commit
+`8104953c894ae1839d78db2b2f63c00593b15dac`. CD uses an operator-dispatched GitHub
+Actions workflow with Workload Identity Federation and an explicitly selected
+passing image; it does not deploy automatically on every push.
+
+The cloud deployment fixes cover the immutable GitHub OIDC subject, equivalent
+Docker root filesystem metadata, backup access under the database owner's UID,
+verified artifact-cache reuse, and private manifest verification when public
+readiness deliberately omits release details. The frozen manifest SHA-256 remains
+`7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775`.
+
+Airflow is private on the VM at `/srv/luma/background`, exposed only through
+loopback port 8183. Its three manual CPU/mock DAGs (`review_backlog_audit`,
+`mlops_lifecycle_mock`, `backup_restore_check`) succeeded; duplicate run requests
+were rejected with 409 and anonymous API access with 401. No GPU inference was
+invoked by these checks. After reboot, assistant, staff, Postgres, scheduler and
+Airflow web reported healthy; HTTPS and the DAG processor were running and have
+no configured container health check. Three DAG runs and task fingerprints were
+unchanged; the restart produced no duplicate runs.
+
+Cloud recovery used generation `1793324777097760` in the private bucket
+`luma-512807-pilot-backups`, with bundle SHA-256
+`8194aea8014b7bfe466559156feeec7b68015b3bf0988b1ca0eb67df34ec28ad`.
+Five intake receipts and one activity receipt were each replayed twice against
+the restored database with unchanged data and without creating an inference
+gateway. The complete backup/upload/download/restore/replay cycle took 82.110
+seconds, including 21.101 seconds for database restore. The live source database
+was not overwritten. The bucket enforces uniform access and public access
+prevention. Lifecycle deletion is seven days, with another seven days of soft
+delete retention. The private backup includes runtime credentials; only sanitized
+reports, never the bundle or credentials, are committed.
+
+After the owner updated DuckDNS to `34.58.229.195`, all 11 public HTTPS checks
+passed using ordinary DNS and certificate validation. The owner confirmed history
+still existed and clarified that this had already been checked previously; this
+is recorded as repeated owner attestation, not new restore evidence.
+
+These results establish the three requested operational checks. They do not
+establish an abrupt power-loss RPO, reconstruction of all services from backup
+on a new VM, rollback after new production writes, or use with the developer's
+computer physically powered off. The measured controlled restart is an observed
+recovery time, not an RTO guarantee. Broader milestone acceptance remains subject
+to those separate requirements; M7 remains unopened.
+
+The final VM state was `TERMINATED` at **08:54:55 Vietnam time on October 30**,
+confirmed by the Compute API and saved in `final-vm-state.json`. The public site
+is unavailable while stopped. Retained disks and backup storage can still incur
+charges. The 30-minute platform auto-stop remains configured. Budget records use
+conservative reservations against the 75,000 VND limit, not provider-confirmed
+post-run charges; account credit was not used to enlarge that limit.
+
+The two Python files in this evidence directory are archival copies of the
+operator collectors used for this drill. Their original execution locations
+were the ignored local output directory and the VM's operation-tools directory;
+they require the private runtime setup and are not standalone replay commands.

@@ -173,7 +173,7 @@ to those separate requirements; M7 remains unopened.
 The final VM state was `TERMINATED` at **08:54:55 Vietnam time on October 30**,
 confirmed by the Compute API and saved in `final-vm-state.json`. The public site
 is unavailable while stopped. Retained disks and backup storage can still incur
-charges. The 30-minute platform auto-stop remains configured. Budget records use
+charges. The 30-minute platform auto-stop was configured during this drill. Budget records use
 conservative reservations against the 75,000 VND limit, not provider-confirmed
 post-run charges; account credit was not used to enlarge that limit.
 
@@ -181,3 +181,18 @@ The two Python files in this evidence directory are archival copies of the
 operator collectors used for this drill. Their original execution locations
 were the ignored local output directory and the VM's operation-tools directory;
 they require the private runtime setup and are not standalone replay commands.
+
+
+## Two-hour sessions authorized — 2026-10-30
+
+After completing the acceptance drill, the owner authorized a two-hour automatic
+stop for future VM sessions. The live VM scheduling now uses 7,200 seconds with
+`STOP` and automatic restart disabled; it remains `TERMINATED`. No new session
+was started to make this change. The pilot configuration, default start duration
+and CI session gate use the same authorized duration.
+
+The 75,000 VND budget ceiling, fresh gross-cost evidence requirement and total VM
+hour limit remain in effect. A two-hour start reserves its full planned cost and
+is refused if the budget cannot cover it. Historical evidence above retains the
+30-minute duration used during the completed drill. Current scheduling is saved
+in [two-hour-vm-policy.json](evidence/luma-m3-m6-20261030/two-hour-vm-policy.json).

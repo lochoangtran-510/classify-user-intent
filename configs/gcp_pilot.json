@@ -13,12 +13,12 @@
   "deploy_workflow": ".github/workflows/ci.yaml",
   "currency": "VND",
   "budget_limit": 75000,
-  "max_session_seconds": 1800,
+  "max_session_seconds": 7200,
   "max_total_vm_hours": 20,
   "max_storage_bytes": 1073741824,
   "max_snapshots": 10,
   "retention_days": 7,
   "max_backups_per_day": 1,
   "credit_balance_verified": false,
-  "notes": "Owner reconfirmed the 75000 VND ceiling on 2026-10-29. This is not evidence of spend or remaining credit. No paid dispatch without a fresh cost record."
+  "notes": "Owner reconfirmed the 75000 VND ceiling on 2026-10-29 and authorized two-hour sessions on 2026-10-30. This is not evidence of spend or remaining credit. No paid dispatch without a fresh cost record."
 }

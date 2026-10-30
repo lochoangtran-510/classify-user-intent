@@ -23,6 +23,10 @@ def test_gross_budget_includes_pending_storage_and_fails_closed():
             budget_check(POLICY, {**record, **changes}, seconds=1800, now=NOW)
     with pytest.raises(ValueError):
         budget_check(POLICY, record, seconds=7200, now=NOW)
+    affordable = {**record, "spent": 10000}
+    assert budget_check(POLICY, affordable, seconds=7200, now=NOW)["projected_total"] == 17500
+    with pytest.raises(ValueError, match="authorized duration"):
+        budget_check(POLICY, affordable, seconds=7201, now=NOW)
 
 
 def test_pr_fork_failed_or_different_commit_cannot_supply_release():

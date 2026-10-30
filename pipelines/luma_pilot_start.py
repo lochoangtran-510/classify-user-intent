@@ -10,7 +10,9 @@ from intent_mlops.deployment.cloud_guard import budget_check
 from intent_mlops.orchestration.local_jobs import job_lock
 
 
-def start(policy, record_path, *, gcloud="gcloud", seconds=1800):
+def start(policy, record_path, *, gcloud="gcloud", seconds=None):
+    if seconds is None:
+        seconds = policy["max_session_seconds"]
     record_path = Path(record_path)
     with job_lock(str(record_path) + ".lock"):
         record = json.loads(record_path.read_text())

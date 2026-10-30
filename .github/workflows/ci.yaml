@@ -200,11 +200,12 @@ jobs:
           import json
           from datetime import datetime, timezone
           vm = json.load(open('/tmp/vm.json'))
+          policy = json.load(open('configs/gcp_pilot.json'))
           scheduling = vm['scheduling']
           duration = int(scheduling['maxRunDuration']['seconds'])
           age = (datetime.now(timezone.utc) - datetime.fromisoformat(vm['lastStartTimestamp'])).total_seconds()
           assert vm['status'] == 'RUNNING' and scheduling['instanceTerminationAction'] == 'STOP'
-          assert scheduling['automaticRestart'] is False and 0 < duration <= 1800
+          assert scheduling['automaticRestart'] is False and 0 < duration <= policy['max_session_seconds']
           assert 0 <= age < duration - 600, 'At least ten minutes must remain in the existing session'
           PY
       - name: Transfer the selected artifact and deploy with automatic code rollback

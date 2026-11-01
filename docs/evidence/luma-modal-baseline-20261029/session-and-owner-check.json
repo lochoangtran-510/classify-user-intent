@@ -1,0 +1,27 @@
+{
+  "project": "luma-512807",
+  "vm": "assistant-hub-pilot",
+  "zone": "us-central1-a",
+  "authorization": "Owner requested VM restart and continued work; existing 30-minute stop limit retained",
+  "started_at": "2026-10-29T01:25:06.015Z",
+  "expected_stop_at": "2026-10-29T01:55:06.015Z",
+  "observed_status_after_start": "RUNNING",
+  "max_run_duration_seconds": 1800,
+  "termination_action": "STOP",
+  "automatic_restart": false,
+  "public_ipv4": "136.64.129.117",
+  "dns_update": "Confirmed by owner",
+  "prior_session_stopped_at": "2026-10-28T13:26:59.929Z",
+  "owner_browser_confirmation": {
+    "date_local": "2026-10-29",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "prompt": "After restart, sign in and open history; is last night’s calculation still present with the correct result?",
+    "answer": "Còn phép tính và đúng kết quả",
+    "evidence_type": "Owner attestation, not automated browser observation"
+  },
+  "limits": [
+    "Expected stop is not an observed stop",
+    "Browser history on restarted production services does not prove browser login against isolated restored copy",
+    "Three-service restart does not establish M6 whole-system recovery"
+  ]
+}

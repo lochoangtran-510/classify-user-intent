@@ -1,0 +1,231 @@
+{
+  "recorded_at": "2026-10-30T13:51:21.322946+00:00",
+  "vllm_version": "0.32.0",
+  "vllm_commit": "5df63a7203cdb9328d824a27b682e77c7b9928be",
+  "bnb_plugin_commit": "d4914a9e3c5927b33b7ef941385a4fda2187e2b9",
+  "files": [
+    {
+      "path": "bnb/README.md",
+      "sha256": "21c7402ddfe5be272527424b968d36f4a05914e517c912a65a8192f94a4b15f6",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/README.md"
+    },
+    {
+      "path": "bnb/pyproject.toml",
+      "sha256": "3c520ef063a4d84a7a68dd2015626385d1e6d360691abb31490af059f1872925",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/pyproject.toml"
+    },
+    {
+      "path": "bnb/tests/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/tests/__init__.py"
+    },
+    {
+      "path": "bnb/tests/conftest.py",
+      "sha256": "b8aa8e431adbddaec66e4d134542895ba2b7bd0d15cf1c35c0e32e34a44b445e",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/tests/conftest.py"
+    },
+    {
+      "path": "bnb/tests/models/utils.py",
+      "sha256": "1d779ae75d60ecc1f34a15a135ad97fd60b862fc17f90b1c2f15fc328e3e9ae9",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/tests/models/utils.py"
+    },
+    {
+      "path": "bnb/tests/test_bitsandbytes.py",
+      "sha256": "e1dc044b3c674bab4d8a0a9493c11ea5d0c3c088f16d255e74e9233bbc799f88",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/tests/test_bitsandbytes.py"
+    },
+    {
+      "path": "bnb/tests/test_quantize_stream.py",
+      "sha256": "e6741913e82f03c9c6d06386ff0029a9247844f78ca4109fa4b4ce4ad3dfa36f",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/tests/test_quantize_stream.py"
+    },
+    {
+      "path": "bnb/tests/test_register.py",
+      "sha256": "ddff4818acb53f71423d879cf9ea23eab7320fa3e5870185713da3f595f981f1",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/tests/test_register.py"
+    },
+    {
+      "path": "bnb/tests/test_transformers.py",
+      "sha256": "659123194a9c48e484397ac227ed385c401e6707ecd5d0c1186c6307af0bb6bb",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/tests/test_transformers.py"
+    },
+    {
+      "path": "bnb/tests/test_weight_loader_v2.py",
+      "sha256": "d8ec15e125f3cde90a0854194ffffe0693e4374d5d25caf7d4e36ff3373a6a43",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/tests/test_weight_loader_v2.py"
+    },
+    {
+      "path": "bnb/tests/vllm_test_utils.py",
+      "sha256": "430a5e85f37ca3b7f3afce900df3d5ef667eaf76c5e84508ed5657dcd5d91224",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/tests/vllm_test_utils.py"
+    },
+    {
+      "path": "bnb/vllm_bnb_plugin/__init__.py",
+      "sha256": "13f0910ac2b11d8ae076d0b22cc6544cf847b62d8b8d2d946398fc0303945d3b",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/vllm_bnb_plugin/__init__.py"
+    },
+    {
+      "path": "bnb/vllm_bnb_plugin/bitsandbytes.py",
+      "sha256": "00556c57503198c93a094f81a1df29652f1a9fb4e49914d66c8f0ee8cb9d68f9",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/vllm_bnb_plugin/bitsandbytes.py"
+    },
+    {
+      "path": "bnb/vllm_bnb_plugin/bitsandbytes_loader.py",
+      "sha256": "48d2bf40f2310c499356a1b6ffe30a79529241054a476cf10a75700d0f58bc63",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/vllm_bnb_plugin/bitsandbytes_loader.py"
+    },
+    {
+      "path": "bnb/vllm_bnb_plugin/quantization/__init__.py",
+      "sha256": "1f74cb32953f1f58b052250d529dfa7c0169b65211d4a33bec136fe34f976c20",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/vllm_bnb_plugin/quantization/__init__.py"
+    },
+    {
+      "path": "bnb/vllm_bnb_plugin/quantization/config.py",
+      "sha256": "170ba00d58fc73a10bbbf3fe7bfcbfcd7cbbb042cada1e388ba423d4d4fbbe69",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/vllm_bnb_plugin/quantization/config.py"
+    },
+    {
+      "path": "bnb/vllm_bnb_plugin/quantization/fused_moe.py",
+      "sha256": "0a23707a480c583820c09f4572413eb4fe818eb59906043296ac25db091c9ee1",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/vllm_bnb_plugin/quantization/fused_moe.py"
+    },
+    {
+      "path": "bnb/vllm_bnb_plugin/quantization/linear.py",
+      "sha256": "3aa01acfc2af79375a4e41484df499f35018e599c371b684cb31b5dd2c9c8be9",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/vllm_bnb_plugin/quantization/linear.py"
+    },
+    {
+      "path": "bnb/vllm_bnb_plugin/quantization/params.py",
+      "sha256": "4d3204961e4a2895b674cd026bdf002bd3ac8464eeff14b8a32846cae4732793",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/vllm_bnb_plugin/quantization/params.py"
+    },
+    {
+      "path": "bnb/vllm_bnb_plugin/quantization/utils.py",
+      "sha256": "9eba7a98b378add987e09a7d37b6d60e02292e93da8f94b01394e804ebc40d01",
+      "url": "https://github.com/vllm-project/vllm-bnb-plugin/blob/d4914a9e3c5927b33b7ef941385a4fda2187e2b9/vllm_bnb_plugin/quantization/utils.py"
+    },
+    {
+      "path": "docs/features/quantization/bnb.md",
+      "sha256": "8c3e9256e81d190dfc04cc80686401188e32dd1984e19f82449ed667a12e2d47",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/docs/features/quantization/bnb.md"
+    },
+    {
+      "path": "docs/features/speculative_decoding/extract_hidden_states.md",
+      "sha256": "381923f15317cb4bc49f9d819e440777f43521434cdce3b77f85367a21e9688e",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/docs/features/speculative_decoding/extract_hidden_states.md"
+    },
+    {
+      "path": "docs/getting_started/installation/gpu.cuda.inc.md",
+      "sha256": "9f66d09109650127e15297a886dfa4cf7ced8d6f9485cdc6f9ce38642dacf5c1",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/docs/getting_started/installation/gpu.cuda.inc.md"
+    },
+    {
+      "path": "docs/getting_started/installation/gpu.md",
+      "sha256": "15bca8770e9ab27572599cffbe2c560222eba1db3b460ee97fa8598b3b04aa0f",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/docs/getting_started/installation/gpu.md"
+    },
+    {
+      "path": "examples/features/lora/lora_with_quantization_offline.py",
+      "sha256": "cd004e079ec54b5dcd872f7147eed50703826391443502df4052d59d5242654f",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/examples/features/lora/lora_with_quantization_offline.py"
+    },
+    {
+      "path": "tests/plugins_tests/bitsandbytes/test_bitsandbytes.py",
+      "sha256": "cf035f1d1495c1e53c6afda58557da4b1a54a61c55ba4f4d5ef8b96b91139c77",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/tests/plugins_tests/bitsandbytes/test_bitsandbytes.py"
+    },
+    {
+      "path": "vllm/config/aux_output.py",
+      "sha256": "fb23313546ab0f6302888fc5b7e95ae2eb6f8d222f98b00bcb9aea53238b4a32",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/config/aux_output.py"
+    },
+    {
+      "path": "vllm/config/lora.py",
+      "sha256": "74281df97da18a86591997b26ba962ef31acf4ec2a13b9f8e7d8a14037b2ce66",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/config/lora.py"
+    },
+    {
+      "path": "vllm/config/model.py",
+      "sha256": "04ca37ea1d50128a7ddede30e7baa4e0a56bccec85091577a2c81c5de1a8fab8",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/config/model.py"
+    },
+    {
+      "path": "vllm/config/speculative.py",
+      "sha256": "ce135651a7a0343ff526f72e9545932617378161abd03135d67eda6de89c617c",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/config/speculative.py"
+    },
+    {
+      "path": "vllm/config/vllm.py",
+      "sha256": "573692a80364d5c373321754c6213b4792ae292ba6aea7d6573ae013c2c71ae9",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/config/vllm.py"
+    },
+    {
+      "path": "vllm/entrypoints/llm.py",
+      "sha256": "283f5ed4d0744aef22a01fefd307565ef60ee172a8ec4805ece0bcd630d9568c",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/entrypoints/llm.py"
+    },
+    {
+      "path": "vllm/entrypoints/pooling/offline.py",
+      "sha256": "2c8f6a516b0cec678df41bef0e2c212c455d226fe90b835abe36f55db6b78d0c",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/entrypoints/pooling/offline.py"
+    },
+    {
+      "path": "vllm/model_executor/models/extract_hidden_states.py",
+      "sha256": "7278a5537b6c2bb6ecfdd3e8719f60ef31621f98b736929b5fc32e705ea73a65",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/model_executor/models/extract_hidden_states.py"
+    },
+    {
+      "path": "vllm/model_executor/models/interfaces.py",
+      "sha256": "fdccd96b0cf623186094efcfa3eb08d6197f34a6468304f66e6eb5e67bc76f41",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/model_executor/models/interfaces.py"
+    },
+    {
+      "path": "vllm/model_executor/models/qwen2.py",
+      "sha256": "6684104ba6dc40325bb1f6e632ec90633fa83a7b95883bb2181e9dc0008c3e21",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/model_executor/models/qwen2.py"
+    },
+    {
+      "path": "vllm/model_executor/models/qwen3.py",
+      "sha256": "06bee457e1278cecc3d0745f45c44b4711243330e8c2c19d5c732625b67f1374",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/model_executor/models/qwen3.py"
+    },
+    {
+      "path": "vllm/outputs.py",
+      "sha256": "370d233794f0b571174e63cf318ed282ec19b053dd2991a1c28d7340d4423a4e",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/outputs.py"
+    },
+    {
+      "path": "vllm/sampling_params.py",
+      "sha256": "88fb3ac6ac3a456be62f5ac2afa7262cec5e00e82c6b425bdefa121cb525cd8a",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/sampling_params.py"
+    },
+    {
+      "path": "vllm/v1/sample/logits_processor/__init__.py",
+      "sha256": "bc421904ee33d8ed787092b0456f6761fdec284d405e425a3acff97d7a70b81a",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/v1/sample/logits_processor/__init__.py"
+    },
+    {
+      "path": "vllm/v1/sample/logits_processor/interface.py",
+      "sha256": "e150de82592133038999da5c8f0a9b3d2abfceecffa2ff19ea61bba89c41fdd9",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/v1/sample/logits_processor/interface.py"
+    },
+    {
+      "path": "vllm/v1/spec_decode/extract_hidden_states.py",
+      "sha256": "e383c2fc7c42c8236523651ee813ce9feb99ce015a910df79b4f55a74bdc4b53",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/v1/spec_decode/extract_hidden_states.py"
+    },
+    {
+      "path": "vllm/v1/worker/gpu_model_runner.py",
+      "sha256": "4cf95efe4ea8caa3110dcd231ff95ceb97e8136f5056e6bdd388300a484c4a81",
+      "url": "https://github.com/vllm-project/vllm/blob/5df63a7203cdb9328d824a27b682e77c7b9928be/vllm/v1/worker/gpu_model_runner.py"
+    }
+  ],
+  "local_git_head": "3d32a060eeb8ce7a9dab7538a06b0ce1e196ec91",
+  "workspace_clean": false,
+  "notes": [
+    "Source review is not a live model-load or parity result.",
+    "vLLM supports T4 and inflight NF4+double quantization via the BNB plugin.",
+    "Normal generation output does not directly provide the required post-final-norm prompt embedding. The probe uses the documented extraction connector plus frozen final RMSNorm.",
+    "No claim that vLLM inherently cannot support this detector."
+  ]
+}

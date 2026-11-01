@@ -1,11 +1,15 @@
-# Luma GCP pilot — 2026-10-28
+# Luma GCP pilot — historical evidence through 2026-10-31
 
-The web/API pilot is deployed at https://assistant-hub.duckdns.org. This is a
-manual deployment of verified GitHub Actions artifacts; automatic continuous
-deployment is not configured. The initial release used mock intent inference;
-the [Modal cutover](luma-modal-integration.md#vm-cutover--2026-10-28) at 13:46 Vietnam
-time now uses the existing 117-label Modal champion. Historical image identities
-and checks below describe the initial web release unless stated otherwise.
+Current handover status: [Luma status](luma-status.md). **M3/M6 were accepted on
+October 30** for the session-based pilot, including operator-selected CD, Airflow,
+cloud restore and stop/start. **M7 closed as no-go on October 31** for the tested
+vLLM configuration. See the final dated sections below for those conclusions.
+
+The initial release and resource inventory below are historical records, not a
+live availability or IP-address check. The pilot hostname is
+`assistant-hub.duckdns.org`; the initial mock runtime was replaced by the
+[117-label Modal champion](luma-modal-integration.md#vm-cutover--2026-10-28).
+The November 1 handover fixes have only been tested locally, not deployed.
 
 ## Resources and lifetime
 
@@ -15,16 +19,34 @@ and checks below describe the initial web release unless stated otherwise.
 - Network: `luma-pilot`; subnet: `luma-pilot-us` (`10.80.0.0/24`).
 - Public ingress: TCP 80/443 only. SSH is restricted to IAP's source range.
 - No VM service account. Project-wide SSH keys are blocked.
-- Current ephemeral public IPv4: `34.46.198.129` (DuckDNS updated by the owner).
-  The initial session used `34.41.0.236`.
+- Current-session ephemeral public IPv4: `136.64.129.117` (DuckDNS update confirmed
+  by the owner for the 2026-10-29 08:25 session). Earlier sessions used
+  `34.41.0.236`, `34.46.198.129`, `34.67.250.83` and `34.41.203.191`.
+  Recheck the address before future starts.
 - Boot disk: 20 GB standard persistent disk. Separate 10 GB data disk:
   `luma-pilot-data`, device `luma-data`, mounted at `/srv/luma`, auto-delete off.
-- Compute Engine enforces `maxRunDuration=7200s`, termination action `STOP`,
-  automatic restart disabled. The current authorized session started at 12:24:58
+- Compute Engine initially enforced `maxRunDuration=7200s`, termination action
+  `STOP`, automatic restart disabled. The earlier authorized session started at 12:24:58
   Vietnam time on 2026-10-28 and stops at approximately **14:24:58**. The initial
   session started at 07:09:32 and has already stopped.
-- A new VM start begins another two-hour period and requires a newly authorized
-  pilot session. Its ephemeral IP may change; update DuckDNS before testing.
+- Follow-up at 17:19 Vietnam time confirmed `TERMINATED`; Compute Engine reports
+  the last stop at **14:25:39 Vietnam time on 2026-10-28**. The address above is
+  historical while the VM is stopped. No new session was started by this check.
+- The owner authorized a further session, started at **17:23:54 Vietnam time**.
+  On resuming work at 19:52, Compute Engine confirmed it had stopped at
+  **19:24:34** (`2026-10-28T12:24:34.248Z`). The limit remained 7,200 seconds,
+  action `STOP`, automatic restart disabled.
+- The owner then approved a **30-minute** recovery session. Before starting,
+  `maxRunDuration` was reduced to **1800 seconds**, with `STOP` and automatic
+  restart disabled. Start: **19:56:19 Vietnam time**; expected platform stop:
+  **20:26:19**, 2026-10-28. These settings persist; do not assume future starts
+  still get two hours. See the [session record](evidence/luma-cloud-recovery-20261028/session-1956.json).
+- The October 28 session stopped at **20:26:59**. On October 29 the owner
+  requested a new start; it began at **08:25:06 Vietnam time**, retaining the
+  **1,800-second STOP** limit and disabled automatic restart. Expected stop:
+  **08:55:06**, October 29. See the [session and owner confirmation](evidence/luma-modal-baseline-20261029/session-and-owner-check.json).
+- A new VM start requires a newly authorized pilot session. Its ephemeral IP may
+  change; update DuckDNS before testing and verify the configured duration.
 - The project budget is 75,000 VND, with alerts at 25,000/50,000/75,000 VND,
   excluding credits. Budget alerts are not a spending cap. Retained disks
   continue to incur storage charges after the VM stops. Do not assume credits.
@@ -97,7 +119,7 @@ cloud CLI credentials, SSH keys, OAuth files, database files, or browser tokens.
 
 Use IAP with the authorized project account for administration. Inspect services
 with `sudo docker compose -f /srv/luma/compose.json ps`. To stop charges for compute
-early, stop the VM; the two-hour platform limit remains the fallback. Preserve
+early, stop the VM; the current two-hour platform limit remains the fallback. Preserve
 `luma-pilot-data` unless its deletion is explicitly requested.
 
 Before a future start, confirm the spending window. After starting, inspect the
@@ -105,6 +127,15 @@ new IP and stop deadline, update DuckDNS if needed, then verify HTTPS, readiness
 and Google login. Do not change the security gate or rebuild an image in place
 without a new passing CI result. Stopping this pilot makes the public site
 unavailable until another authorized session starts.
+
+The ordered [Modal follow-up acceptance checklist](luma-modal-integration.md#follow-up-acceptance--2026-10-28-1719-vietnam-time)
+records the historical checklist. The [latest acceptance](luma-modal-integration.md#baseline-and-restart-acceptance--2026-10-29)
+now includes isolated cloud recovery of 36 tables with nonempty receipt replay,
+a 72-request runtime baseline, 12 passing public checks after restart, and the
+owner confirmation that the previous calculation remains in history with its
+correct result. This browser step is owner attestation, not an automated test.
+M6 still needs Airflow on the VM, Cloud Storage recovery and whole-system
+stop/start acceptance; automatic CD remains unconfigured under M3. M7 is unopened.
 
 
 ## M3/M6 cloud verification — 2026-10-30
@@ -258,3 +289,34 @@ Final status: **M3 and M6 accepted for the defined session-based demo pilot**.
 The real session closed cleanly with its new application data included in a
 verified checkpoint. Compute Engine confirmed `TERMINATED` at **09:43:19 Vietnam
 time on October 30**. The two-hour maximum remains configured for future starts.
+
+
+## M7 bounded probe — 2026-10-30
+
+M7 has now been opened and its bounded capability probe concluded. The existing
+runtime returned 48/48 locked inputs; the vLLM 0.32.0 / BitsAndBytes integration
+failed while loading the hidden-state extraction helper, before any candidate
+prediction. The decision is to keep the existing runtime for this tested
+configuration. Numerical parity and speed improvement are not established;
+no performance benchmark or runtime replacement was accepted. All experiment
+apps stopped by 21:06:20 Vietnam time. Observed workspace metering increased
+about $0.09 against the $1 planning ceiling; provider billing may lag.
+See [the M7 report](luma-m7.md) and
+[its evidence](evidence/luma-m7-20261030/conclusion.json). M3/M6 acceptance is unchanged.
+
+
+## M7 repair conclusion — 2026-10-31
+
+The targeted vLLM/BitsAndBytes extraction-loader repair worked, but the latest
+probe produced 29/48 candidate responses before the owner agreed to stop. Of
+those 29, 19 failed the fixed parity criteria and one near-threshold input
+changed from accept to reject. Full parity was not completed; the observed
+behavior change already blocks replacement. No performance benchmark was run.
+Keep the existing runtime; M3/M6 acceptance remains unchanged.
+
+The experiment app stopped at **16:16:07 Vietnam time**, and every listed Modal
+app had zero tasks. Observed workspace metering increased about **$0.40045** from
+the original M7 snapshot, below the total $1 planning ceiling; billing can lag.
+No GCP VM was started and no production model, threshold or data changed.
+See the [updated M7 report](luma-m7.md#final-repair-result-and-shutdown--october-31)
+and [repair evidence](evidence/luma-m7-20261030/repair-conclusion.json).

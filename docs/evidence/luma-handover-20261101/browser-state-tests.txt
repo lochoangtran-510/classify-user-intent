@@ -1,0 +1,13 @@
+✔ late success cannot replace a newer service or release its busy flag (14.419606ms)
+✔ late error cannot replace a newer service or release its busy flag (6.415931ms)
+✔ late response after reset leaves no orphan draft or exception (3.235994ms)
+✔ failed intake retains content and idempotency key for retry (2.907949ms)
+✔ rapid choices preserve only last selection and use distinct keys (10.377433ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52.460709

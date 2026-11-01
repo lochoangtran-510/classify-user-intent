@@ -1,0 +1,197 @@
+{
+  "backup_age_at_restore_seconds": 0.025191,
+  "backup_finished_at": "2026-10-28T13:04:43.641423+00:00",
+  "backup_seconds": 0.028528336000022136,
+  "backup_sha256": "98b1145ae940ac30274e56962a805019abaf624152ceafc5ee85cc82647ebb17",
+  "collector_sha256": "2af5a7ba7eaed6be09f02776fc35b46f45185416f96310dd824c5fa2f8ffadd6",
+  "completed_at": "2026-10-28T13:04:43.689524+00:00",
+  "inventory": {
+    "schema_version": 0,
+    "tables": {
+      "assistant_accounts": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_activities": {
+        "content_sha256": "fbcf9208420bd36e199bf3c2b2aabcbd1fd9ce651cf45c3fb22aba90906141f6",
+        "count": 1
+      },
+      "assistant_activity_audit": {
+        "content_sha256": "34714ec8ed5bc6876119ff4909527d27353f511b8134e84336d5e9492f2a35b3",
+        "count": 1
+      },
+      "assistant_activity_feedback": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_activity_receipts": {
+        "content_sha256": "6783fb763a88c8262a5638d8edddd6ac918146d6adaaa63b58b8c5bb92d03149",
+        "count": 1
+      },
+      "assistant_flights": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_intake_attempts": {
+        "content_sha256": "c3a2f20741553ff14beec045188e8d18bb90f803b4d966da31f1b88922ac6ea7",
+        "count": 5
+      },
+      "assistant_meetings": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_operation_receipts": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_request_traces": {
+        "content_sha256": "73f9ea5dfc877d51643804dbe436136cfdac9235205f1a0feaadb2c24790d315",
+        "count": 5
+      },
+      "assistant_restaurants": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "assistant_selections": {
+        "content_sha256": "4d9f952dabff06b505dfe779999cc74cc6e15054a2ab84744837772335f1218f",
+        "count": 1
+      },
+      "dataset_membership": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "dataset_snapshots": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "drift_windows": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "inference_observations": {
+        "content_sha256": "6cbb7b8dfea1f24a3a3ad23e83b644c2247b2a49780d1120fe7ab8dfd51c4738",
+        "count": 3
+      },
+      "intent_schema": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "lineage_candidates": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "lineage_deployments": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "luma_oidc_access_requests": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "luma_oidc_flows": {
+        "content_sha256": "81afed5cbde4da3b57ca5e37841ff5d237b5c47c5df1b694efd2dab4eafa3940",
+        "count": 1
+      },
+      "luma_oidc_sessions": {
+        "content_sha256": "d0c58a5f17c8788f81eefc339029c6e75d6e0694a8c01a517820f288226f8d7d",
+        "count": 1
+      },
+      "model_versions": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "prediction_events": {
+        "content_sha256": "09fe671297be687edbb5322db48e5cc32ceb6376cbbe805df2ace7514f252a42",
+        "count": 5
+      },
+      "prediction_requests": {
+        "content_sha256": "bb91e7c991df83044edbef81952c205dd98b21ac82f8768b384e312c7874d645",
+        "count": 5
+      },
+      "retrain_jobs": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "review_queue": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_cards": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_label_feedback": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_requests": {
+        "content_sha256": "f2c16210a2c4c97d0862cfe619e68254c561e77e8e5560f7a50e4a9443c211e8",
+        "count": 5
+      },
+      "support_sessions": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_ticket_audit": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_ticket_receipts": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_tickets": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_transactions": {
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "count": 0
+      },
+      "support_users": {
+        "content_sha256": "034a7804887bfbce43dd7c3557e924b7038b5c475bac65b6ce58e9d5ee95252f",
+        "count": 1
+      }
+    }
+  },
+  "limits": [
+    "Database recovery only; not full service RTO or measured RPO",
+    "Session preservation does not prove browser authentication or extend expiry",
+    "Empty receipt tables are unexercised; ticket/operation receipts are content-verified only",
+    "No Cloud Storage, Airflow or whole-system recovery is exercised"
+  ],
+  "receipt_replay": {
+    "activities_replayed": 1,
+    "activity_payloads_unreconstructable": 0,
+    "data_unchanged": true,
+    "inference_gateway_created": false,
+    "intakes_replayed": 5,
+    "repetitions": 2
+  },
+  "release": {
+    "ci_run": 40637173920,
+    "commit": "6e9ae1ddfa94cb4abceba700c6f54f5552640e61",
+    "image": "sha256:713285e765f82f516d853ded131e613d137bf1164fe71b073d51ff0ae283d485",
+    "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+    "model_version": "candidate-auto-807e6fe469bb45b3",
+    "observed_at": "2026-10-28T13:04:42.797014+00:00"
+  },
+  "restore_seconds": 0.016804455999988477,
+  "schema": "luma-isolated-recovery-v1",
+  "session_rows": {
+    "luma_oidc_sessions": {
+      "expired_at_check": 0,
+      "total": 1,
+      "unexpired_at_check": 1
+    },
+    "support_sessions": {
+      "expired_at_check": 0,
+      "total": 0,
+      "unexpired_at_check": 0
+    }
+  },
+  "source_access": "SQLite read-only URI; deploy with source mount read-only",
+  "source_content_unchanged_during_check": true,
+  "started_at": "2026-10-28T13:04:43.612867+00:00",
+  "status": "passed"
+}

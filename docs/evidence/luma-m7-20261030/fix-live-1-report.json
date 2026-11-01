@@ -1,0 +1,1017 @@
+{
+  "apps_before": [
+    {
+      "app_id": "ap-7qH3Hh1IETDgzmvWXHdDlT",
+      "created_at": "2026-09-23 21:05:22+07:00",
+      "description": "intent-candidate5-inference",
+      "state": "deployed",
+      "stopped_at": null,
+      "tasks": "0"
+    },
+    {
+      "app_id": "ap-C2MU7qg0IHz2ttgJO7gaz2",
+      "created_at": "2026-09-23 21:07:05+07:00",
+      "description": "intent-thesis-demo",
+      "state": "deployed",
+      "stopped_at": null,
+      "tasks": "0"
+    },
+    {
+      "app_id": "ap-hvVFowQwUTEnGIAuN6kBdl",
+      "created_at": "2026-09-24 15:01:54+07:00",
+      "description": "intent-thesis-demo-replay-20260924",
+      "state": "deployed",
+      "stopped_at": null,
+      "tasks": "0"
+    },
+    {
+      "app_id": "ap-HzdrO3Ub93x0TLhSbSq1LC",
+      "created_at": "2026-09-26 21:36:34+07:00",
+      "description": "intent-auto-66e5db1930067cbe",
+      "state": "deployed",
+      "stopped_at": null,
+      "tasks": "0"
+    },
+    {
+      "app_id": "ap-5ufw7MdVAW7AMuJJIsYQ4q",
+      "created_at": "2026-10-30 21:21:52+07:00",
+      "description": "luma-m7-vllm-parity",
+      "state": "ephemeral",
+      "stopped_at": null,
+      "tasks": "1"
+    },
+    {
+      "app_id": "ap-Md2MMhXuBD8KkFy6zniFRe",
+      "created_at": "2026-10-30 21:04:11+07:00",
+      "description": "luma-m7-vllm-parity",
+      "state": "stopped",
+      "stopped_at": "2026-10-30 21:06:20+07:00",
+      "tasks": "0"
+    },
+    {
+      "app_id": "ap-wGucAHh6gU90sNt7uM3nXZ",
+      "created_at": "2026-10-30 21:02:34+07:00",
+      "description": "luma-m7-vllm-parity",
+      "state": "stopped",
+      "stopped_at": "2026-10-30 21:03:13+07:00",
+      "tasks": "0"
+    },
+    {
+      "app_id": "ap-JjhIIARaqzpn3BCBfLApYh",
+      "created_at": "2026-10-30 20:49:01+07:00",
+      "description": "luma-m7-vllm-parity",
+      "state": "stopped",
+      "stopped_at": "2026-10-30 21:01:02+07:00",
+      "tasks": "0"
+    }
+  ],
+  "baseline": [
+    {
+      "id": "s01",
+      "raw": {
+        "cold_start": true,
+        "explicit_oos_score": 5.285422350865596e-07,
+        "gpu": "Tesla T4",
+        "known_label": "balance",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.03834354877471924,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 1065.1957309999993,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 26531.598022999788,
+      "status": "ok"
+    },
+    {
+      "id": "s02",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 1.4785727947410287e-07,
+        "gpu": "Tesla T4",
+        "known_label": "report_lost_card",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.05077409744262695,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 669.2612129999986,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1049.3350030001238,
+      "status": "ok"
+    },
+    {
+      "id": "s03",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 5.59432099357623e-06,
+        "gpu": "Tesla T4",
+        "known_label": "calculator",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.016908764839172363,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 422.48831400000245,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 872.5305150001077,
+      "status": "ok"
+    },
+    {
+      "id": "s04",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 6.339135724832614e-06,
+        "gpu": "Tesla T4",
+        "known_label": "measurement_conversion",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.03534358739852905,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 545.4266449999991,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 916.5639639995788,
+      "status": "ok"
+    },
+    {
+      "id": "s05",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 1.1979284143507426e-07,
+        "gpu": "Tesla T4",
+        "known_label": "meeting_schedule",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.006526648998260498,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 560.0817040000017,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1010.6883980006387,
+      "status": "ok"
+    },
+    {
+      "id": "s06",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 8.446145306479598e-07,
+        "gpu": "Tesla T4",
+        "known_label": "pto_balance",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.017445683479309082,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 577.0535589999995,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1020.7177309994222,
+      "status": "ok"
+    },
+    {
+      "id": "s07",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 5.093614364277879e-06,
+        "gpu": "Tesla T4",
+        "known_label": "flight_status",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.04757547378540039,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 584.111171,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 962.0564650003871,
+      "status": "ok"
+    },
+    {
+      "id": "s08",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 6.563667910525337e-08,
+        "gpu": "Tesla T4",
+        "known_label": "restaurant_reservation",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.01347261667251587,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 592.9513740000018,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 964.203808000093,
+      "status": "ok"
+    },
+    {
+      "id": "s09",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 3.652841171250407e-08,
+        "gpu": "Tesla T4",
+        "known_label": "reminder_update",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.0336185097694397,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 571.6925690000032,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1116.186053999627,
+      "status": "ok"
+    },
+    {
+      "id": "s10",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 2.5249639994042264e-09,
+        "gpu": "Tesla T4",
+        "known_label": "todo_list_update",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.028530359268188477,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 688.1103629999998,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1069.439648000298,
+      "status": "ok"
+    },
+    {
+      "id": "s11",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 1.644027182317885e-05,
+        "gpu": "Tesla T4",
+        "known_label": "card_declined",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.019931554794311523,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 671.7018390000007,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1061.8268119997083,
+      "status": "ok"
+    },
+    {
+      "id": "s12",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.0001729109161436408,
+        "gpu": "Tesla T4",
+        "known_label": "damaged_card",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.09222102165222168,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 670.6970199999987,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1045.346530999268,
+      "status": "ok"
+    },
+    {
+      "id": "s13",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 4.3425356500527577e-07,
+        "gpu": "Tesla T4",
+        "known_label": "greeting",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.013655900955200195,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 546.0250470000005,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 965.549777999513,
+      "status": "ok"
+    },
+    {
+      "id": "s14",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 2.3081517107470313e-05,
+        "gpu": "Tesla T4",
+        "known_label": "what_is_your_name",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.01825612783432007,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 916.0300250000048,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1318.3551910005917,
+      "status": "ok"
+    },
+    {
+      "id": "s15",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 5.452409236022634e-07,
+        "gpu": "Tesla T4",
+        "known_label": "are_you_a_bot",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.02752453088760376,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 825.2992749999989,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1327.0530529998723,
+      "status": "ok"
+    },
+    {
+      "id": "s16",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 2.835665447698197e-07,
+        "gpu": "Tesla T4",
+        "known_label": "thank_you",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.04823523759841919,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 576.1481019999976,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1019.292883000162,
+      "status": "ok"
+    },
+    {
+      "id": "s17",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.998882114222411,
+        "gpu": "Tesla T4",
+        "known_label": "definition",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.17390263080596924,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 443.1905500000042,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 833.5960840004191,
+      "status": "ok"
+    },
+    {
+      "id": "s18",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.9975293079757996,
+        "gpu": "Tesla T4",
+        "known_label": "todo_list",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.23875224590301514,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 576.6434539999991,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 981.1669199998505,
+      "status": "ok"
+    },
+    {
+      "id": "s19",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.9997802263800086,
+        "gpu": "Tesla T4",
+        "known_label": "w2",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.23081845045089722,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 562.4486640000015,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1012.4812230005773,
+      "status": "ok"
+    },
+    {
+      "id": "s20",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.9998850954462006,
+        "gpu": "Tesla T4",
+        "known_label": "vaccines",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.20073199272155762,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 702.2205530000036,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1110.8716230000937,
+      "status": "ok"
+    },
+    {
+      "id": "s21",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.959169092130183,
+        "gpu": "Tesla T4",
+        "known_label": "travel_suggestion",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.22326648235321045,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 699.091702000004,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1122.4716280003122,
+      "status": "ok"
+    },
+    {
+      "id": "s22",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.9996609645659033,
+        "gpu": "Tesla T4",
+        "known_label": "do_you_have_pets",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.22953951358795166,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 939.5429100000001,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1419.6821969999291,
+      "status": "ok"
+    },
+    {
+      "id": "s23",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.011506778822316367,
+        "gpu": "Tesla T4",
+        "known_label": "translate",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.1558767557144165,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 420.1106249999995,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 787.4433639999552,
+      "status": "ok"
+    },
+    {
+      "id": "s24",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.9676476375089349,
+        "gpu": "Tesla T4",
+        "known_label": "who_do_you_work_for",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.2433798909187317,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 917.0759499999974,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1333.8386880004691,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_02365",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.041700733641665266,
+        "gpu": "Tesla T4",
+        "known_label": "nutrition_info",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12078267335891724,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 566.8381830000015,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1016.8134490004377,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_01155",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.014489629808037736,
+        "gpu": "Tesla T4",
+        "known_label": "spending_history",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12044703960418701,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 693.2292210000028,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1110.2775169993038,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_02001",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.14489136272391473,
+        "gpu": "Tesla T4",
+        "known_label": "do_you_have_pets",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12034422159194946,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 943.6774500000026,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1314.3460809997123,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_01990",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.2043336884897407,
+        "gpu": "Tesla T4",
+        "known_label": "flip_coin",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12023890018463135,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 567.3653969999962,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1013.4169080001811,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_00147",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.3957084204142109,
+        "gpu": "Tesla T4",
+        "known_label": "what_is_your_name",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12050080299377441,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 951.5798239999995,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1423.5576800001581,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_00261",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.0015114365696719827,
+        "gpu": "Tesla T4",
+        "known_label": "travel_suggestion",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.11997145414352417,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 697.9895220000003,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1099.5330710002236,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_03418",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.04805695338758145,
+        "gpu": "Tesla T4",
+        "known_label": "international_visa",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12033355236053467,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 679.3870779999977,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1121.2333790008415,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_oos_test_0630",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.027892094446192207,
+        "gpu": "Tesla T4",
+        "known_label": "ingredient_substitution",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.11974269151687622,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 681.8424790000038,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1104.2541520000668,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_00781",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.0012593154920165983,
+        "gpu": "Tesla T4",
+        "known_label": "restaurant_reservation",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.11958426237106323,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 561.560041,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1213.7377019998894,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_02919",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.00044474097149719747,
+        "gpu": "Tesla T4",
+        "known_label": "balance",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.11934536695480347,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 426.35892399999875,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 813.3608979997007,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_04016",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 3.892583212713432e-05,
+        "gpu": "Tesla T4",
+        "known_label": "are_you_a_bot",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.11919546127319336,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 988.3732759999973,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1419.0168810000614,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_01318",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.0002144803723710001,
+        "gpu": "Tesla T4",
+        "known_label": "repeat",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.11898696422576904,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 447.76704099999876,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 902.0412760000909,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_02009",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.0549779743970633,
+        "gpu": "Tesla T4",
+        "known_label": "greeting",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.1209263801574707,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 575.5846959999999,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1047.6015280000865,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_04314",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.0008333837271276778,
+        "gpu": "Tesla T4",
+        "known_label": "restaurant_suggestion",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12095046043395996,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 671.6060299999995,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1091.5469840001606,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_04072",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.00072056971529313,
+        "gpu": "Tesla T4",
+        "known_label": "order_status",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12115389108657837,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 551.5043839999976,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 997.6585410004191,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_04290",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.0015636320852944066,
+        "gpu": "Tesla T4",
+        "known_label": "restaurant_suggestion",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12123847007751465,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 687.2425450000037,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1120.0415780003823,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_oos_test_0077",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.0003625355292376794,
+        "gpu": "Tesla T4",
+        "known_label": "tire_change",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12188732624053955,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 705.9222129999938,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1111.7021370000657,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_01981",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.1448011252915896,
+        "gpu": "Tesla T4",
+        "known_label": "greeting",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12201881408691406,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 576.8019789999954,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 953.0190759996913,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_oos_test_0246",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.010615321613210436,
+        "gpu": "Tesla T4",
+        "known_label": "book_flight",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12210875749588013,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 559.7730359999957,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 967.893955999898,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_oos_test_0006",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.001671207419544281,
+        "gpu": "Tesla T4",
+        "known_label": "ingredient_substitution",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12242716550827026,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 686.09153700001,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1097.6841020001302,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_oos_test_0657",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.0157500414045903,
+        "gpu": "Tesla T4",
+        "known_label": "cancel_reservation",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12262070178985596,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 579.1197360000098,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1002.8081519994885,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_oos_test_0135",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.8162634433560585,
+        "gpu": "Tesla T4",
+        "known_label": "direct_deposit",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12274825572967529,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 687.5989940000125,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1104.2916099995637,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_03271",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 4.003435985521193e-05,
+        "gpu": "Tesla T4",
+        "known_label": "w2",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12268960475921631,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 570.8772480000022,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1009.242543000255,
+      "status": "ok"
+    },
+    {
+      "id": "clinc_test_00264",
+      "raw": {
+        "cold_start": false,
+        "explicit_oos_score": 0.0011301071484318356,
+        "gpu": "Tesla T4",
+        "known_label": "travel_suggestion",
+        "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+        "model_load_ms": 14783.429709,
+        "model_version": "candidate-auto-807e6fe469bb45b3",
+        "ood_score": 0.12335526943206787,
+        "prediction_source": "live_modal_gpu",
+        "schema_version": "schema-auto-807e6fe469bb45b3",
+        "server_latency_ms": 702.1017499999971,
+        "threshold": 0.12085819244384767
+      },
+      "round_trip_ms": 1113.4833030000664,
+      "status": "ok"
+    }
+  ],
+  "benchmark_executed": false,
+  "billing_before": {
+    "adjustments": {
+      "credits": "-0.40000000",
+      "free_storage": "-0.45008730",
+      "network_egress_allowance": "-0.00045326",
+      "plan_cost": "0E-8",
+      "reservation_adjustment": "-0E-8"
+    },
+    "billed_cost": "0E-8",
+    "metered_cost": "0.85054056",
+    "metered_cost_breakdown": {
+      "deployed_apps": "0.35641768",
+      "ephemeral_apps": "0.04052039",
+      "llm_tokens": "0E-8",
+      "network_egress": "0.00045326",
+      "volumes": "0.45008730"
+    }
+  },
+  "candidate": null,
+  "completed_at": "2026-10-30T14:25:35.310089+00:00",
+  "conservative_estimate_usd": 0.8,
+  "error_type": "RuntimeError",
+  "measured_client_seconds": 83.48984677299995,
+  "plan_sha256": "eccab0253f3b937c58bf96decd63dc3c14ff2a6967a13f935b8b5768d15fab92",
+  "schema": "luma-m7-run-v1",
+  "source_sha256": {
+    "deploy/modal_m7.py": "68d7888d6d730e7e6e520b62dc45194393c7b6192bd56f05d9985ef2098de1b9",
+    "pipelines/luma_m7.py": "6ffb097011cb57f90bad9095d099097666da0d1c926dc36d8d192e6198b1d69a",
+    "src/intent_mlops/inference/qwen_runtime.py": "29dff4085379771d3aba5995a5f6deae03852b586936e26e954e4f6565837633",
+    "src/intent_mlops/inference/vllm_compat.py": "cbf3575bc32312127494bc2fb05d6a2383effae7766cb204ad035a9c41859545",
+    "src/intent_mlops/inference/vllm_probe.py": "4e4023fb2e3702666eecd606501e63b068476ed36322f54a74e53b4fa61a63b5"
+  },
+  "started_at": "2026-10-30T14:24:11.820291+00:00",
+  "status": "stopped"
+}

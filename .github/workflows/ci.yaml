@@ -52,6 +52,20 @@ jobs:
         run: ruff check --config pyproject.toml src apps pipelines tests deploy
       - name: Run CPU tests
         run: pytest -q -ra --junitxml=reports/cpu-tests.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test late browser responses
+        run: node tests/browser/intake.test.cjs > reports/browser-state-tests.txt
+      - name: Install isolated browser test tools
+        run: |
+          npm install --prefix /tmp/luma-browser-tools --no-save --package-lock=false playwright@1.62.1
+          node /tmp/luma-browser-tools/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Exercise four concurrent browser users and recovery
+        env:
+          NODE_PATH: /tmp/luma-browser-tools/node_modules
+          LUMA_TEST_PYTHON: python
+        run: node tests/browser/acceptance.cjs
       - name: Validate Compose configurations
         run: |
           docker compose config --quiet

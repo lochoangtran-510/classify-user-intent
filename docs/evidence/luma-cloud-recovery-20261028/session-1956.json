@@ -1,0 +1,17 @@
+{
+  "project": "luma-512807",
+  "vm": "assistant-hub-pilot",
+  "zone": "us-central1-a",
+  "authorization": "Owner approved reopening after the proposed maximum 30-minute session",
+  "started_at": "2026-10-28T12:56:19.253Z",
+  "expected_stop_at": "2026-10-28T13:26:19.253Z",
+  "observed_status_after_start": "RUNNING",
+  "max_run_duration_seconds": 1800,
+  "termination_action": "STOP",
+  "automatic_restart": false,
+  "public_ipv4": "34.41.203.191",
+  "dns_update": "Confirmed by owner",
+  "prior_session_stopped_at": "2026-10-28T12:24:34.248Z",
+  "prior_recovery_report_retrieved": "/srv/luma/recovery-evidence/run-20261028T103231Z/report.json",
+  "limits": "Expected stop time is a platform deadline, not an observed stop. No claim about current credit balance."
+}

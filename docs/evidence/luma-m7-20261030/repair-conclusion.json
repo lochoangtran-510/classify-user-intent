@@ -1,0 +1,53 @@
+{
+  "schema": "luma-m7-repair-conclusion-v1",
+  "recorded_at": "2026-10-31T09:16:56.673469+00:00",
+  "decision": "no_go_keep_current_runtime",
+  "stop_reason": "Owner authorized ending vLLM work; observed numeric tolerance failures, then explicit app stop",
+  "baseline_count": 48,
+  "candidate_completed_count": 29,
+  "locked_count": 48,
+  "completed_full_parity": false,
+  "benchmark_executed": false,
+  "failed_observed_samples": 19,
+  "known_label_changes": 0,
+  "reject_changes": 1,
+  "routing_changes": 1,
+  "score_failure_counts": {
+    "explicit_oos_score": 8,
+    "ood_score": 18
+  },
+  "max_observed_absolute_deltas": {
+    "explicit_oos_score": 0.02864827945008075,
+    "ood_score": 0.001079559326171875
+  },
+  "changed_decision_ids": [
+    "clinc_test_02365"
+  ],
+  "app_id": "ap-AxxKS2iG49zII2i1ZinlpX",
+  "stopped_at": "2026-10-31 16:16:07+07:00",
+  "all_listed_tasks_zero": true,
+  "workspace_metered_before_original_m7_usd": 0.76009244,
+  "workspace_metered_final_usd": 1.16054117,
+  "observed_workspace_delta_usd": 0.4004487299999999,
+  "total_m7_planning_ceiling_usd": 1,
+  "billing_note": "Workspace snapshot, may lag; not a finalized experiment invoice",
+  "billed_cost_usd": 0.0,
+  "tests_passed": 47,
+  "production_runtime_changed": false,
+  "gcp_vm_started": false,
+  "threshold_changed": false,
+  "executed_source_sha256": {
+    "deploy/modal_m7.py": "6fe1318b45ccbf7bc778e505ef5a3b873843dcf3437ab1a553f670ca9ad40060",
+    "pipelines/luma_m7.py": "6ffb097011cb57f90bad9095d099097666da0d1c926dc36d8d192e6198b1d69a",
+    "src/intent_mlops/inference/qwen_runtime.py": "29dff4085379771d3aba5995a5f6deae03852b586936e26e954e4f6565837633",
+    "src/intent_mlops/inference/vllm_compat.py": "2fc844afbb06d14bdd3cde04836ee526999c80fa80142bcc9855329f9430998e",
+    "src/intent_mlops/inference/vllm_probe.py": "31095c03f59879e59654878d6e259a1b315f3464a3673a4ad991992236a8206f"
+  },
+  "final_source_sha256": {
+    "deploy/modal_m7.py": "6fe1318b45ccbf7bc778e505ef5a3b873843dcf3437ab1a553f670ca9ad40060",
+    "pipelines/luma_m7.py": "08743b149a90128903ff1ff003a74f9b60e5d64e4b5e2460913a3596199ddf46",
+    "src/intent_mlops/inference/qwen_runtime.py": "29dff4085379771d3aba5995a5f6deae03852b586936e26e954e4f6565837633",
+    "src/intent_mlops/inference/vllm_compat.py": "2fc844afbb06d14bdd3cde04836ee526999c80fa80142bcc9855329f9430998e",
+    "src/intent_mlops/inference/vllm_probe.py": "31095c03f59879e59654878d6e259a1b315f3464a3673a4ad991992236a8206f"
+  }
+}

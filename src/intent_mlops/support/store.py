@@ -154,8 +154,13 @@ class SupportStore:
             c.execute("DELETE FROM support_sessions WHERE token_hash = ?",
                       (hashlib.sha256(token.encode()).hexdigest(),))
 
-    def claim_intake(self, user_id, key, text, *, per_minute=20, concurrent=2, lease_seconds=180):
-        timestamp, digest, claim = time(), fingerprint(text), uuid4().hex
+    @staticmethod
+    def intake_digest(text, selected_flow=None):
+        # Preserve existing text-only receipts while binding manual retries to their choice.
+        return fingerprint(text if selected_flow is None else {"text": text, "selected_flow": selected_flow})
+
+    def claim_intake(self, user_id, key, text, *, per_minute=20, concurrent=2, lease_seconds=180, selected_flow=None):
+        timestamp, digest, claim = time(), self.intake_digest(text, selected_flow), uuid4().hex
         with self.connect(write=True) as c:
             existing = c.execute("SELECT * FROM assistant_intake_attempts WHERE owner_id=? AND idempotency_key=?", (user_id, key)).fetchone()
             if existing:
@@ -163,7 +168,7 @@ class SupportStore:
                     raise IdempotencyConflict("Nội dung đã thay đổi")
                 if existing["lease_until"] > timestamp:
                     raise PredictionInProgress()
-            if c.execute("SELECT COUNT(*) FROM assistant_intake_attempts WHERE owner_id=? AND lease_until>?", (user_id, timestamp)).fetchone()[0] >= concurrent:
+            if concurrent is not None and c.execute("SELECT COUNT(*) FROM assistant_intake_attempts WHERE owner_id=? AND lease_until>?", (user_id, timestamp)).fetchone()[0] >= concurrent:
                 raise SupportError(429, "Đang có nhiều yêu cầu xử lý. Vui lòng thử lại", "RATE_LIMITED")
             if not existing and c.execute("SELECT COUNT(*) FROM assistant_intake_attempts WHERE owner_id=? AND created_at>?", (user_id, timestamp - 60)).fetchone()[0] >= per_minute:
                 raise SupportError(429, "Bạn đã đạt giới hạn yêu cầu trong phút này", "RATE_LIMITED")
@@ -215,25 +220,25 @@ class SupportStore:
         return {"id": row["id"], "text": row["text"], "routing": json.loads(row["routing_json"]),
                 "created_at": row["created_at"]}
 
-    def existing_request(self, user_id, key, text):
+    def existing_request(self, user_id, key, text, *, selected_flow=None):
         with self.connect() as c:
             row = c.execute("SELECT * FROM support_requests WHERE owner_id = ? AND idempotency_key = ?",
                             (user_id, key)).fetchone()
-        if row is not None and row["request_hash"] != fingerprint(text):
+        if row is not None and row["request_hash"] != self.intake_digest(text, selected_flow):
             raise IdempotencyConflict("Mã gửi lại đã được dùng với nội dung khác")
         return self.request_view(row) if row is not None else None
 
-    def save_request(self, user_id, key, text, routing, event=None, correlation_id=None):
+    def save_request(self, user_id, key, text, routing, event=None, correlation_id=None, *, selected_flow=None):
         from dataclasses import asdict
 
         with self.connect(write=True) as c:
             c.execute("""INSERT OR IGNORE INTO support_requests VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                      (uuid4().hex, user_id, key, fingerprint(text), text,
+                      (uuid4().hex, user_id, key, self.intake_digest(text, selected_flow), text,
                        event.event_id if event else None, json.dumps(routing),
                        json.dumps(asdict(event)) if event else None, now()))
             row = c.execute("SELECT * FROM support_requests WHERE owner_id = ? AND idempotency_key = ?",
                             (user_id, key)).fetchone()
-            if row["request_hash"] != fingerprint(text):
+            if row["request_hash"] != self.intake_digest(text, selected_flow):
                 raise IdempotencyConflict("Mã gửi lại đã được dùng với nội dung khác")
             if correlation_id:
                 c.execute("INSERT OR IGNORE INTO assistant_request_traces VALUES (?, ?)", (row["id"], correlation_id))

@@ -1,0 +1,77 @@
+{
+  "recorded_at": "2026-10-30T14:08:06.318651+00:00",
+  "decision": "no_go_for_tested_configuration_keep_current_runtime",
+  "scope": "vLLM 0.32.0 + vllm-bnb-plugin 0.0.3 + extract_hidden_states on one T4; no claim about all vLLM configurations",
+  "acceptance": "Capability gate stopped; numerical parity not established; performance phase not run",
+  "root_cause": "ExtractHiddenStatesModel does not support BitsAndBytes quantization yet. No packed_modules_mapping found.",
+  "attempts": [
+    {
+      "id": 1,
+      "outcome": "packaging_error",
+      "detail": "Local-only catalog import required missing /configs on remote; fixed; not runtime incompatibility evidence"
+    },
+    {
+      "id": 2,
+      "outcome": "tokenizer_api_error",
+      "detail": "Transformers 5.19.0 defaults return_dict=True; fixed explicitly to False; not runtime incompatibility evidence"
+    },
+    {
+      "id": 3,
+      "outcome": "upstream_loader_capability_failure",
+      "detail": "Target weights loaded; extraction helper rejected by BNB loader before prediction"
+    }
+  ],
+  "whole_session_started_at": "2026-10-30T13:48:59.118778455+00:00",
+  "session_start_source": "birth timestamp of live-1.log, before first CLI launch",
+  "all_experiment_apps_stopped_at": "2026-10-30T14:06:20+00:00",
+  "whole_session_elapsed_seconds": 1040.881221545,
+  "external_client_limits_seconds": [
+    1080,
+    270,
+    160
+  ],
+  "note": "Later attempts reused baseline and used remaining session time; no deadline or budget reset. retries=0 applies to input execution; platform attempted startup repeatedly on attempt 1 until app stop.",
+  "baseline_count": 48,
+  "candidate_predictions": 0,
+  "max_observed_gpu_pools": 1,
+  "near_threshold": {
+    "total": 24,
+    "accepted": 12,
+    "rejected": 12,
+    "min_absolute_live_margin": 6.8187713623033e-05
+  },
+  "baseline_latency_ms": {
+    "single_cold_round_trip": 41925.418961000105,
+    "single_cold_model_load": 19195.425772999995,
+    "warm_count": 47,
+    "warm_client_p50": 1421.08503999998,
+    "warm_client_p95": 1775.9455571999297,
+    "warm_server_p50": 771.4742999999942,
+    "warm_server_p95": 1241.0106019000011
+  },
+  "latency_limitations": "spawn/get has different client overhead from old 72 direct calls; queue/network/DB/locks/checkpoint times not separately measured; no application end-to-end bottleneck claim",
+  "vram_limitations": "Old peak_allocated_vram_bytes field measures parent only; worker allocations unmeasured. Zero is not zero GPU memory use.",
+  "billing": {
+    "metered_before_usd": 0.76009244,
+    "metered_after_usd": 0.85040378,
+    "observed_workspace_metered_delta_usd": 0.09031134000000007,
+    "total_credit_adjustment_usd": "-0.40000000",
+    "billed_after_credits_usd": "0E-8",
+    "planning_ceiling_usd": 1,
+    "note": "Provider snapshot may lag; workspace delta includes image building/network and is not a finalized per-run invoice."
+  },
+  "production_runtime_changed": false,
+  "gcp_started": false,
+  "source_notes": [
+    "https://github.com/huggingface/transformers/blob/v5.19.0/src/transformers/tokenization_utils_base.py#L2725",
+    "https://github.com/vllm-project/vllm/blob/v0.32.0/vllm/model_executor/model_loader/__init__.py",
+    "https://github.com/vllm-project/vllm/blob/v0.32.0/vllm/v1/spec_decode/extract_hidden_states.py"
+  ],
+  "final_source_sha256": {
+    "deploy/modal_m7.py": "d0db7f9f888df92b589ba5204f7aa7d95cf9c44445185613f24f2a93570fc282",
+    "src/intent_mlops/inference/vllm_probe.py": "4e4023fb2e3702666eecd606501e63b068476ed36322f54a74e53b4fa61a63b5",
+    "pipelines/luma_m7.py": "6ffb097011cb57f90bad9095d099097666da0d1c926dc36d8d192e6198b1d69a",
+    "tests/test_luma_m7.py": "e533d09083f039ff4880f0fd6601615cb43a93899f6319873eebd930adbad9c9"
+  },
+  "post_run_code_changes": "Pinned observed torch/transformers versions; distinguished incomplete candidate from numeric mismatch; idle check excludes only this app ID; named VRAM metric as parent-only. No GPU rerun after these changes."
+}

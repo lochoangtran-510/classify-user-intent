@@ -1,0 +1,69 @@
+{
+  "origin": "https://assistant-hub.duckdns.org",
+  "tls_certificate_verified": true,
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "path": "/health",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "path": "/ready",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "path": "/assistant/api/me",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "path": "/support/api/cards",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "path": "/assistant/api/resources",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "path": "/dashboard/",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "path": "/airflow/",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "path": "meta",
+      "auth_mode": "oidc",
+      "model_backend": "real",
+      "demo_login": false,
+      "passed": true
+    },
+    {
+      "path": "demo_login",
+      "blocked": true,
+      "passed": true
+    },
+    {
+      "path": "google_login_redirect",
+      "pkce": "S256",
+      "secure_cookie": true,
+      "passed": true
+    },
+    {
+      "path": "anonymous_staff",
+      "blocked": true,
+      "passed": true
+    }
+  ]
+}

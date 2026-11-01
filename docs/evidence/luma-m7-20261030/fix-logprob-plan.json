@@ -1,0 +1,426 @@
+{
+  "absolute_score_tolerance": 0.0001,
+  "automatic_retries": 0,
+  "baseline_app": "intent-auto-66e5db1930067cbe",
+  "bnb_plugin_version": "0.0.3",
+  "client_deadline_seconds": 530,
+  "conservative_usd_per_second": 0.0004,
+  "credit": {
+    "observed_at": "2026-10-31T02:10:08.763445+00:00",
+    "period": "2026-10",
+    "remaining_usd": 29.44,
+    "reserve_usd": 10.0,
+    "source": "Fresh Modal billing summary; nominal $30 grant from owner screenshot",
+    "workspace_stop_usd": 20.0,
+    "workspace_used_usd": 0.56
+  },
+  "gpu": "T4",
+  "locked_at": "2026-10-31T02:12:00.777781+00:00",
+  "manifest_sha256": "7a979b7af412c5145d82a3605571b576a9a89554495815872da9b290bba5f775",
+  "max_baseline_seconds": 300,
+  "max_candidate_seconds": 600,
+  "max_elapsed_seconds": 1250,
+  "max_gpu_pools": 1,
+  "max_internal_token_steps_per_sample": 32,
+  "max_requests": 96,
+  "misc_reserve_usd": 0.2,
+  "model_version": "candidate-auto-807e6fe469bb45b3",
+  "performance_gate": {
+    "concurrency": [
+      1,
+      2,
+      4
+    ],
+    "max_cold_regression": 0.1,
+    "run_only_after_full_parity": true,
+    "target_warm_p95_reduction": 0.2
+  },
+  "planned_spend_ceiling_usd": 0.7,
+  "purpose": "Verify explicit token logprob request after hidden-state loader and named-RPC fixes; same frozen 48 inputs and threshold",
+  "quantization": {
+    "double_quant": true,
+    "dtype": "float16",
+    "load_in_4bit": true,
+    "quant_type": "nf4"
+  },
+  "reserved_remote_tail_seconds": 720,
+  "samples": [
+    {
+      "id": "s01",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "What is my account balance?"
+    },
+    {
+      "id": "s02",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "I lost my credit card."
+    },
+    {
+      "id": "s03",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "What is 2 plus 3?"
+    },
+    {
+      "id": "s04",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "Convert five miles to kilometers."
+    },
+    {
+      "id": "s05",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "What meetings do I have today?"
+    },
+    {
+      "id": "s06",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "How much paid time off do I have?"
+    },
+    {
+      "id": "s07",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "What is the status of flight AA100?"
+    },
+    {
+      "id": "s08",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "I need to book a table for two."
+    },
+    {
+      "id": "s09",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "Remind me to buy milk tomorrow."
+    },
+    {
+      "id": "s10",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "Add buy milk to my to do list."
+    },
+    {
+      "id": "s11",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "My credit card was declined."
+    },
+    {
+      "id": "s12",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "My credit card is damaged."
+    },
+    {
+      "id": "s13",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "Hello, how are you?"
+    },
+    {
+      "id": "s14",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "What is your name?"
+    },
+    {
+      "id": "s15",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "Are you a robot?"
+    },
+    {
+      "id": "s16",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "known",
+      "text": "Thank you for your help."
+    },
+    {
+      "id": "s17",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "ood",
+      "text": "Explain quantum entanglement."
+    },
+    {
+      "id": "s18",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "ood",
+      "text": "Prove the Riemann hypothesis."
+    },
+    {
+      "id": "s19",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "ood",
+      "text": "How do black holes evaporate?"
+    },
+    {
+      "id": "s20",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "ood",
+      "text": "Describe the structure of a mitochondrion."
+    },
+    {
+      "id": "s21",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "ood",
+      "text": "Compose a sonnet about a purple comet."
+    },
+    {
+      "id": "s22",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "ood",
+      "text": "Explain plate tectonics on Venus."
+    },
+    {
+      "id": "s23",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "ood",
+      "text": "Translate an ancient Sumerian inscription."
+    },
+    {
+      "id": "s24",
+      "source": "synthetic_baseline_20261028",
+      "stratum": "ood",
+      "text": "Design a fusion reactor for a spacecraft."
+    },
+    {
+      "cached_score": 0.12077879905700684,
+      "id": "clinc_test_02365",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "calories",
+      "stratum": "near_threshold_accept",
+      "text": "the intake of calories it it bad",
+      "threshold_margin": -7.939338684083419e-05
+    },
+    {
+      "cached_score": 0.12048733234405518,
+      "id": "clinc_test_01155",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "spending_history",
+      "stratum": "near_threshold_accept",
+      "text": "have i gone over my entertainment budget",
+      "threshold_margin": -0.00037086009979249435
+    },
+    {
+      "cached_score": 0.12031102180480957,
+      "id": "clinc_test_02001",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "roll_dice",
+      "stratum": "near_threshold_accept",
+      "text": "can you roll an eight sided die and tell me what it comes up as",
+      "threshold_margin": -0.0005471706390380998
+    },
+    {
+      "cached_score": 0.1202993392944336,
+      "id": "clinc_test_01990",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "roll_dice",
+      "stratum": "near_threshold_accept",
+      "text": "roll those dice once",
+      "threshold_margin": -0.0005588531494140764
+    },
+    {
+      "cached_score": 0.12029427289962769,
+      "id": "clinc_test_00147",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "meaning_of_life",
+      "stratum": "near_threshold_accept",
+      "text": "what is the answer to life",
+      "threshold_margin": -0.0005639195442199846
+    },
+    {
+      "cached_score": 0.12004071474075317,
+      "id": "clinc_test_00261",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "pto_request",
+      "stratum": "near_threshold_accept",
+      "text": "how do i plan a vacation",
+      "threshold_margin": -0.0008174777030944963
+    },
+    {
+      "cached_score": 0.11983376741409302,
+      "id": "clinc_test_03418",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "international_visa",
+      "stratum": "near_threshold_accept",
+      "text": "are visas for international travel",
+      "threshold_margin": -0.0010244250297546525
+    },
+    {
+      "cached_score": 0.11978203058242798,
+      "id": "clinc_oos_test_0630",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "oos",
+      "stratum": "near_threshold_accept",
+      "text": "see if there is a recipe to make a casserole without any dairy",
+      "threshold_margin": -0.0010761618614196916
+    },
+    {
+      "cached_score": 0.11966925859451294,
+      "id": "clinc_test_00781",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "confirm_reservation",
+      "stratum": "near_threshold_accept",
+      "text": "please confirm that i have a reservation for march 1st at 7",
+      "threshold_margin": -0.0011889338493347307
+    },
+    {
+      "cached_score": 0.11932706832885742,
+      "id": "clinc_test_02919",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "account_blocked",
+      "stratum": "near_threshold_accept",
+      "text": "are there any problems with my bank account",
+      "threshold_margin": -0.0015311241149902483
+    },
+    {
+      "cached_score": 0.1192588210105896,
+      "id": "clinc_test_04016",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "are_you_a_bot",
+      "stratum": "near_threshold_accept",
+      "text": "is your voice from a human or is it synthesized",
+      "threshold_margin": -0.0015993714332580705
+    },
+    {
+      "cached_score": 0.11892044544219971,
+      "id": "clinc_test_01318",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "repeat",
+      "stratum": "near_threshold_accept",
+      "text": "come again",
+      "threshold_margin": -0.001937747001647963
+    },
+    {
+      "cached_score": 0.12093853950500488,
+      "id": "clinc_test_02009",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "roll_dice",
+      "stratum": "near_threshold_reject",
+      "text": "can you roll a 10-sided dice for me",
+      "threshold_margin": 8.034706115721268e-05
+    },
+    {
+      "cached_score": 0.1210547685623169,
+      "id": "clinc_test_04314",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "meal_suggestion",
+      "stratum": "near_threshold_reject",
+      "text": "i need a good italian dish",
+      "threshold_margin": 0.0001965761184692244
+    },
+    {
+      "cached_score": 0.12124115228652954,
+      "id": "clinc_test_04072",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "expiration_date",
+      "stratum": "near_threshold_reject",
+      "text": "when will my new credit card arrive",
+      "threshold_margin": 0.0003829598426818709
+    },
+    {
+      "cached_score": 0.12136399745941162,
+      "id": "clinc_test_04290",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "meal_suggestion",
+      "stratum": "near_threshold_reject",
+      "text": "what's a good italian meal",
+      "threshold_margin": 0.000505805015563951
+    },
+    {
+      "cached_score": 0.12180668115615845,
+      "id": "clinc_oos_test_0077",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "oos",
+      "stratum": "near_threshold_reject",
+      "text": "when should i remove my snow tires",
+      "threshold_margin": 0.0009484887123107771
+    },
+    {
+      "cached_score": 0.12195813655853271,
+      "id": "clinc_test_01981",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "roll_dice",
+      "stratum": "near_threshold_reject",
+      "text": "i need a dice roll for a six sided die",
+      "threshold_margin": 0.0010999441146850447
+    },
+    {
+      "cached_score": 0.12215840816497803,
+      "id": "clinc_oos_test_0246",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "oos",
+      "stratum": "near_threshold_reject",
+      "text": "show me the best times to book flights for traveling to another country",
+      "threshold_margin": 0.0013002157211303572
+    },
+    {
+      "cached_score": 0.12255269289016724,
+      "id": "clinc_oos_test_0006",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "oos",
+      "stratum": "near_threshold_reject",
+      "text": "what veggies can i pair with mushrooms",
+      "threshold_margin": 0.0016945004463195662
+    },
+    {
+      "cached_score": 0.12262719869613647,
+      "id": "clinc_oos_test_0657",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "oos",
+      "stratum": "near_threshold_reject",
+      "text": "please book another boat for this weekends trip",
+      "threshold_margin": 0.0017690062522888045
+    },
+    {
+      "cached_score": 0.12270408868789673,
+      "id": "clinc_oos_test_0135",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "oos",
+      "stratum": "near_threshold_reject",
+      "text": "can i set up mobile deposits",
+      "threshold_margin": 0.0018458962440490584
+    },
+    {
+      "cached_score": 0.1227254867553711,
+      "id": "clinc_test_03271",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "taxes",
+      "stratum": "near_threshold_reject",
+      "text": "what taxes do i owe",
+      "threshold_margin": 0.0018672943115234236
+    },
+    {
+      "cached_score": 0.12330710887908936,
+      "id": "clinc_test_00264",
+      "source": "cached_champion_807e6fe469bb45b3",
+      "source_label": "pto_request",
+      "stratum": "near_threshold_reject",
+      "text": "how do i get help with a vacation itinerary",
+      "threshold_margin": 0.0024489164352416853
+    }
+  ],
+  "schema": "luma-m7-plan-v1",
+  "source_cache_sha256": "c9964f01a3b24ddd28b17b4243e4d3f5f3752c2421b00250a19d8659d12ef976",
+  "source_corpus_sha256": "a7cafe818fee88253b8c01e7ea77fe9940dda6ce6e0eacdc1004eafccea39227",
+  "stop_on": [
+    "missing detector output",
+    "model loading failure or OOM",
+    "any changed raw label, reject decision or final routing",
+    "absolute score difference above 1e-4",
+    "deadline or budget exhaustion"
+  ],
+  "threshold": 0.12085819244384767,
+  "vllm_commit": "5df63a7203cdb9328d824a27b682e77c7b9928be",
+  "vllm_version": "0.32.0",
+  "prior_observed_workspace_delta_usd": 0.2504485300000001,
+  "total_m7_ceiling_usd": 1,
+  "reuse_baseline_plan_sha256": "fbf393a07c86b067ec1eee900ef93c079ecbac4c78647d3e23f32058be594cdc",
+  "reuse_baseline_report_sha256": "a35570448baa037d8de6bc56531054e0050e8b08e823599d6cfa149c80a1e08a"
+}

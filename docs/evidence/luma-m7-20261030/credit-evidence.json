@@ -1,0 +1,26 @@
+{
+  "billing_period": "2026-10-01 through 2026-10-31",
+  "credits_remaining_usd": 29.69,
+  "credits_used_usd": 0.31,
+  "current_spend_after_credits_usd": 0,
+  "modal_api_summary": {
+    "adjustments": {
+      "credits": "-0.31000000",
+      "free_storage": "-0.45008730",
+      "network_egress_allowance": "-0.00000515"
+    },
+    "billed_cost": "0E-8",
+    "metered_cost": "0.76009244",
+    "metered_cost_breakdown": {
+      "deployed_apps": "0.31153298",
+      "llm_tokens": "0E-8",
+      "network_egress": "0.00000515",
+      "volumes": "0.45008730"
+    }
+  },
+  "note": "Provider readings have separate rounding and update timing; metered cost is not credit consumption.",
+  "recorded_at": "2026-10-30T08:52:51.449568+00:00",
+  "screenshot_sha256": "592b287f9024bc4bdc959c310647a5bda7a0ad66826f1205c4feb8905059f60f",
+  "source": "user-supplied screenshot",
+  "workspace_used_usd": 0.31
+}

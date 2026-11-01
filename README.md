@@ -4,6 +4,11 @@ Khung MLOps cho phân loại intent open-world bằng Qwen3-4B QLoRA. Project c�
 miễn phí tại local, đồng thời có pipeline thật để train V0 và continual-fine-tune candidate từ
 adapter champion trên Kaggle.
 
+Trạng thái bàn giao **01/11/2026**: [Luma — hiện trạng, bằng chứng và giới hạn](docs/luma-status.md).
+M3/M6 đã nghiệm thu cho demo theo phiên; M7 đóng với kết luận không thay runtime.
+Bản sửa giao diện và chọn chức năng thủ công trong lần bàn giao này được kiểm thử local,
+chưa triển khai lên VM.
+
 ## Những phần đã chạy
 
 Luồng **prediction GPU thật → delayed review → quyết định retrain → snapshot V1** đã chạy
@@ -293,15 +298,27 @@ Chi tiết các field bắt buộc và hai điểm cần tích hợp nằm trong
 - SQLite đang phù hợp demo/single-process; production có concurrency cao cần backend khác.
 - Các grid retrain/training/promotion hiện là giả thuyết Stage-1, chưa phải ngưỡng đã freeze.
 - Cần chạy shortlist replay/n_min/patience trên Kaggle rồi đánh giá promotion đúng một lần/candidate.
-- Dashboard Streamlit đã có. DVC và Airflow chưa được tích hợp; chưa có cơ chế tự tiếp tục
-  phiên stream sau khi API bị dừng đột ngột.
+- Dashboard Streamlit và Airflow đã tích hợp; M3/M6 đã nghiệm thu recovery và
+  stop/start trong phạm vi demo theo phiên. DVC chưa được tích hợp. Xem
+  [trạng thái hiện tại](docs/luma-status.md) để phân biệt nghiệm thu pilot với nghiên cứu stream.
 
 ### Triển khai theo đặc tả Luma
 
-Các thay đổi về xác nhận thao tác, phân trang, retry, gateway xác thực, readiness, backup/restore, phát hành ứng dụng và ba DAG CPU/mock được mô tả trong [hướng dẫn triển khai](docs/luma-implementation.md). Đối chiếu bằng chứng và phần còn cần cấu hình trước staging tại [báo cáo nghiệm thu local](docs/luma-acceptance-20261024.md). Đợt này giữ nguyên champion và không chạy GPU/cloud.
+Bản hiện tại có xác nhận thao tác ghi dữ liệu, phân trang, gửi lại an toàn, OIDC/HTTPS,
+phân quyền, readiness, backup/restore và Airflow. Các bước triển khai nằm trong
+[hướng dẫn triển khai](docs/luma-implementation.md); báo cáo
+[nghiệm thu local 24/10](docs/luma-acceptance-20261024.md) là mốc lịch sử.
 
-Hai chức năng M5 **tra khoảng cách demo** và **nhắc lại kết quả đã lưu** đã bật; catalog có 30 handler trong 10 domain. Cách thử và kết quả 352 kiểm thử workspace nằm trong [báo cáo M5](docs/luma-m5-20261025.md).
+M5 đã bật **tra khoảng cách demo** và **nhắc lại kết quả đã lưu**; catalog có 30
+handler trong 10 domain. Xem [báo cáo M5](docs/luma-m5-20261025.md).
 
-Bước đầu M6 có [cấu hình chung cho một VM và hướng dẫn diễn tập](docs/luma-m6-preparation.md): Web/API, staff, Airflow/Postgres, dữ liệu bền vững và kiểm tra backup/restore/restart trên CPU/mock. Đây là phần chuẩn bị local; chưa triển khai hoặc nghiệm thu demo trên GCP.
+M3/M6 đã hoàn tất nghiệm thu pilot ngày 30/10, gồm CD chọn image đã kiểm thử,
+Airflow trên VM, GCS backup/restore, rollback, stop/start và xác nhận sử dụng từ
+điện thoại khi máy phát triển đã tắt. Xem [bằng chứng nghiệm thu GCP](docs/luma-gcp-pilot.md#completion-of-m3-and-m6-pilot-acceptance--2026-10-30).
+Các tài liệu [chuẩn bị M6](docs/luma-m6-preparation.md) và
+[OIDC/HTTPS](docs/luma-m6-auth.md) giữ vai trò hướng dẫn và lịch sử triển khai.
 
-Bước tiếp theo có [đăng nhập OIDC và HTTPS cho Luma](docs/luma-m6-auth.md), gồm phân quyền web/staff, CSRF, thu hồi phiên và diễn tập TLS. Để bật công khai vẫn cần OAuth client, tài khoản được cấp quyền và hostname Luma; HTTPS của bản Modal hiện có chưa thay thế phần này.
+M7 đã đóng ngày 31/10: cấu hình vLLM được thử không đạt điều kiện thay thế;
+giữ runtime Modal hiện có. Xem [kết luận M7](docs/luma-m7.md#final-repair-result-and-shutdown--october-31).
+Kết quả 72 câu tuần tự chỉ là baseline inference; bằng chứng mới về 4 người dùng
+trình duyệt local và giới hạn phép đo nằm tại [trang bàn giao](docs/luma-status.md).

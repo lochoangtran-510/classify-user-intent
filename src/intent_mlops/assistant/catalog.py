@@ -42,6 +42,18 @@ WRITE_ACTIONS = {key for key, value in CAPABILITIES.items() if value[2]}
 CARD_INTENTS = {value["intent"]: key for key, value in CARD_FLOWS.items() if value["intent"]}
 
 
+def route_selection(flow):
+    """Explicit choices have no model suggestion or prediction event."""
+    if flow in CARD_FLOWS:
+        return {"version": CATALOG["version"], "kind": "USER_SELECTION", "flow": flow,
+                "domain": "credit_cards" if flow != "manual" else None, **CARD_FLOWS[flow]}
+    if flow not in CAPABILITIES:
+        raise ValueError("Chức năng chưa được cung cấp")
+    domain, title, confirmation = CAPABILITIES[flow]
+    return {"version": CATALOG["version"], "kind": "USER_SELECTION", "flow": flow,
+            "domain": domain, "title": title, "requires_confirmation": confirmation}
+
+
 def route_request(event):
     intent = event.prediction.predicted_intent
     domain = CATALOG["intent_to_domain"].get(intent)

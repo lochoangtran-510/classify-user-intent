@@ -1,0 +1,263 @@
+{
+  "scope": "Local real browser → HTTP website → SQLite, synthetic queued CPU mock; not cloud/GPU capacity.",
+  "concurrent_users": 4,
+  "rounds": 3,
+  "checks": [
+    "12 concurrent browser-to-website calculations completed with correct results",
+    "manual reminder opens while four model requests are outstanding; confirmation, lost-response retry, reload history and late-response isolation pass",
+    "inference failure preserves request and permits manual completion",
+    "HTTP failure retains input and idempotency key; retry recovers"
+  ],
+  "journeys": [
+    {
+      "user": 2,
+      "round": 0,
+      "text": "Calculate total round 0 user 2",
+      "draft_ms": 696.5312350000004,
+      "completed_ms": 1132.6114909999997,
+      "synthetic_queue_ms": 0.01277799992749351,
+      "mock_service_ms": 219.34601899999961
+    },
+    {
+      "user": 0,
+      "round": 0,
+      "text": "Calculate total round 0 user 0",
+      "draft_ms": 1224.2264459999988,
+      "completed_ms": 1763.531241999999,
+      "synthetic_queue_ms": 425.39191200000914,
+      "mock_service_ms": 235.5600430000777
+    },
+    {
+      "user": 3,
+      "round": 0,
+      "text": "Calculate total round 0 user 3",
+      "draft_ms": 1262.518254999999,
+      "completed_ms": 1770.5754849999994,
+      "synthetic_queue_ms": 197.51571400001922,
+      "mock_service_ms": 261.2650109999777
+    },
+    {
+      "user": 1,
+      "round": 0,
+      "text": "Calculate total round 0 user 1",
+      "draft_ms": 1782.5369920000012,
+      "completed_ms": 2223.2385730000005,
+      "synthetic_queue_ms": 622.7948370000149,
+      "mock_service_ms": 226.1712859999534
+    },
+    {
+      "user": 2,
+      "round": 1,
+      "text": "Calculate total round 1 user 2",
+      "draft_ms": 505.571543,
+      "completed_ms": 808.7821619999995,
+      "synthetic_queue_ms": 0.005000000101063051,
+      "mock_service_ms": 219.04247599991322
+    },
+    {
+      "user": 1,
+      "round": 1,
+      "text": "Calculate total round 1 user 1",
+      "draft_ms": 1036.8913000000011,
+      "completed_ms": 1378.112513,
+      "synthetic_queue_ms": 184.47866600001817,
+      "mock_service_ms": 238.03280200002064
+    },
+    {
+      "user": 3,
+      "round": 1,
+      "text": "Calculate total round 1 user 3",
+      "draft_ms": 1057.1331869999995,
+      "completed_ms": 1423.1845759999997,
+      "synthetic_queue_ms": 399.15254200002437,
+      "mock_service_ms": 216.39039599995158
+    },
+    {
+      "user": 0,
+      "round": 1,
+      "text": "Calculate total round 1 user 0",
+      "draft_ms": 1570.0110100000002,
+      "completed_ms": 1795.0543689999995,
+      "synthetic_queue_ms": 579.7046380000666,
+      "mock_service_ms": 248.93670699998438
+    },
+    {
+      "user": 2,
+      "round": 2,
+      "text": "Calculate total round 2 user 2",
+      "draft_ms": 537.5784910000002,
+      "completed_ms": 883.6693100000011,
+      "synthetic_queue_ms": 0.006606999932046165,
+      "mock_service_ms": 242.03387099998963
+    },
+    {
+      "user": 3,
+      "round": 2,
+      "text": "Calculate total round 2 user 3",
+      "draft_ms": 1067.6231509999998,
+      "completed_ms": 1511.0260989999988,
+      "synthetic_queue_ms": 170.9966150000355,
+      "mock_service_ms": 221.02908799990928
+    },
+    {
+      "user": 1,
+      "round": 2,
+      "text": "Calculate total round 2 user 1",
+      "draft_ms": 1125.6017109999993,
+      "completed_ms": 1533.4191159999991,
+      "synthetic_queue_ms": 376.7165429999295,
+      "mock_service_ms": 246.97750300003918
+    },
+    {
+      "user": 0,
+      "round": 2,
+      "text": "Calculate total round 2 user 0",
+      "draft_ms": 1644.9407090000004,
+      "completed_ms": 1939.2030450000002,
+      "synthetic_queue_ms": 650.4332279999971,
+      "mock_service_ms": 276.6197790000433
+    }
+  ],
+  "errors": [],
+  "browser": "152.0.4191.53",
+  "manual_while_queued_ms": 204.21424900000056,
+  "inference": [
+    {
+      "text": "Calculate total round 0 user 2",
+      "arrival_s": 573.557028153,
+      "started_s": 573.557040931,
+      "queue_ms": 0.01277799992749351,
+      "service_ms": 219.34601899999961
+    },
+    {
+      "text": "Calculate total round 0 user 3",
+      "arrival_s": 573.579529078,
+      "started_s": 573.777044792,
+      "queue_ms": 197.51571400001922,
+      "service_ms": 261.2650109999777
+    },
+    {
+      "text": "Calculate total round 0 user 0",
+      "arrival_s": 573.613638932,
+      "started_s": 574.039030844,
+      "queue_ms": 425.39191200000914,
+      "service_ms": 235.5600430000777
+    },
+    {
+      "text": "Calculate total round 0 user 1",
+      "arrival_s": 573.654247993,
+      "started_s": 574.27704283,
+      "queue_ms": 622.7948370000149,
+      "service_ms": 226.1712859999534
+    },
+    {
+      "text": "Calculate total round 1 user 2",
+      "arrival_s": 575.685082356,
+      "started_s": 575.685087356,
+      "queue_ms": 0.005000000101063051,
+      "service_ms": 219.04247599991322
+    },
+    {
+      "text": "Calculate total round 1 user 1",
+      "arrival_s": 575.720584855,
+      "started_s": 575.905063521,
+      "queue_ms": 184.47866600001817,
+      "service_ms": 238.03280200002064
+    },
+    {
+      "text": "Calculate total round 1 user 3",
+      "arrival_s": 575.744062255,
+      "started_s": 576.143214797,
+      "queue_ms": 399.15254200002437,
+      "service_ms": 216.39039599995158
+    },
+    {
+      "text": "Calculate total round 1 user 0",
+      "arrival_s": 575.7803335,
+      "started_s": 576.360038138,
+      "queue_ms": 579.7046380000666,
+      "service_ms": 248.93670699998438
+    },
+    {
+      "text": "Calculate total round 2 user 2",
+      "arrival_s": 577.574398413,
+      "started_s": 577.57440502,
+      "queue_ms": 0.006606999932046165,
+      "service_ms": 242.03387099998963
+    },
+    {
+      "text": "Calculate total round 2 user 3",
+      "arrival_s": 577.64605337,
+      "started_s": 577.817049985,
+      "queue_ms": 170.9966150000355,
+      "service_ms": 221.02908799990928
+    },
+    {
+      "text": "Calculate total round 2 user 1",
+      "arrival_s": 577.682532883,
+      "started_s": 578.059249426,
+      "queue_ms": 376.7165429999295,
+      "service_ms": 246.97750300003918
+    },
+    {
+      "text": "Calculate total round 2 user 0",
+      "arrival_s": 577.703188255,
+      "started_s": 578.353621483,
+      "queue_ms": 650.4332279999971,
+      "service_ms": 276.6197790000433
+    },
+    {
+      "text": "Calculate slow switch 1",
+      "arrival_s": 579.688126812,
+      "started_s": 579.688132507,
+      "queue_ms": 0.005695000027117203,
+      "service_ms": 1017.9388990000007
+    },
+    {
+      "text": "Calculate slow switch 3",
+      "arrival_s": 579.699945259,
+      "started_s": 580.707027755,
+      "queue_ms": 1007.0824960000664,
+      "service_ms": 1015.021944999944
+    },
+    {
+      "text": "Calculate slow switch 0",
+      "arrival_s": 579.708343309,
+      "started_s": 581.722157772,
+      "queue_ms": 2013.8144629999033,
+      "service_ms": 1020.9402090000594
+    },
+    {
+      "text": "Calculate slow switch 2",
+      "arrival_s": 579.747521683,
+      "started_s": 582.743788082,
+      "queue_ms": 2996.266399000092,
+      "service_ms": 1022.3349819999612
+    },
+    {
+      "text": "Calculate unavailable",
+      "arrival_s": 584.619043148,
+      "started_s": 584.619048726,
+      "queue_ms": 0.005578000013883866,
+      "service_ms": 200.08668399998442
+    },
+    {
+      "text": "Calculate retry",
+      "arrival_s": 585.394047993,
+      "started_s": 585.394056541,
+      "queue_ms": 0.008548000096197939,
+      "service_ms": 218.5254899999336
+    }
+  ],
+  "status": "passed",
+  "timestamp": "2026-11-01T04:23:48.815Z",
+  "source_sha256": {
+    "apps/assistant/main.py": "2600c57414c8a3ab0268422d823a9919f3b6b71ea81545d892dde19c77dec0dd",
+    "apps/assistant/static/app.js": "f972456a4ba2d372a2f0a1d6eb8f08bf825a4de5f5a9ca6df3ba00a6b4d1b48e",
+    "src/intent_mlops/assistant/catalog.py": "dd815f89db09eb1079d60d8fe30b2705af890c1ff92d8dff445ca5b53881eba7",
+    "src/intent_mlops/support/store.py": "7b6b6de31c86d52e0e29c3469c0c1af276ab60136ccceab1ae4fed8a7dafc547",
+    "tests/browser/server.py": "5ee2d7c7f47b2c43c15a1ed24aee3b0e9c60f137a788453b496bf2e03d2381b0",
+    "tests/browser/acceptance.cjs": "5420ab27a31f90b7f48d04304d6ffd6ba5a256bd5c59d1cac4018c141f3d65c6",
+    "tests/browser/intake.test.cjs": "6e74b485d4a9eeba366a75f1a9cd3efad7d78ba39daaf520f8f814af298e9db3"
+  }
+}

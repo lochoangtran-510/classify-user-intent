@@ -14,7 +14,13 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 from intent_mlops.assistant.access import scope
 from intent_mlops.assistant.activities import ActivityStore
-from intent_mlops.assistant.catalog import CAPABILITIES, CATALOG, catalog, route_request
+from intent_mlops.assistant.catalog import (
+    CAPABILITIES,
+    CATALOG,
+    catalog,
+    route_request,
+    route_selection,
+)
 from intent_mlops.assistant.http import error_response, install_http
 from intent_mlops.assistant.operations import compatibility, readiness
 from intent_mlops.assistant.security import LOCAL_ENVIRONMENTS, IdentityGateway
@@ -43,6 +49,14 @@ class Login(Payload):
 
 class Intake(Payload):
     text: str = Field(min_length=1, max_length=4096)
+    selected_flow: str | None = Field(default=None, min_length=1, max_length=100)
+
+    @field_validator("selected_flow")
+    @classmethod
+    def available_flow(cls, value):
+        if value is not None:
+            route_selection(value)
+        return value
 
     @field_validator("text")
     @classmethod
@@ -253,17 +267,23 @@ def create_assistant_app(config_path=None, *, demo_login: bool | None = None):
     @app.post("/support/api/requests")
     async def intake(payload: Intake, key: Key, request: Request, actor: Annotated[dict, Depends(customer)]):
         validate_idempotency_key(key)
-        existing = store.existing_request(actor["id"], key, payload.text)
+        selection = {"selected_flow": payload.selected_flow}
+        existing = store.existing_request(actor["id"], key, payload.text, **selection)
         if existing:
             return existing
         claim = store.claim_intake(actor["id"], key, payload.text, per_minute=per_minute,
-                                   concurrent=concurrent,
-                                   lease_seconds=max(180, container.settings.model.timeout_seconds + 60))
+                                   concurrent=None if payload.selected_flow else concurrent,
+                                   lease_seconds=max(180, container.settings.model.timeout_seconds + 60),
+                                   **selection)
         try:
             # A different worker may have completed between the fast lookup and claim.
-            existing = store.existing_request(actor["id"], key, payload.text)
+            existing = store.existing_request(actor["id"], key, payload.text, **selection)
             if existing:
                 return existing
+            if payload.selected_flow:
+                return store.save_request(actor["id"], key, payload.text,
+                                          route_selection(payload.selected_flow),
+                                          correlation_id=request.state.request_id, **selection)
             event = None
             try:
                 if compatibility(container)["status"] != "ready":
@@ -277,7 +297,7 @@ def create_assistant_app(config_path=None, *, demo_login: bool | None = None):
                 logging.getLogger(__name__).warning("Inference unavailable; accepting manual intake")
                 routing = {"version": CATALOG["version"], "kind": "UNAVAILABLE", "flow": "manual", **FLOWS["manual"]}
             return store.save_request(actor["id"], key, payload.text, routing, event,
-                                      correlation_id=request.state.request_id)
+                                      correlation_id=request.state.request_id, **selection)
         finally:
             try:
                 store.release_intake(actor["id"], key, claim)

@@ -1,0 +1,20 @@
+{
+  "report_sha256": "73b10866a79fa17049c7d9bdd83ee317354e9936e608db437906e9a33c635000",
+  "checks": [
+    "collector, workload and manifest hashes match",
+    "72 requests in exact frozen order, no errors",
+    "all responses Tesla T4 and frozen manifest",
+    "reject threshold agrees on every response",
+    "all nearest-rank quantiles independently recomputed"
+  ],
+  "samples": 24,
+  "stable_label_reject_routing_samples": 24,
+  "max_ood_score_range_across_repeats": 0.0,
+  "max_explicit_oos_score_range_across_repeats": 0.0,
+  "actual_billed_usd": null,
+  "limits": [
+    "Repeat stability of current runtime only; not vLLM parity or correctness evidence",
+    "Only one cold observation; cold p95 is not a meaningful distribution estimate",
+    "Queue unmeasured; non_model_residual includes model loading on cold request"
+  ]
+}

@@ -19,6 +19,7 @@ htmlcov/
 /reports/
 
 # Personal thesis documents and presentation exports kept locally.
+/forme/
 /*.pdf
 /*.doc
 /*.docx

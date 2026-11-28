@@ -167,7 +167,7 @@ jobs:
       - name: Scan both exact runtime images and export the tested Airflow image
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/airflow-scan.json luma-airflow:ci
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/postgres-scan.json cgr.dev/chainguard/postgres@sha256:6ff491c63a3d3295e68a09c784d96f9d337a91d1bad1feeecc78da222b858817
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/postgres-scan.json cgr.dev/chainguard/postgres@sha256:edfe8fa29bdcb03a56e60bab37f4396d7a7926d5c8626c8953da30fdae3ab522
           docker save luma-airflow:ci | gzip > reports/airflow-image.tar.gz
       - uses: actions/upload-artifact@v4
         if: always()

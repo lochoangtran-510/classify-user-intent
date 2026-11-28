@@ -54,7 +54,7 @@ def prepare(root, image, *, port=8183):
                 "interval": "10s", "timeout": "5s", "retries": 24, "start_period": "30s"}
     initialized = {"airflow-init": {"condition": "service_completed_successfully"}}
     config = {"name": "luma-background", "services": {
-        "postgres": {"image": "cgr.dev/chainguard/postgres@sha256:6ff491c63a3d3295e68a09c784d96f9d337a91d1bad1feeecc78da222b858817",
+        "postgres": {"image": "cgr.dev/chainguard/postgres@sha256:edfe8fa29bdcb03a56e60bab37f4396d7a7926d5c8626c8953da30fdae3ab522",
             "restart": "unless-stopped", "environment": {"POSTGRES_USER": "airflow",
                 "POSTGRES_PASSWORD": env["AIRFLOW_DB_PASSWORD"], "POSTGRES_DB": "airflow"},
             "volumes": [f"{root / 'postgres'}:/var/lib/postgresql/data"], "networks": ["background"],

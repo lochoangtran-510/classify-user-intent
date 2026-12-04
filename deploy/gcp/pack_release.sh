@@ -44,8 +44,14 @@ cp data/processed/clinc_cgid_90_20_20_20_v1/test_pool.jsonl \
    data/processed/clinc_cgid_90_20_20_20_v1/label_registry.json \
    "$STAGING_DIR/data/processed/clinc_cgid_90_20_20_20_v1/"
 
-mkdir -p "$STAGING_DIR/runtime/modal"
+mkdir -p "$STAGING_DIR/runtime/modal" "$STAGING_DIR/runtime/promotion"
 cp -a runtime/modal/full-stream-20260928 "$STAGING_DIR/runtime/modal/"
+for early_dir in cluster20-development stage2-backlog-development; do
+  if [ -f "runtime/promotion/$early_dir/decision.json" ]; then
+    mkdir -p "$STAGING_DIR/runtime/promotion/$early_dir"
+    cp "runtime/promotion/$early_dir/decision.json" "$STAGING_DIR/runtime/promotion/$early_dir/decision.json"
+  fi
+done
 cp "$MLFLOW_SRC" "$STAGING_DIR/runtime/mlflow.db"
 cp "$MLFLOW_SRC" "$STAGING_DIR/runtime/mlflow.db.clean-v10"
 cp -a runtime/mlartifacts "$STAGING_DIR/runtime/"

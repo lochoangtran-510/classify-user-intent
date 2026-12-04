@@ -1,0 +1,377 @@
+{
+  "schema_version": "luma-business-catalog-v1",
+  "osm_fetched_counts": {
+    "hcm_restaurants": 0,
+    "danang_restaurants": 0,
+    "danang_hotels": 0
+  },
+  "restaurants": [
+    {
+      "id": "res-hcm-01",
+      "name": "Cục Gạch Quán — Ẩm thực Việt Truyền thống",
+      "city": "TP.HCM",
+      "city_keys": [
+        "ho chi minh",
+        "hcm",
+        "sai gon",
+        "saigon",
+        "tphcm",
+        "quan 1"
+      ],
+      "address": "10 Đặng Tất, Quận 1, TP.HCM",
+      "cuisine": "Ẩm thực Việt · Gia đình",
+      "avg_price_vnd": 320000,
+      "price_label": "320.000đ / người",
+      "rating": 4.8,
+      "available_slots": [
+        "18:00",
+        "19:30",
+        "20:30"
+      ],
+      "accepts_reservations": true,
+      "review_highlight": "Không gian nhà cổ yên tĩnh, món Việt chuẩn vị, giá hợp lý ngay trung tâm Quận 1.",
+      "image_url": "/static/images/dining_hcm_1.jpg",
+      "source": "curated_osm_seed"
+    },
+    {
+      "id": "res-hcm-02",
+      "name": "Bếp Mẹ Ỉn — Bến Thành Bistro",
+      "city": "TP.HCM",
+      "city_keys": [
+        "ho chi minh",
+        "hcm",
+        "sai gon",
+        "saigon",
+        "tphcm",
+        "quan 1"
+      ],
+      "address": "136 Lê Thánh Tôn, Quận 1, TP.HCM",
+      "cuisine": "Ẩm thực Việt · Giá tốt",
+      "avg_price_vnd": 260000,
+      "price_label": "260.000đ / người",
+      "rating": 4.7,
+      "available_slots": [
+        "17:30",
+        "19:00",
+        "20:00"
+      ],
+      "accepts_reservations": true,
+      "review_highlight": "Michelin Bib Gourmand nhiều năm, mức giá rất dễ chịu, phục vụ nhanh cho nhóm 2–6 người.",
+      "image_url": "/static/images/dining_hcm_2.jpg",
+      "source": "curated_osm_seed"
+    },
+    {
+      "id": "res-hcm-03",
+      "name": "The Deck Saigon — Riverside Dining",
+      "city": "TP.HCM",
+      "city_keys": [
+        "ho chi minh",
+        "hcm",
+        "sai gon",
+        "saigon",
+        "tphcm",
+        "thao dien"
+      ],
+      "address": "38 Nguyễn Ư Dĩ, Thảo Điền, TP.HCM",
+      "cuisine": "Á – Âu · View sông Sài Gòn",
+      "avg_price_vnd": 680000,
+      "price_label": "680.000đ / người",
+      "rating": 4.9,
+      "available_slots": [
+        "18:30",
+        "20:00"
+      ],
+      "accepts_reservations": true,
+      "review_highlight": "View hoàng hôn sông Sài Gòn đẹp xuất sắc, phù hợp tiệc tối & tiếp khách.",
+      "image_url": "/static/images/cover_dining.jpg",
+      "source": "curated_osm_seed"
+    },
+    {
+      "id": "res-dn-01",
+      "name": "Hải sản Bé Mặn — Mỹ Khê Coastal",
+      "city": "Đà Nẵng",
+      "city_keys": [
+        "da nang",
+        "danang",
+        "my khe",
+        "mien trung"
+      ],
+      "address": "Lô 8 Võ Nguyên Giáp, Sơn Trà, Đà Nẵng",
+      "cuisine": "Hải sản tươi sống · View biển",
+      "avg_price_vnd": 350000,
+      "price_label": "350.000đ / người",
+      "rating": 4.8,
+      "available_slots": [
+        "18:00",
+        "19:00",
+        "20:30"
+      ],
+      "accepts_reservations": true,
+      "review_highlight": "Hải sản chọn trực tiếp tại bể, niêm yết giá rõ ràng, nhận đặt bàn ưu tiên qua Luma.",
+      "image_url": "/static/images/dining_dn_1.jpg",
+      "source": "curated_osm_seed"
+    },
+    {
+      "id": "res-dn-02",
+      "name": "Madame Lân — Sông Hàn Heritage",
+      "city": "Đà Nẵng",
+      "city_keys": [
+        "da nang",
+        "danang",
+        "song han"
+      ],
+      "address": "04 Bạch Đằng, Hải Châu, Đà Nẵng",
+      "cuisine": "Đặc sản Miền Trung · Sân vườn",
+      "avg_price_vnd": 290000,
+      "price_label": "290.000đ / người",
+      "rating": 4.8,
+      "available_slots": [
+        "17:30",
+        "19:00",
+        "20:15"
+      ],
+      "accepts_reservations": true,
+      "review_highlight": "Kiến trúc Hội An giữa lòng Đà Nẵng, có thực đơn chay & thông tin dị ứng rõ ràng.",
+      "image_url": "/static/images/dining_hcm_1.jpg",
+      "source": "curated_osm_seed"
+    }
+  ],
+  "hotels_unlocked_by_v7": [
+    {
+      "id": "htl-dn-01",
+      "name": "Sala Danang Beach Hotel 4★",
+      "city": "Đà Nẵng",
+      "city_keys": [
+        "da nang",
+        "danang",
+        "my khe"
+      ],
+      "address": "36 Lâm Hoành, Phước Mỹ, Sơn Trà, Đà Nẵng",
+      "price_label": "1.450.000đ / đêm",
+      "avg_price_vnd": 1450000,
+      "rating": 4.9,
+      "meta": "Hồ bơi vô cực nhìn biển Mỹ Khê · Miễn phí bữa sáng",
+      "image_url": "/static/images/hotel_dn_1.jpg",
+      "source": "curated_osm_seed"
+    },
+    {
+      "id": "htl-dn-02",
+      "name": "TMS Hotel Da Nang Beach 5★",
+      "city": "Đà Nẵng",
+      "city_keys": [
+        "da nang",
+        "danang",
+        "my khe"
+      ],
+      "address": "292 Võ Nguyên Giáp, Ngũ Hành Sơn, Đà Nẵng",
+      "price_label": "1.890.000đ / đêm",
+      "avg_price_vnd": 1890000,
+      "rating": 4.8,
+      "meta": "Căn hộ hướng biển · Miễn phí hủy phòng trước 24h",
+      "image_url": "/static/images/hotel_dn_2.jpg",
+      "source": "curated_osm_seed"
+    }
+  ],
+  "flights": [
+    {
+      "id": "flt-vn214",
+      "code": "VN214",
+      "airline": "Vietnam Airlines",
+      "route": "TP.HCM (SGN) → Đà Nẵng (DAD)",
+      "route_keys": [
+        "da nang",
+        "danang",
+        "dad",
+        "sgn",
+        "hcm",
+        "ho chi minh"
+      ],
+      "departure": "19:30 hôm nay",
+      "status": "Đúng giờ · Cửa G12",
+      "price_label": "1.490.000đ",
+      "carry_on_kg": "12 kg (56 × 36 × 23 cm)",
+      "image_url": "/static/images/cover_flights.jpg"
+    },
+    {
+      "id": "flt-vj632",
+      "code": "VJ632",
+      "airline": "Vietjet Air",
+      "route": "TP.HCM (SGN) → Đà Nẵng (DAD)",
+      "route_keys": [
+        "da nang",
+        "danang",
+        "dad",
+        "sgn",
+        "hcm",
+        "ho chi minh"
+      ],
+      "departure": "21:15 hôm nay",
+      "status": "Đúng giờ · Cửa G05",
+      "price_label": "1.290.000đ",
+      "carry_on_kg": "7 kg (56 × 36 × 23 cm)",
+      "image_url": "/static/images/cover_flights.jpg"
+    },
+    {
+      "id": "flt-nh892",
+      "code": "NH892",
+      "airline": "ANA All Nippon Airways",
+      "route": "TP.HCM (SGN) → Tokyo (NRT)",
+      "route_keys": [
+        "tokyo",
+        "nhat",
+        "japan",
+        "nrt",
+        "quoc te"
+      ],
+      "departure": "23:05 hôm nay",
+      "status": "Đúng giờ · Nhà ga T2",
+      "price_label": "8.950.000đ",
+      "carry_on_kg": "10 kg + 1 túi cá nhân",
+      "image_url": "/static/images/cover_flights.jpg"
+    }
+  ],
+  "cars": [
+    {
+      "id": "car-vf8",
+      "name": "VinFast VF8 Eco — Tự lái",
+      "city": "Đà Nẵng / TP.HCM",
+      "price_label": "890.000đ / ngày",
+      "rating": 4.9,
+      "meta": "Nhận xe tại sân bay · Miễn phí sạc pin 24h đầu",
+      "image_url": "/static/images/car_vf8.jpg"
+    },
+    {
+      "id": "car-m3",
+      "name": "Mazda 3 Luxury 2025 — Tự lái",
+      "city": "Đà Nẵng / TP.HCM",
+      "price_label": "690.000đ / ngày",
+      "rating": 4.8,
+      "meta": "Bao gồm bảo hiểm vật chất cơ bản · Giao xe trong 20 phút",
+      "image_url": "/static/images/cover_mobility.jpg"
+    }
+  ],
+  "policies": {
+    "carry_on": {
+      "title": "Quy định Hành lý Xách tay (Hãng nội địa & quốc tế)",
+      "summary_vi": "Vietnam Airlines: 12 kg | Vietjet & Bamboo: 7 kg | ANA đi Tokyo: 10 kg. Kích thước chuẩn tối đa 56 × 36 × 23 cm; chất lỏng ≤ 100ml/chai.",
+      "summary_en": "Vietnam Airlines: 12 kg | Vietjet & Bamboo: 7 kg | ANA to Tokyo: 10 kg. Standard cabin size limit: 56 × 36 × 23 cm; liquids ≤ 100ml per container.",
+      "image_url": "/static/images/cover_flights.jpg"
+    },
+    "apr": {
+      "title": "Biểu phí & Lãi suất Thẻ Luma Platinum",
+      "summary_vi": "Miễn lãi tối đa 45 ngày · Lãi suất chuẩn APR 18,9%/năm · Hoàn điểm 5% cho vé máy bay & nhà hàng đối tác.",
+      "summary_en": "Up to 45 interest-free days · Standard APR 18.9%/year · 5% rewards cashback on flights and partner dining.",
+      "image_url": "/static/images/cover_payment.jpg"
+    }
+  },
+  "customers": {
+    "Minh Khoa": {
+      "tier": "Luma Platinum",
+      "balance_vnd": "18.450.000đ",
+      "rewards_points": "12.400 điểm (~620.000đ)",
+      "card_masked": "Visa Platinum •••• 4821",
+      "card_limit": "80.000.000đ",
+      "active_order": {
+        "code": "LUMA-VN214",
+        "item": "Vé khứ hồi SGN ↔ DAD (Vietnam Airlines VN214)",
+        "status": "Đã xuất vé điện tử · Khởi hành 19:30 hôm nay",
+        "price_label": "2.450.000đ"
+      },
+      "active_reservation": {
+        "code": "RES-902",
+        "venue": "Hải sản Bé Mặn — Đà Nẵng",
+        "slot": "19:30 tối nay · Bàn 4 khách"
+      },
+      "recent_transactions": [
+        "2.450.000đ · Vietnam Airlines SGN–DAD (14:10 hôm nay)",
+        "680.000đ · Cục Gạch Quán Q.1 (Hôm qua)"
+      ]
+    },
+    "Ngọc Hân": {
+      "tier": "Luma Gold",
+      "balance_vnd": "9.200.000đ",
+      "rewards_points": "5.800 điểm (~290.000đ)",
+      "card_masked": "Mastercard Gold •••• 9104",
+      "card_limit": "50.000.000đ",
+      "active_order": {
+        "code": "LUMA-VJ632",
+        "item": "Vé bay HAN → DAD (Vietjet VJ632)",
+        "status": "Đã hoàn tất chuyến bay · Đang tra soát hành lý ký gửi",
+        "price_label": "1.290.000đ"
+      },
+      "active_reservation": {
+        "code": "RES-811",
+        "venue": "Madame Lân — Sông Hàn",
+        "slot": "20:00 tối nay · Bàn 2 khách"
+      },
+      "recent_transactions": [
+        "1.290.000đ · Vietjet Air HAN–DAD (Hôm nay)"
+      ]
+    },
+    "Đức Mạnh": {
+      "tier": "Luma Silver",
+      "balance_vnd": "6.750.000đ",
+      "rewards_points": "3.100 điểm (~155.000đ)",
+      "card_masked": "Visa Classic •••• 3319",
+      "card_limit": "30.000.000đ",
+      "active_order": {
+        "code": "LUMA-CAR09",
+        "item": "Thuê xe Mazda 3 tự lái 2 ngày tại Đà Nẵng",
+        "status": "Đã xác nhận nhận xe tại sân bay DAD",
+        "price_label": "1.380.000đ"
+      },
+      "active_reservation": {
+        "code": "RES-774",
+        "venue": "Hải sản Bé Mặn — Mỹ Khê",
+        "slot": "19:00 tối nay · Bàn 4 khách"
+      },
+      "recent_transactions": [
+        "1.380.000đ · Luma Mobility Đà Nẵng (Hôm qua)"
+      ]
+    },
+    "Minh Anh": {
+      "tier": "Luma Gold",
+      "balance_vnd": "14.800.000đ",
+      "rewards_points": "8.250 điểm (~412.500đ)",
+      "card_masked": "Visa Gold •••• 6712",
+      "card_limit": "60.000.000đ",
+      "active_order": {
+        "code": "LUMA-NH892",
+        "item": "Vé bay SGN → Tokyo (ANA All Nippon Airways NH892)",
+        "status": "Đã xuất vé điện tử · Khởi hành 23:05 hôm nay",
+        "price_label": "8.950.000đ"
+      },
+      "active_reservation": {
+        "code": "RES-645",
+        "venue": "The Deck Saigon — Riverside Dining",
+        "slot": "18:30 tối nay · Bàn 2 khách"
+      },
+      "recent_transactions": [
+        "8.950.000đ · ANA All Nippon Airways SGN–NRT (Sáng nay)",
+        "520.000đ · Bếp Mẹ Ỉn Q.1 (2 ngày trước)"
+      ]
+    },
+    "Hoàng Nam": {
+      "tier": "Luma Platinum",
+      "balance_vnd": "24.100.000đ",
+      "rewards_points": "15.600 điểm (~780.000đ)",
+      "card_masked": "Mastercard Platinum •••• 2085",
+      "card_limit": "100.000.000đ",
+      "active_order": {
+        "code": "LUMA-VF802",
+        "item": "Thuê xe VinFast VF8 tự lái 3 ngày tại Đà Nẵng",
+        "status": "Đã xác nhận nhận xe tại sân bay DAD · Miễn phí sạc 24h",
+        "price_label": "2.670.000đ"
+      },
+      "active_reservation": {
+        "code": "RES-518",
+        "venue": "Cục Gạch Quán — Quận 1",
+        "slot": "19:30 tối nay · Bàn 6 khách"
+      },
+      "recent_transactions": [
+        "2.670.000đ · Luma Mobility VinFast VF8 (Hôm nay)",
+        "1.490.000đ · Vietnam Airlines SGN–DAD (Hôm qua)"
+      ]
+    }
+  }
+}

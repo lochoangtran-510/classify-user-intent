@@ -4,10 +4,91 @@ Khung MLOps cho phân loại intent open-world bằng Qwen3-4B QLoRA. Project c�
 miễn phí tại local, đồng thời có pipeline thật để train V0 và continual-fine-tune candidate từ
 adapter champion trên Kaggle.
 
-Trạng thái bàn giao **01/11/2026**: [Luma — hiện trạng, bằng chứng và giới hạn](docs/luma-status.md).
-M3/M6 đã nghiệm thu cho demo theo phiên; M7 đóng với kết luận không thay runtime.
-Bản sửa giao diện và chọn chức năng thủ công trong lần bàn giao này được kiểm thử local,
-chưa triển khai lên VM.
+## Ứng dụng Demo chính: Luma Travel & Dining — Social Care & Continual MLOps Hub
+
+Kiến trúc tách bạch Model-as-a-Service (giữ nguyên 100% Luma v1 và toàn bộ test cũ) gồm 3 cổng
+phân quyền theo vai trò:
+
+- **Cổng Khách hàng (`http://127.0.0.1:8010/`):** Cửa hàng Du lịch, Ẩm thực, Thuê xe & Ưu đãi thẻ
+  hỗ trợ bình luận công khai song ngữ `EN/VI` (tầng dịch `VI → EN` 3 cấp + fallback offline),
+  nhắn tin riêng bảo mật (`DM`), tự động bảo vệ quyền riêng tư (`Privacy Redirect` + ẩn danh PII +
+  `Opt-out`), Rich Cards lưu đặt chỗ thật vào SQLite (`BK-xxxx`).
+- **Bàn Nhân viên CSKH (`http://127.0.0.1:8010/staff` — yêu cầu RBAC `staff` / `mlops_admin`):**
+  Hộp thư đa kênh hợp nhất, phản hồi tay gửi thẳng tới khách hàng, hàng đợi Ticket SLA (cập nhật
+  trạng thái & ghi chú xử lý), Social Listening & Radar gom cụm OOD (`fastembed_local`) có mở rộng
+  xem/duyệt từng mẫu lẻ hoặc duyệt cụm 1-click.
+- **Trung tâm MLOps (`http://127.0.0.1:8010/mlops` — yêu cầu RBAC `mlops_admin`):** Biểu đồ
+  thực nghiệm 6.000 request (24 cửa sổ) + bảng 7 vòng G1–G5 nối 1-1 sang MLflow UI, kiểm định
+  M7 vLLM Parity Gate (`NO-GO`), giám sát Latency P50/P95 & tỷ lệ fallback (`/metrics` chuẩn
+  Prometheus), công tắc `Modal GPU ↔ Offline Local Fallback`, đối chứng `Static V0 vs Champion`,
+  bộ kiểm thử 250 câu không rò rỉ dữ liệu (`clinc150_raw_train_unused`, 0% trùng lặp với
+  `validation_pool`/`test_pool`), vòng lặp Live CT (đóng gói Snapshot bất biến trên đĩa + 5 cổng
+  G1–G5 + ghi live MLflow + 1-Click Rollback khôi phục `@champion`/`@rollback`) và Auto-Scheduler.
+
+### Khởi chạy nhanh bằng Docker Compose
+
+Chế độ mặc định kèm **Modal GPU T4 thật** (tự fallback an toàn khi mất mạng):
+
+```bash
+docker compose -f compose.demo.yaml -f compose.demo-modal.yaml up -d --build --wait
+```
+
+Chế độ chạy hoàn toàn **local / không cần Modal token**:
+
+```bash
+docker compose -f compose.demo.yaml up -d --build --wait
+```
+
+Bật kèm **Airflow UI** (cổng `8183`, tùy chọn khi trình chiếu DAG `luma_continual_lifecycle`):
+
+```bash
+docker compose -f compose.demo.yaml --profile airflow --env-file airflow.env up -d
+```
+
+- **Website Demo:** `http://127.0.0.1:8010/` (`/` · `/staff` · `/mlops` · `/metrics`)
+- **MLflow UI (đủ 0 → 6.000 request + Live runs):** `http://127.0.0.1:5001`
+- **Tài khoản RBAC phiên demo** (có nút đăng nhập nhanh trên modal; tắt bằng `SOCIAL_CARE_ENFORCE_RBAC=0`):
+  - CSKH (`staff`): `staff@luma.vn` / `luma-staff`
+  - MLOps Admin (`mlops_admin`): `mlops@luma.vn` / `luma-admin`
+- **Đồng bộ MLflow đầy đủ & nạp/kiểm tra lại dữ liệu demo:**
+
+```bash
+.venv/bin/python -m pipelines.sync_mlflow_full_stream
+.venv/bin/python -m pipelines.build_trigger_test_pack
+.venv/bin/python -m pipelines.seed_social_care_demo --reset
+.venv/bin/python -m pipelines.smoke_social_care --base-url http://127.0.0.1:8010
+```
+
+- **Kiểm thử End-to-End bằng CMD (Đủ 4/4 Trigger → Gọi Kaggle 2x Tesla T4 GPU → G1–G5 → Tự động Promote lên MLflow & Web UI):**
+
+```bash
+# 1) Chạy THẬT trên Kaggle 2x Tesla T4 GPU (bắt buộc world_size=2, hiển thị tiến trình & ETA từng phút):
+.venv/bin/python pipelines/demo_live_retrain_kaggle.py --mode kaggle_live
+
+# 2) Chạy THẬT đầy đủ 2 Kaggle 2x T4 job (Train QLoRA 2xT4 + Paired Bootstrap Eval 2xT4):
+.venv/bin/python pipelines/demo_live_retrain_kaggle.py --mode kaggle_live --eval-mode paired_kaggle
+
+# 3) Chạy kiểm thử nhanh chế độ mock (~15 giây, không tốn quota Kaggle GPU) để xác nhận toàn bộ UI & MLflow:
+.venv/bin/python pipelines/demo_live_retrain_kaggle.py --mode mock
+```
+
+- **Sao lưu nóng SQLite WAL (`demo.db` & `mlflow.db`) + Kiểm chứng khôi phục SHA-256 & Reset sạch giữa các phiên demo:**
+
+```bash
+# Sao lưu nóng & kiểm chứng khôi phục (0 mất dữ liệu, khớp SHA-256 & khóa ngoại):
+.venv/bin/python -m pipelines.backup_social_care backup --tag rehearsal
+.venv/bin/python -m pipelines.backup_social_care verify --bundle runtime/social_care/backups/rehearsal
+
+# Reset nhanh Web Demo + trả @champion về V6 (giữ lịch sử MLflow):
+.venv/bin/python pipelines/reset_demo_clean.py
+
+# Reset sạch tuyệt đối cả MLflow UI về đúng 10 mốc gốc v1..v10 (giữ cache V6):
+.venv/bin/python pipelines/reset_demo_clean.py --reset-mlflow
+```
+
+- **Triển khai trực tuyến lên GCP `e2-medium` (HTTPS tự động + MLflow `/mlflow/` + Modal GPU T4):** xem hướng dẫn từng bước tại [`docs/deploy-gcp-e2-medium.md`](docs/deploy-gcp-e2-medium.md) và cấu hình [`compose.gcp.yaml`](compose.gcp.yaml).
+
+---
 
 ## Những phần đã chạy
 

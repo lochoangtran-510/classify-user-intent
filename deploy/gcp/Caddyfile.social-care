@@ -1,0 +1,21 @@
+{$PUBLIC_SITE_ADDRESS::80} {
+	encode gzip zstd
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+		-Server
+	}
+
+	@mlflow_root path /mlflow
+	redir @mlflow_root /mlflow/ 308
+
+	handle /mlflow/* {
+		reverse_proxy mlflow:5000
+	}
+
+	handle {
+		reverse_proxy social-care:8010
+	}
+}

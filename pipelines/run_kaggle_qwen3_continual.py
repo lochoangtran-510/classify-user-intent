@@ -75,6 +75,9 @@ def prepare_job(
     destination: Path,
     promotion_policy: Path | None = None,
     promotion_draft: Path = DEFAULT_PROMOTION_DRAFT,
+    require_multi_gpu: bool = False,
+    logging_steps: int | None = None,
+    epochs_override: int | None = None,
 ) -> Path:
     TrainingInputContract().validate(snapshot)
     preflight = (
@@ -130,7 +133,7 @@ def prepare_job(
         },
         "training": {
             "seed": 42,
-            "epochs": hyper["epochs"],
+            "epochs": int(epochs_override) if epochs_override is not None else hyper["epochs"],
             "learning_rate": hyper["learning_rate"],
             "weight_decay": 0.01,
             "warmup_ratio": 0.05,
@@ -139,6 +142,8 @@ def prepare_job(
             "per_device_eval_batch_size": hyper["batch_size_per_gpu"],
             "gradient_accumulation_steps": hyper["gradient_accumulation_steps"],
             "eval_steps": eval_steps,
+            **({"require_multi_gpu": True} if require_multi_gpu else {}),
+            **({"logging_steps": int(logging_steps)} if logging_steps is not None else {}),
         },
         "checkpoint_selection": training_policy["checkpoint_selection"],
         "training_policy_sha256": snapshot_manifest["training_policy_sha256"],

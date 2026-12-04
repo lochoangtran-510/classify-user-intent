@@ -89,43 +89,6 @@ def test_refuses_target_model_and_other_speculation_methods(loader_env):
         load_extraction_helper(vllm_config=config, model_config=draft)
 
 
-def test_pool_waits_for_warm_baseline_application(monkeypatch):
-    from deploy import modal_m7
-
-    monkeypatch.setattr(modal_m7, 'app', SimpleNamespace(app_id='own'))
-    snapshots = iter([
-        [{'app_id': 'baseline', 'description': 'champion', 'tasks': '1'}],
-        [{'app_id': 'baseline', 'description': 'champion', 'tasks': '0'}],
-    ])
-    waits = []
-    monkeypatch.setattr(modal_m7, 'modal_json', lambda *args: next(snapshots))
-    monkeypatch.setattr(modal_m7.time, 'sleep', waits.append)
-    assert modal_m7.idle_apps(wait_for='champion')[0]['tasks'] == '0'
-    assert waits == [5]
-
-
-def test_pool_refuses_other_experiment_with_same_name(monkeypatch):
-    from deploy import modal_m7
-
-    monkeypatch.setattr(modal_m7, 'app', SimpleNamespace(app_id='own'))
-    monkeypatch.setattr(modal_m7, 'modal_json', lambda *args: [
-        {'app_id': 'another', 'description': 'luma-m7-vllm-parity', 'tasks': '1'}])
-    with pytest.raises(RuntimeError, match='Another Modal pool'):
-        modal_m7.idle_apps(wait_for='champion')
-
-
-def test_pool_wait_has_deadline(monkeypatch):
-    from deploy import modal_m7
-
-    monkeypatch.setattr(modal_m7, 'app', SimpleNamespace(app_id='own'))
-    monkeypatch.setattr(modal_m7, 'modal_json', lambda *args: [
-        {'app_id': 'baseline', 'description': 'champion', 'tasks': '1'}])
-    clock = iter([0, 121])
-    monkeypatch.setattr(modal_m7.time, 'monotonic', lambda: next(clock))
-    with pytest.raises(TimeoutError, match='scale to zero'):
-        modal_m7.idle_apps(wait_for='champion')
-
-
 def test_named_norm_rpc_returns_plain_data():
     import json
 

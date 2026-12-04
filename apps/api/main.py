@@ -15,8 +15,6 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from starlette.responses import HTMLResponse, RedirectResponse
 
-from intent_mlops.assistant.http import error_response, install_http
-from intent_mlops.assistant.security import IdentityGateway, core_permission
 from intent_mlops.bootstrap import build_container
 from intent_mlops.config import PROJECT_ROOT
 from intent_mlops.deployment.manager import DeploymentManager
@@ -27,7 +25,6 @@ from intent_mlops.inference.gateway import RemoteInferenceError
 from intent_mlops.orchestration.retraining import RetrainingOrchestrator
 from intent_mlops.registry.factory import build_model_registry
 from intent_mlops.simulation.live_stream import LiveStreamController
-from intent_mlops.support.store import SupportError, SupportStore, fingerprint
 from intent_mlops.training.fake_backend import FakeTrainingBackend
 
 DASHBOARD_PATH = Path(__file__).parents[1] / "dashboard" / "index.html"
@@ -72,10 +69,6 @@ class StreamRateRequest(BaseModel):
 
 def create_app(config_path: str | None = None, *, enable_stream: bool = True) -> FastAPI:
     container = build_container(config_path)
-    identity_gateway = IdentityGateway.from_environment(container.settings.environment)
-    auth_store = SupportStore(container.repository) if identity_gateway else None
-    if identity_gateway:
-        identity_gateway.provision(auth_store)
     deployment_manager = DeploymentManager(container.settings.paths.deployment_pointer)
     controller = None
 
@@ -87,26 +80,6 @@ def create_app(config_path: str | None = None, *, enable_stream: bool = True) ->
 
     app = FastAPI(title=container.settings.name, version="0.1.0", lifespan=lifespan)
     app.state.container = container
-    app.state.identity_gateway = identity_gateway
-
-    @app.middleware("http")
-    async def protect_core(request, call_next):
-        permission = core_permission(request.url.path, request.method)
-        if identity_gateway and permission:
-            try:
-                origin = request.headers.get("origin")
-                if request.method not in {"GET", "HEAD", "OPTIONS"} and origin and origin != identity_gateway.config.get("public_origin"):
-                    raise SupportError(403, "Nguồn yêu cầu không hợp lệ", "FORBIDDEN")
-                authorization = request.headers.get("authorization", "")
-                actor = await identity_gateway.authenticate(authorization[7:] if authorization.startswith("Bearer ") else "")
-                if permission not in actor["scopes"]:
-                    raise SupportError(403, "Không có quyền truy cập API này", "FORBIDDEN")
-                request.state.actor = actor
-            except SupportError as exc:
-                return error_response(request.state.request_id, exc.status, str(exc), exc.code)
-        return await call_next(request)
-
-    install_http(app, secure=identity_gateway is not None)
     dashboard_html = DASHBOARD_PATH.read_text(encoding="utf-8")
 
     @lru_cache(maxsize=1)
@@ -298,8 +271,6 @@ def create_app(config_path: str | None = None, *, enable_stream: bool = True) ->
 
     @app.get("/health")
     async def health() -> dict:
-        if identity_gateway:
-            return {"status": "ok"}
         return {
             "status": "ok",
             "environment": container.settings.environment,
@@ -311,39 +282,28 @@ def create_app(config_path: str | None = None, *, enable_stream: bool = True) ->
     @app.post("/predict", response_model=PredictResponse)
     async def predict(
         request: PredictRequest,
-        http_request: Request,
         idempotency_key: Annotated[
             str | None, Header(min_length=1, max_length=128, pattern=r"^[!-~]+$")
         ] = None,
     ) -> PredictResponse:
         if controller and controller.state().get("session_id"):
             raise HTTPException(status_code=409, detail="Close the stream view before manual requests")
-        claim = None
-        event = None
-        if identity_gateway:
-            if not idempotency_key:
-                raise HTTPException(422, "Idempotency-Key is required")
-            actor = http_request.state.actor
-            effective_key = "principal:" + fingerprint([actor["id"], idempotency_key])
-            event = container.prediction_service.cached_prediction(request.text, idempotency_key=effective_key)
-            if event is None:
-                claim = auth_store.claim_intake(actor["id"], idempotency_key, request.text)
-        else:
-            effective_key = idempotency_key
         try:
-            if event is None:
-                event = await asyncio.to_thread(
-                    container.prediction_service.predict, request.text, idempotency_key=effective_key,
-                )
-        except (IdempotencyConflict, PredictionInProgress):
-            raise
+            event = await asyncio.to_thread(
+                container.prediction_service.predict,
+                request.text,
+                idempotency_key=idempotency_key,
+            )
+        except PredictionInProgress as exc:
+            raise HTTPException(
+                status_code=409, detail=str(exc), headers={"Retry-After": "1"}
+            ) from exc
+        except IdempotencyConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         except RemoteInferenceError as exc:
             raise HTTPException(status_code=503, detail="Inference dependency unavailable") from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        finally:
-            if claim:
-                auth_store.release_intake(actor["id"], idempotency_key, claim)
         prediction = event.prediction
         return PredictResponse(
             event_id=event.event_id,

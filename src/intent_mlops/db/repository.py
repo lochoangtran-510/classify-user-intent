@@ -8,8 +8,6 @@ from time import time
 from typing import Any
 from uuid import uuid4
 
-from intent_mlops.assistant.telemetry import SCHEMA as METRICS_SCHEMA
-from intent_mlops.assistant.telemetry import DBMetrics, ObservedConnection
 from intent_mlops.domain import (
     MonitoringMetrics,
     PredictionEvent,
@@ -17,6 +15,8 @@ from intent_mlops.domain import (
     RegisteredModel,
 )
 from intent_mlops.idempotency import IdempotencyConflict, PredictionInProgress
+from intent_mlops.ops.telemetry import SCHEMA as METRICS_SCHEMA
+from intent_mlops.ops.telemetry import DBMetrics, ObservedConnection
 from intent_mlops.retraining.lineage import SCHEMA as LINEAGE_SCHEMA
 from intent_mlops.retraining.review_selection import ReviewSelection
 
@@ -147,6 +147,7 @@ class SQLiteRepository:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         connection.execute("PRAGMA journal_mode = WAL")
+        connection.execute("PRAGMA busy_timeout = 5000")
         return connection
 
     def initialize(self) -> None:
@@ -366,6 +367,83 @@ class SQLiteRepository:
                 )
             )
         return events
+
+    def list_prediction_events_after(
+        self,
+        *,
+        model_version: str,
+        after_rowid: int = 0,
+        limit: int = 250,
+    ) -> list[tuple[int, PredictionEvent]]:
+        """Read non-overlapping prediction events in strict insertion order for one champion."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT rowid AS _rowid, * FROM prediction_events "
+                "WHERE model_version = ? AND rowid > ? ORDER BY rowid ASC LIMIT ?",
+                (model_version, after_rowid, limit),
+            ).fetchall()
+
+        results: list[tuple[int, PredictionEvent]] = []
+        for row in rows:
+            prediction = PredictionResult(
+                predicted_domain=row["predicted_domain"],
+                predicted_intent=row["predicted_intent"],
+                confidence=float(row["confidence"]),
+                probabilities=json.loads(row["probabilities_json"]),
+                model_version=row["model_version"],
+                schema_version=row["schema_version"],
+                latency_ms=row["latency_ms"],
+                server_latency_ms=row["server_latency_ms"],
+                cold_start=bool(row["cold_start"]) if row["cold_start"] is not None else None,
+            )
+            results.append(
+                (
+                    int(row["_rowid"]),
+                    PredictionEvent(
+                        event_id=row["id"],
+                        timestamp=row["timestamp"],
+                        text=row["text"],
+                        prediction=prediction,
+                        ood_score=float(row["ood_score"]),
+                        is_ood=bool(row["is_ood"]),
+                        review_status=row["review_status"],
+                    ),
+                )
+            )
+        return results
+
+    def list_reviewed_records(
+        self,
+        *,
+        model_version: str | None = None,
+        review_result: str | None = None,
+        event_ids: list[str] | tuple[str, ...] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Read completed review_queue rows joined with prediction_events."""
+        clauses = ["q.status = 'REVIEWED'"]
+        params: list[Any] = []
+        if model_version is not None:
+            clauses.append("e.model_version = ?")
+            params.append(model_version)
+        if review_result is not None:
+            clauses.append("q.review_result = ?")
+            params.append(review_result)
+        if event_ids is not None:
+            if not event_ids:
+                return []
+            placeholders = ",".join("?" for _ in event_ids)
+            clauses.append(f"q.event_id IN ({placeholders})")
+            params.extend(event_ids)
+        where = " AND ".join(clauses)
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT q.*, e.text, e.predicted_intent, e.predicted_domain, "
+                "e.model_version, e.schema_version, e.timestamp AS event_timestamp "
+                "FROM review_queue q JOIN prediction_events e ON e.id = q.event_id "
+                f"WHERE {where} ORDER BY q.reviewed_at ASC, q.id ASC",
+                params,
+            ).fetchall()
+        return [dict(row) for row in rows]
 
     def list_reviews(self, limit: int = 100) -> list[dict[str, Any]]:
         with self._connect() as connection:

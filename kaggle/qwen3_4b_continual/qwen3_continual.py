@@ -100,12 +100,24 @@ def _find_parent_adapter() -> Path:
     raise RuntimeError("Cannot locate the hash-verified champion adapter in Kaggle inputs")
 
 
+def _emit_progress(phase: str, **fields: Any) -> None:
+    payload = {"phase": phase, **fields}
+    print(f"[PROGRESS] {json.dumps(payload, ensure_ascii=False, sort_keys=True)}", flush=True)
+
+
 def _launch_workers() -> None:
     import torch
 
     gpu_count = torch.cuda.device_count()
+    device_names = [torch.cuda.get_device_name(idx) for idx in range(gpu_count)] if gpu_count > 0 else []
+    require_multi_gpu = bool(CONFIG.get("training", {}).get("require_multi_gpu", False))
+    _emit_progress("gpu_check", gpus=gpu_count, devices=device_names, require_multi_gpu=require_multi_gpu, pct=10.0)
     if not torch.cuda.is_available() or gpu_count < 1:
         raise RuntimeError("Kaggle did not attach a CUDA GPU")
+    if require_multi_gpu and gpu_count < 2:
+        raise RuntimeError(
+            f"Multi-GPU (2x T4) is required, but Kaggle only attached {gpu_count} GPU(s): {device_names}"
+        )
     command = [sys.executable, str(Path(__file__).resolve()), "--worker"]
     if gpu_count > 1:
         command = [
@@ -127,7 +139,7 @@ def _launch_workers() -> None:
         ]
     environment = os.environ.copy()
     environment["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
-    print(f"Launching continual training on {gpu_count} GPU(s): {' '.join(command)}")
+    print(f"Launching continual training on {gpu_count} GPU(s) ({device_names}): {' '.join(command)}", flush=True)
     subprocess.check_call(command, env=environment)
 
 
@@ -147,6 +159,7 @@ def _worker() -> None:
         EarlyStoppingCallback,
         EvalPrediction,
         Trainer,
+        TrainerCallback,
         TrainingArguments,
         set_seed,
     )
@@ -256,6 +269,14 @@ def _worker() -> None:
         bnb_4bit_use_double_quant=True,
         bnb_4bit_compute_dtype=torch.float16,
     )
+    if is_main:
+        _emit_progress(
+            "load_model",
+            world_size=world_size,
+            train_samples=len(training_rows),
+            val_samples=len(validation_rows),
+            pct=14.0,
+        )
     base_model = AutoModelForCausalLM.from_pretrained(
         model_id,
         revision=revision,
@@ -403,13 +424,78 @@ def _worker() -> None:
         load_best_model_at_end=True,
         metric_for_best_model="eval_checkpoint_score",
         greater_is_better=True,
-        logging_steps=20,
+        logging_steps=int(train_config.get("logging_steps", 20)),
         report_to="none",
         remove_unused_columns=False,
         ddp_find_unused_parameters=False,
         seed=seed,
         data_seed=seed,
     )
+
+    class _ProgressReporterCallback(TrainerCallback):
+        def __init__(self) -> None:
+            self._t0 = time.time()
+
+        def on_train_begin(self, args, state, control, **kwargs):
+            self._t0 = time.time()
+            if is_main:
+                _emit_progress(
+                    "train_start",
+                    max_steps=int(state.max_steps),
+                    total_epochs=float(args.num_train_epochs),
+                    world_size=world_size,
+                    pct=18.0,
+                )
+
+        def on_log(self, args, state, control, logs=None, **kwargs):
+            if not is_main or not logs:
+                return
+            elapsed = max(0.1, time.time() - self._t0)
+            step = int(state.global_step)
+            max_steps = max(1, int(state.max_steps))
+            frac = min(1.0, step / max_steps)
+            eta_s = (elapsed / frac - elapsed) if frac > 0.02 else None
+            pct = 18.0 + frac * 72.0
+            if "eval_old_macro_f1" in logs:
+                _emit_progress(
+                    "eval_checkpoint",
+                    step=step,
+                    max_steps=max_steps,
+                    epoch=round(float(logs.get("epoch", 0.0)), 3),
+                    total_epochs=float(args.num_train_epochs),
+                    old_f1=round(float(logs.get("eval_old_macro_f1", 0.0)), 4),
+                    new_f1=round(float(logs.get("eval_new_macro_f1", 0.0)), 4),
+                    harmonic_f1=round(float(logs.get("eval_harmonic_old_new_macro_f1", 0.0)), 4),
+                    elapsed_s=round(elapsed, 1),
+                    eta_s=round(eta_s, 1) if eta_s is not None else None,
+                    world_size=world_size,
+                    pct=round(pct, 1),
+                )
+            elif "loss" in logs:
+                _emit_progress(
+                    "train_step",
+                    step=step,
+                    max_steps=max_steps,
+                    epoch=round(float(logs.get("epoch", 0.0)), 3),
+                    total_epochs=float(args.num_train_epochs),
+                    loss=round(float(logs["loss"]), 4),
+                    elapsed_s=round(elapsed, 1),
+                    eta_s=round(eta_s, 1) if eta_s is not None else None,
+                    world_size=world_size,
+                    pct=round(pct, 1),
+                )
+
+        def on_train_end(self, args, state, control, **kwargs):
+            if is_main:
+                _emit_progress(
+                    "final_predict",
+                    step=int(state.global_step),
+                    max_steps=int(state.max_steps),
+                    elapsed_s=round(time.time() - self._t0, 1),
+                    world_size=world_size,
+                    pct=91.0,
+                )
+
     trainer = GenerativeValidationTrainer(
         model=model,
         args=args,
@@ -423,7 +509,8 @@ def _worker() -> None:
                     CONFIG["checkpoint_selection"]["early_stopping_patience"]
                 ),
                 early_stopping_threshold=0.001,
-            )
+            ),
+            _ProgressReporterCallback(),
         ],
     )
 
@@ -518,7 +605,17 @@ def _worker() -> None:
         _write_json(BUNDLE_DIR / "label_schema.json", schema)
         _write_json(BUNDLE_DIR / "train_metrics.json", train_result.metrics)
         pd.DataFrame(prediction_rows).to_parquet(BUNDLE_DIR / "predictions.parquet", index=False)
-        print(json.dumps({"bundle": str(BUNDLE_DIR), "metrics": metrics}, indent=2))
+        _emit_progress(
+            "done",
+            world_size=world_size,
+            training_time_sec=round(training_time, 1),
+            peak_vram_gb=round(peak_vram, 2),
+            old_intent_f1=round(old_f1, 4),
+            new_intent_f1=round(new_f1, 4),
+            harmonic_f1=round(harmonic, 4),
+            pct=100.0,
+        )
+        print(json.dumps({"bundle": str(BUNDLE_DIR), "metrics": metrics}, indent=2), flush=True)
     trainer.accelerator.wait_for_everyone()
 
 
@@ -529,7 +626,9 @@ def main() -> None:
     if args.worker:
         _worker()
         return
+    _emit_progress("materialize_snapshot", pct=2.0)
     _materialize_snapshot()
+    _emit_progress("install_deps", pct=5.0)
     _install_dependencies()
     _launch_workers()
 

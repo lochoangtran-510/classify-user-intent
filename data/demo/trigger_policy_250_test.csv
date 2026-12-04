@@ -1,0 +1,251 @@
+text,post_id,author,channel,label,sample_id
+when will we begin to board my scheduled flight,post-travel-flights,Alex Nguyen,public_comment,flight_status,clinc_train_unused_01603
+"if i fly american to los angeles, how many carry ons am i allowed",post-travel-flights,Sophia Tran,public_comment,carry_on,clinc_train_unused_06000
+id like to rent a ford in denver colorado between january 1st to the 3rd,post-mobility-car,Daniel Le,public_comment,car_rental,clinc_train_unused_14121
+"help, i lost my luggage",post-travel-flights,Emily Pham,private_dm,lost_luggage,clinc_train_unused_04235
+can i make a reservation for redrobin,post-dining-fine,Liam Hoang,public_comment,accept_reservations,clinc_train_unused_09300
+i need a bed in brownsburg near walmart from apil 4th until the 5th,post-travel-flights,Chloe Vo,public_comment,book_hotel,clinc_train_unused_10600
+do people like the donuts at tgi,post-dining-fine,Marcus Bui,public_comment,restaurant_reviews,clinc_train_unused_08000
+tell me where to go since i want to eat out tonight,post-dining-fine,Hannah Do,public_comment,restaurant_suggestion,clinc_train_unused_03501
+track my package please,post-payment-cards,Lan Phuong,private_dm,order_status,clinc_train_unused_09401
+why did my card not get accepted there,post-payment-cards,Tuan Kiet,private_dm,card_declined,clinc_train_unused_14901
+how do you report a burned debit card,post-payment-cards,Gia Huy,private_dm,damaged_card,clinc_train_unused_07901
+my visa was stolen,post-payment-cards,Minh Thu,private_dm,report_lost_card,clinc_train_unused_07013
+i need a room in indianapolis near the track from may 2nd through the 5th,post-travel-flights,Alex Nguyen,public_comment,book_hotel,clinc_train_unused_10601
+savings account balance at chase bank please,post-payment-cards,Sophia Tran,private_dm,balance,clinc_train_unused_02500
+how's everything,post-travel-flights,Daniel Le,public_comment,greeting,clinc_train_unused_11800
+"i really appreciate your help, thank you",post-travel-flights,Emily Pham,public_comment,thank_you,clinc_train_unused_06502
+whats the status of my frontier flight,post-travel-flights,Liam Hoang,public_comment,flight_status,clinc_train_unused_01604
+how many carry ons will american let me take for a flight to los vegas,post-travel-flights,Chloe Vo,public_comment,carry_on,clinc_train_unused_06001
+can you make reservations at hodak's,post-dining-fine,Marcus Bui,public_comment,accept_reservations,clinc_train_unused_09306
+i need lodging in lizton near the ice cream parlor from may 3rd until the 8th,post-travel-flights,Hannah Do,public_comment,book_hotel,clinc_train_unused_10602
+are the donuts at tgi well reviewed,post-dining-fine,Lan Phuong,public_comment,restaurant_reviews,clinc_train_unused_08001
+what's a good place to eat chinese in san francisco,post-dining-fine,Tuan Kiet,public_comment,restaurant_suggestion,clinc_train_unused_03521
+i need to track my package,post-payment-cards,Gia Huy,private_dm,order_status,clinc_train_unused_09403
+please tell me why did my card not get accepted,post-payment-cards,Minh Thu,private_dm,card_declined,clinc_train_unused_14902
+report my burned card to the company,post-payment-cards,Alex Nguyen,private_dm,damaged_card,clinc_train_unused_07903
+check chase bank for my checking balance,post-payment-cards,Sophia Tran,private_dm,balance,clinc_train_unused_02501
+need a place to crash in elizabeth near the refinery from june 4th until the 9th,post-travel-flights,Daniel Le,public_comment,book_hotel,clinc_train_unused_10603
+how are things going,post-travel-flights,Emily Pham,public_comment,greeting,clinc_train_unused_11801
+i want to thank you for helping,post-travel-flights,Liam Hoang,public_comment,thank_you,clinc_train_unused_06505
+what is the arrival time for my flight,post-travel-flights,Chloe Vo,public_comment,flight_status,clinc_train_unused_01606
+how my carry ons does spirit airlines allow me for a flight to dallas,post-travel-flights,Marcus Bui,public_comment,carry_on,clinc_train_unused_06004
+tell me if per se in nyc takes reservations,post-dining-fine,Hannah Do,public_comment,accept_reservations,clinc_train_unused_09307
+how are the donuts reviews at tgi,post-dining-fine,Lan Phuong,public_comment,restaurant_reviews,clinc_train_unused_08002
+i need a place to stay in newark near a bodega from may 2nd through the 4th,post-travel-flights,Tuan Kiet,public_comment,book_hotel,clinc_train_unused_10604
+what's going on with my order,post-payment-cards,Gia Huy,private_dm,order_status,clinc_train_unused_09404
+why did my card not get accepted then,post-payment-cards,Minh Thu,private_dm,card_declined,clinc_train_unused_14904
+what do i say when i report a split credit card,post-payment-cards,Alex Nguyen,private_dm,damaged_card,clinc_train_unused_07904
+what is my checking account balance at chase,post-payment-cards,Sophia Tran,private_dm,balance,clinc_train_unused_02502
+"hello, anyone there",post-travel-flights,Daniel Le,public_comment,greeting,clinc_train_unused_11802
+much obliged,post-travel-flights,Emily Pham,public_comment,thank_you,clinc_train_unused_06506
+i want to book a hotel room for 10 people from monday to tuesday in manhattan,post-travel-flights,Liam Hoang,public_comment,book_hotel,clinc_train_unused_10605
+whats the status of my delta flight,post-travel-flights,Chloe Vo,public_comment,flight_status,clinc_train_unused_01607
+would you let me know how many carry ons i can take on a flight with southwest airlines to miami,post-travel-flights,Marcus Bui,public_comment,carry_on,clinc_train_unused_06005
+tell me if the cheshire takes reservations,post-dining-fine,Hannah Do,public_comment,accept_reservations,clinc_train_unused_09308
+are people recommending the donuts at tgi,post-dining-fine,Lan Phuong,public_comment,restaurant_reviews,clinc_train_unused_08004
+can you see where my package is,post-payment-cards,Tuan Kiet,private_dm,order_status,clinc_train_unused_09405
+please tell me why my card was declined,post-payment-cards,Gia Huy,private_dm,card_declined,clinc_train_unused_14906
+is it possible to book 10 people from monday to tuesday in manhattan,post-travel-flights,Minh Thu,public_comment,book_hotel,clinc_train_unused_10607
+my card was damaged by my cat; can i report that,post-payment-cards,Alex Nguyen,private_dm,damaged_card,clinc_train_unused_07905
+what's my savings balance at chase,post-payment-cards,Sophia Tran,private_dm,balance,clinc_train_unused_02504
+are you doing okay,post-travel-flights,Daniel Le,public_comment,greeting,clinc_train_unused_11804
+gracias,post-travel-flights,Emily Pham,public_comment,thank_you,clinc_train_unused_06508
+when will my flight land,post-travel-flights,Liam Hoang,public_comment,flight_status,clinc_train_unused_01610
+i need to know the carry-on restrictions for united airlines,post-travel-flights,Chloe Vo,public_comment,carry_on,clinc_train_unused_06006
+i would like to reserve a hotel room that accomodates 10 people from monday to tuesday in manhattan,post-travel-flights,Marcus Bui,public_comment,book_hotel,clinc_train_unused_10608
+will qdoba take reservations,post-dining-fine,Hannah Do,public_comment,accept_reservations,clinc_train_unused_09309
+does have good reviews have great reviews,post-dining-fine,Lan Phuong,public_comment,restaurant_reviews,clinc_train_unused_08007
+can you check if my order has been delivered,post-payment-cards,Tuan Kiet,private_dm,order_status,clinc_train_unused_09407
+for what reason did my card get declined,post-payment-cards,Gia Huy,private_dm,card_declined,clinc_train_unused_14907
+i dropped my card in my gasoline and the printing wore off,post-payment-cards,Minh Thu,private_dm,damaged_card,clinc_train_unused_07906
+do i have enough money in my chime bank account to take ashley to the movies tuesday,post-payment-cards,Alex Nguyen,private_dm,balance,clinc_train_unused_02505
+i'm inquiring about the availability of a room that fits 10 people from monday to tuesday in manhattan,post-travel-flights,Sophia Tran,public_comment,book_hotel,clinc_train_unused_10609
+ahoy hoy,post-travel-flights,Daniel Le,public_comment,greeting,clinc_train_unused_11806
+i appreciate that,post-travel-flights,Emily Pham,public_comment,thank_you,clinc_train_unused_06509
+what time is my flight scheduled to leave,post-travel-flights,Liam Hoang,public_comment,flight_status,clinc_train_unused_01612
+i need to know how many carry ons i can take on a flight with southwest airlines to houston,post-travel-flights,Chloe Vo,public_comment,carry_on,clinc_train_unused_06008
+does burger king accept reservations,post-dining-fine,Marcus Bui,public_comment,accept_reservations,clinc_train_unused_09310
+does red robin have good reviews,post-dining-fine,Hannah Do,public_comment,restaurant_reviews,clinc_train_unused_08008
+book me a hotel in st louis near the arch from march 2nd to 5th,post-travel-flights,Lan Phuong,public_comment,book_hotel,clinc_train_unused_10610
+are you able to figure out where my package is,post-payment-cards,Tuan Kiet,private_dm,order_status,clinc_train_unused_09408
+can you tell me why my card was declined,post-payment-cards,Gia Huy,private_dm,card_declined,clinc_train_unused_14908
+i need to report that my dog chewed up my card,post-payment-cards,Minh Thu,private_dm,damaged_card,clinc_train_unused_07907
+check my visa account and see if i have enough money for dinner tonight,post-payment-cards,Alex Nguyen,private_dm,balance,clinc_train_unused_02506
+how is everything with you,post-travel-flights,Sophia Tran,public_comment,greeting,clinc_train_unused_11808
+thanks so much!,post-travel-flights,Daniel Le,public_comment,thank_you,clinc_train_unused_06510
+i need a room in london for 2 people from march 1st to 3rd,post-travel-flights,Emily Pham,public_comment,book_hotel,clinc_train_unused_10611
+when is my flight supposed to leave,post-travel-flights,Liam Hoang,public_comment,flight_status,clinc_train_unused_01613
+let me know how many carry ons i can take on a flight with southwest airlines to dallas,post-travel-flights,Chloe Vo,public_comment,carry_on,clinc_train_unused_06009
+does acero in maplewood allow reservations,post-dining-fine,Marcus Bui,public_comment,accept_reservations,clinc_train_unused_09312
+how good are the ratings for red robin,post-dining-fine,Hannah Do,public_comment,restaurant_reviews,clinc_train_unused_08011
+order status,post-payment-cards,Lan Phuong,private_dm,order_status,clinc_train_unused_09409
+i need to know why my card was declined,post-payment-cards,Tuan Kiet,private_dm,card_declined,clinc_train_unused_14909
+get me a hotel room for 3 people from march 12th to 14th in chicago,post-travel-flights,Gia Huy,public_comment,book_hotel,clinc_train_unused_10612
+it seems i can't use my card since it has been damaged,post-payment-cards,Minh Thu,private_dm,damaged_card,clinc_train_unused_07908
+is tehre enough in my bluebird account for groceries this week,post-payment-cards,Alex Nguyen,private_dm,balance,clinc_train_unused_02507
+how have you been doing,post-travel-flights,Sophia Tran,public_comment,greeting,clinc_train_unused_11810
+many thanks,post-travel-flights,Daniel Le,public_comment,thank_you,clinc_train_unused_06511
+whats the status of my south west flight,post-travel-flights,Emily Pham,public_comment,flight_status,clinc_train_unused_01614
+would you let me know the carry-on restrictions for american airlines,post-travel-flights,Liam Hoang,public_comment,carry_on,clinc_train_unused_06011
+how many pesos can i get for one dollar,post-travel-flights,Chloe Vo,public_comment,exchange_rate,clinc_train_unused_08700
+does cielo take reservations,post-dining-fine,Marcus Bui,public_comment,accept_reservations,clinc_train_unused_09313
+how good are the ratings for outback,post-dining-fine,Hannah Do,public_comment,restaurant_reviews,clinc_train_unused_08012
+is my order being delivered soon,post-payment-cards,Lan Phuong,private_dm,order_status,clinc_train_unused_09410
+i need to know why my card was just declined at walgreen's,post-payment-cards,Tuan Kiet,private_dm,card_declined,clinc_train_unused_14910
+i cracked my card and need a replacement,post-payment-cards,Gia Huy,private_dm,damaged_card,clinc_train_unused_07912
+do i have enough in my sears account to buy a new dishwasher,post-payment-cards,Minh Thu,private_dm,balance,clinc_train_unused_02508
+what is the current going rate for exchanging dollars for pesos,post-travel-flights,Alex Nguyen,public_comment,exchange_rate,clinc_train_unused_08701
+hello there!,post-travel-flights,Sophia Tran,public_comment,greeting,clinc_train_unused_11812
+i thank you,post-travel-flights,Daniel Le,public_comment,thank_you,clinc_train_unused_06514
+when should the flight land,post-travel-flights,Emily Pham,public_comment,flight_status,clinc_train_unused_01615
+i am wanting to know how many carry ons i can take on a flight with southwest airlines to houston,post-travel-flights,Liam Hoang,public_comment,carry_on,clinc_train_unused_06012
+does tony's in downton let you make reservations,post-dining-fine,Chloe Vo,public_comment,accept_reservations,clinc_train_unused_09315
+what are people saying about chipotle,post-dining-fine,Marcus Bui,public_comment,restaurant_reviews,clinc_train_unused_08015
+tell me the exchange rate between dollars and pesos,post-travel-flights,Hannah Do,public_comment,exchange_rate,clinc_train_unused_08702
+is my order shown as delivered,post-payment-cards,Lan Phuong,private_dm,order_status,clinc_train_unused_09414
+where can i find out why my card was recently declined at amazoncom,post-payment-cards,Tuan Kiet,private_dm,card_declined,clinc_train_unused_14911
+my card got melted and i need to report it,post-payment-cards,Gia Huy,private_dm,damaged_card,clinc_train_unused_07913
+is there enough money in my discover account for a new pair of jeans,post-payment-cards,Minh Thu,private_dm,balance,clinc_train_unused_02509
+how is it going,post-travel-flights,Alex Nguyen,public_comment,greeting,clinc_train_unused_11813
+thank you kindly,post-travel-flights,Sophia Tran,public_comment,thank_you,clinc_train_unused_06515
+let me know what the exchange rate between dollars and pesos is,post-travel-flights,Daniel Le,public_comment,exchange_rate,clinc_train_unused_08703
+give me the status of flight dl123,post-travel-flights,Emily Pham,public_comment,flight_status,clinc_train_unused_01619
+could you list out the carry-on restrictions for american airlines,post-travel-flights,Liam Hoang,public_comment,carry_on,clinc_train_unused_06013
+does gramercy tavern accept reservations,post-dining-fine,Chloe Vo,public_comment,accept_reservations,clinc_train_unused_09316
+do people like chipotle,post-dining-fine,Marcus Bui,public_comment,restaurant_reviews,clinc_train_unused_08017
+did my order ship,post-payment-cards,Hannah Do,private_dm,order_status,clinc_train_unused_09415
+can you tell me what caused my card to get declined at starbucks this morning,post-payment-cards,Lan Phuong,private_dm,card_declined,clinc_train_unused_14914
+what's the exchange rate between dollars and pesos,post-travel-flights,Tuan Kiet,public_comment,exchange_rate,clinc_train_unused_08704
+"my card got melted in the dryer and i need to report it, please",post-payment-cards,Gia Huy,private_dm,damaged_card,clinc_train_unused_07915
+what is the total of my bank accounts,post-payment-cards,Minh Thu,private_dm,balance,clinc_train_unused_02510
+how are things with you,post-travel-flights,Alex Nguyen,public_comment,greeting,clinc_train_unused_11814
+thank you so very much,post-travel-flights,Sophia Tran,public_comment,thank_you,clinc_train_unused_06516
+tell me that status of flight dl123,post-travel-flights,Daniel Le,public_comment,flight_status,clinc_train_unused_01620
+i am wanting to know the carry-on restrictions for united airlines,post-travel-flights,Emily Pham,public_comment,carry_on,clinc_train_unused_06014
+whats dollars won in 15,post-travel-flights,Liam Hoang,public_comment,exchange_rate,clinc_train_unused_08705
+does mcdonalds take reservations,post-dining-fine,Chloe Vo,public_comment,accept_reservations,clinc_train_unused_09317
+what are the ratings for chipotle,post-dining-fine,Marcus Bui,public_comment,restaurant_reviews,clinc_train_unused_08019
+can you tell where my package is,post-payment-cards,Hannah Do,private_dm,order_status,clinc_train_unused_09416
+explain why was my card declined at boston market,post-payment-cards,Lan Phuong,private_dm,card_declined,clinc_train_unused_14922
+"my card got damaged and i need to report it, please",post-payment-cards,Tuan Kiet,private_dm,damaged_card,clinc_train_unused_07917
+what is in my bank accounts,post-payment-cards,Gia Huy,private_dm,balance,clinc_train_unused_02511
+what's dollars yen in 10,post-travel-flights,Minh Thu,public_comment,exchange_rate,clinc_train_unused_08706
+what's up,post-travel-flights,Alex Nguyen,public_comment,greeting,clinc_train_unused_11816
+thank you for helping me,post-travel-flights,Sophia Tran,public_comment,thank_you,clinc_train_unused_06517
+update me on my delta flight please,post-travel-flights,Daniel Le,public_comment,flight_status,clinc_train_unused_01624
+what carry-on restrictions does southwest impose,post-travel-flights,Emily Pham,public_comment,carry_on,clinc_train_unused_06015
+can you make reservations at steak 'n' shake,post-dining-fine,Liam Hoang,public_comment,accept_reservations,clinc_train_unused_09318
+how good are the ratings for chic-fil-a,post-dining-fine,Chloe Vo,public_comment,restaurant_reviews,clinc_train_unused_08020
+whats pesos australian dollars in 20,post-travel-flights,Marcus Bui,public_comment,exchange_rate,clinc_train_unused_08707
+is my package able to be tracked by you,post-payment-cards,Hannah Do,private_dm,order_status,clinc_train_unused_09417
+why did you decline my card at sfo,post-payment-cards,Lan Phuong,private_dm,card_declined,clinc_train_unused_14923
+my card is damaged so i can not use it,post-payment-cards,Tuan Kiet,private_dm,damaged_card,clinc_train_unused_07918
+what is the balance on my bank accounts,post-payment-cards,Gia Huy,private_dm,balance,clinc_train_unused_02512
+how're you doing,post-travel-flights,Minh Thu,public_comment,greeting,clinc_train_unused_11817
+you did a good job thank you,post-travel-flights,Alex Nguyen,public_comment,thank_you,clinc_train_unused_06519
+whats rupees dollars in 30,post-travel-flights,Sophia Tran,public_comment,exchange_rate,clinc_train_unused_08708
+i need to know the status of my alaska air flight,post-travel-flights,Daniel Le,public_comment,flight_status,clinc_train_unused_01628
+carry-on restrictions for air emirates,post-travel-flights,Emily Pham,public_comment,carry_on,clinc_train_unused_06016
+do they take reservations at applebees,post-dining-fine,Liam Hoang,public_comment,accept_reservations,clinc_train_unused_09321
+how good are the ratings for longhorn steakhouse,post-dining-fine,Chloe Vo,public_comment,restaurant_reviews,clinc_train_unused_08022
+can you find my package,post-payment-cards,Marcus Bui,private_dm,order_status,clinc_train_unused_09418
+how come my card was declined at rosses,post-payment-cards,Hannah Do,private_dm,card_declined,clinc_train_unused_14924
+whats euros kroner in 25,post-travel-flights,Lan Phuong,public_comment,exchange_rate,clinc_train_unused_08709
+"i can not use my card, it is damaged",post-payment-cards,Tuan Kiet,private_dm,damaged_card,clinc_train_unused_07920
+what is remaining in my bank acccounts,post-payment-cards,Gia Huy,private_dm,balance,clinc_train_unused_02513
+it's good to see you,post-travel-flights,Minh Thu,public_comment,greeting,clinc_train_unused_11818
+good looking out,post-travel-flights,Alex Nguyen,public_comment,thank_you,clinc_train_unused_06520
+what time is my flight supposed to board,post-travel-flights,Sophia Tran,public_comment,flight_status,clinc_train_unused_01630
+what's restricted in my carry-on with united,post-travel-flights,Daniel Le,public_comment,carry_on,clinc_train_unused_06018
+how many lira can i get for 250 dollars,post-travel-flights,Emily Pham,public_comment,exchange_rate,clinc_train_unused_08710
+do they take reservations at olive garden,post-dining-fine,Liam Hoang,public_comment,accept_reservations,clinc_train_unused_09322
+does chic-fil-a have good reviews,post-dining-fine,Chloe Vo,public_comment,restaurant_reviews,clinc_train_unused_08023
+check to see the status of my recent online order,post-payment-cards,Marcus Bui,private_dm,order_status,clinc_train_unused_09424
+why did my card get declined at the dentist office,post-payment-cards,Hannah Do,private_dm,card_declined,clinc_train_unused_14925
+"the card is torn, let's report it",post-payment-cards,Lan Phuong,private_dm,damaged_card,clinc_train_unused_07921
+how much money is left in my bank accounts,post-payment-cards,Tuan Kiet,private_dm,balance,clinc_train_unused_02514
+how many dollars can i exchange for 25 euros,post-travel-flights,Gia Huy,public_comment,exchange_rate,clinc_train_unused_08712
+is everything going okay,post-travel-flights,Minh Thu,public_comment,greeting,clinc_train_unused_11819
+i wish you were here earlier,post-travel-flights,Alex Nguyen,public_comment,thank_you,clinc_train_unused_06521
+tell me what time my flight ought to be landing,post-travel-flights,Sophia Tran,public_comment,flight_status,clinc_train_unused_01631
+how much luggage can i carry with me on flight dl2200 to denver,post-travel-flights,Daniel Le,public_comment,carry_on,clinc_train_unused_06020
+do they take reservations at buffalo wild wings,post-dining-fine,Emily Pham,public_comment,accept_reservations,clinc_train_unused_09323
+how good are the ratings for outback steakhouse,post-dining-fine,Liam Hoang,public_comment,restaurant_reviews,clinc_train_unused_08024
+are there any transaction fees associated with my chase card if i am in tokyo,post-payment-cards,Chloe Vo,public_comment,international_fees,clinc_train_unused_09900
+find out the status of my most recent online purchase,post-payment-cards,Marcus Bui,private_dm,order_status,clinc_train_unused_09425
+why wouldn't nordstrom accept my card,post-payment-cards,Hannah Do,private_dm,card_declined,clinc_train_unused_14928
+report that the card has been wrecked,post-payment-cards,Lan Phuong,private_dm,damaged_card,clinc_train_unused_07922
+what amount of money is in my bank accounts,post-payment-cards,Tuan Kiet,private_dm,balance,clinc_train_unused_02515
+how is everything going,post-travel-flights,Gia Huy,public_comment,greeting,clinc_train_unused_11820
+you've been a great help,post-travel-flights,Minh Thu,public_comment,thank_you,clinc_train_unused_06523
+does my bank of the west card have international transaction fees,post-payment-cards,Alex Nguyen,public_comment,international_fees,clinc_train_unused_09902
+when is my plane scheduled to land,post-travel-flights,Sophia Tran,public_comment,flight_status,clinc_train_unused_01633
+is there are limit of carry ons for my flight with aer lingus to cork,post-travel-flights,Daniel Le,public_comment,carry_on,clinc_train_unused_06023
+do they take reservations at outback steakhouse,post-dining-fine,Emily Pham,public_comment,accept_reservations,clinc_train_unused_09324
+what reviews does miyabi have,post-dining-fine,Liam Hoang,public_comment,restaurant_reviews,clinc_train_unused_08029
+what's the status of my order,post-payment-cards,Chloe Vo,private_dm,order_status,clinc_train_unused_09427
+please tell me why walgreen's wouldn't take my card,post-payment-cards,Marcus Bui,private_dm,card_declined,clinc_train_unused_14929
+are there any transaction fees associated with my usaa card if i am in india,post-payment-cards,Hannah Do,public_comment,international_fees,clinc_train_unused_09903
+my card is damaged and unusable,post-payment-cards,Lan Phuong,private_dm,damaged_card,clinc_train_unused_07924
+what is the value of my bank accounts,post-payment-cards,Tuan Kiet,private_dm,balance,clinc_train_unused_02518
+how goes it,post-travel-flights,Gia Huy,public_comment,greeting,clinc_train_unused_11821
+thanks for the help,post-travel-flights,Minh Thu,public_comment,thank_you,clinc_train_unused_06524
+what time is my flight supposed to be landing,post-travel-flights,Alex Nguyen,public_comment,flight_status,clinc_train_unused_01637
+what are the carry on limits for delta,post-travel-flights,Sophia Tran,public_comment,carry_on,clinc_train_unused_06024
+does my navy federal card have international transaction fees,post-payment-cards,Daniel Le,public_comment,international_fees,clinc_train_unused_09904
+does luigi's take reservations,post-dining-fine,Emily Pham,public_comment,accept_reservations,clinc_train_unused_09327
+does applebee's have good reviews,post-dining-fine,Liam Hoang,public_comment,restaurant_reviews,clinc_train_unused_08030
+can you check on the status of my orders at amazon,post-payment-cards,Chloe Vo,private_dm,order_status,clinc_train_unused_09428
+can you tell me why walmart declined my card,post-payment-cards,Marcus Bui,private_dm,card_declined,clinc_train_unused_14930
+"my card is wrecked, let's report it",post-payment-cards,Hannah Do,private_dm,damaged_card,clinc_train_unused_07925
+how much funds do i have in my bank accounts,post-payment-cards,Lan Phuong,private_dm,balance,clinc_train_unused_02519
+does my chase card have international transaction fees,post-payment-cards,Tuan Kiet,public_comment,international_fees,clinc_train_unused_09905
+"hey, ai",post-travel-flights,Gia Huy,public_comment,greeting,clinc_train_unused_11823
+thanks please,post-travel-flights,Minh Thu,public_comment,thank_you,clinc_train_unused_06525
+is my delta flight on time,post-travel-flights,Alex Nguyen,public_comment,flight_status,clinc_train_unused_01640
+am i limited in carry ons for jet blue,post-travel-flights,Sophia Tran,public_comment,carry_on,clinc_train_unused_06025
+does stanleys take brunch reservations,post-dining-fine,Daniel Le,public_comment,accept_reservations,clinc_train_unused_09330
+how are the reviews for cracker barrel,post-dining-fine,Emily Pham,public_comment,restaurant_reviews,clinc_train_unused_08031
+are there any transaction fees associated with my navy federal card if i am in germany,post-payment-cards,Liam Hoang,public_comment,international_fees,clinc_train_unused_09906
+can you tell me what the status of my last amazon order is,post-payment-cards,Chloe Vo,private_dm,order_status,clinc_train_unused_09429
+stopped by target to get a mug but my card declines,post-payment-cards,Marcus Bui,private_dm,card_declined,clinc_train_unused_14932
+i need to report a bent card,post-payment-cards,Hannah Do,private_dm,damaged_card,clinc_train_unused_07928
+how much is in savings,post-payment-cards,Lan Phuong,private_dm,balance,clinc_train_unused_02523
+"wake up, ai",post-travel-flights,Tuan Kiet,public_comment,greeting,clinc_train_unused_11824
+thanks for the answer,post-travel-flights,Gia Huy,public_comment,thank_you,clinc_train_unused_06527
+are there any transaction fees associated with my usaa card if i am in south korea,post-payment-cards,Minh Thu,public_comment,international_fees,clinc_train_unused_09907
+what is the eta of my flight,post-travel-flights,Alex Nguyen,public_comment,flight_status,clinc_train_unused_01643
+what am i allowed to carry on for american airlines,post-travel-flights,Sophia Tran,public_comment,carry_on,clinc_train_unused_06026
+do you know if bottlenecks takes dinner reservations,post-dining-fine,Daniel Le,public_comment,accept_reservations,clinc_train_unused_09334
+are the reviews for mi casita good,post-dining-fine,Emily Pham,public_comment,restaurant_reviews,clinc_train_unused_08032
+can you tell me if my last amazon order is coming today,post-payment-cards,Liam Hoang,private_dm,order_status,clinc_train_unused_09430
+at target trying to buy a mug and my card was declined,post-payment-cards,Chloe Vo,private_dm,card_declined,clinc_train_unused_14933
+does my bank of america card have international transaction fees,post-payment-cards,Marcus Bui,public_comment,international_fees,clinc_train_unused_09908
+"i cracked my card, order a new one",post-payment-cards,Hannah Do,private_dm,damaged_card,clinc_train_unused_07930
+how much money is in my checking account,post-payment-cards,Lan Phuong,private_dm,balance,clinc_train_unused_02524
+good day,post-travel-flights,Tuan Kiet,public_comment,greeting,clinc_train_unused_11825
+thanks a lot,post-travel-flights,Gia Huy,public_comment,thank_you,clinc_train_unused_06530
+when is my flight due to arrive,post-travel-flights,Minh Thu,public_comment,flight_status,clinc_train_unused_01644
+does jet blue have any carry-on restrictions,post-travel-flights,Alex Nguyen,public_comment,carry_on,clinc_train_unused_06028
+what are the fees for using my card in toronto,post-payment-cards,Sophia Tran,public_comment,international_fees,clinc_train_unused_09910
+can you let me if zeus accepts reservations,post-dining-fine,Daniel Le,public_comment,accept_reservations,clinc_train_unused_09336
+are the reviews good or bad for burger king,post-dining-fine,Emily Pham,public_comment,restaurant_reviews,clinc_train_unused_08033
+what is the status of my order,post-payment-cards,Liam Hoang,private_dm,order_status,clinc_train_unused_09432
+why was my card not accepted yesterday,post-payment-cards,Chloe Vo,private_dm,card_declined,clinc_train_unused_14936
+report that i split my card,post-payment-cards,Marcus Bui,private_dm,damaged_card,clinc_train_unused_07931
+what's the amount of money accumulated in my bank accounts,post-payment-cards,Hannah Do,private_dm,balance,clinc_train_unused_02525
+do travelers to egypt get hit with transaction fees if they're using a mastercard,post-payment-cards,Lan Phuong,public_comment,international_fees,clinc_train_unused_09912
+greetings to you,post-travel-flights,Tuan Kiet,public_comment,greeting,clinc_train_unused_11826
+thank you for the answer,post-travel-flights,Gia Huy,public_comment,thank_you,clinc_train_unused_06532
+what time is my plane supposed to arrive,post-travel-flights,Minh Thu,public_comment,flight_status,clinc_train_unused_01646
+how many carry-on items are allowed per passenger,post-travel-flights,Alex Nguyen,public_comment,carry_on,clinc_train_unused_06029
+please tell me does zeus do reservations,post-dining-fine,Sophia Tran,public_comment,accept_reservations,clinc_train_unused_09338
+tell me the ratings for the local denny's,post-dining-fine,Daniel Le,public_comment,restaurant_reviews,clinc_train_unused_08034
+do i have to pay amex transaction fees in brazil,post-payment-cards,Emily Pham,public_comment,international_fees,clinc_train_unused_09913
+"i just placed my order today, what is the status of it",post-payment-cards,Liam Hoang,private_dm,order_status,clinc_train_unused_09434
+what was the issue with my card yesterday,post-payment-cards,Chloe Vo,private_dm,card_declined,clinc_train_unused_14938
+"the magnetic strip on my card is scratched, let the card company know",post-payment-cards,Marcus Bui,private_dm,damaged_card,clinc_train_unused_07933
+what's my current bank savings,post-payment-cards,Hannah Do,private_dm,balance,clinc_train_unused_02526
+"hello, friend",post-travel-flights,Lan Phuong,public_comment,greeting,clinc_train_unused_11827
+if i use my card in denver will i get charged extra,post-payment-cards,Tuan Kiet,public_comment,international_fees,clinc_train_unused_09914

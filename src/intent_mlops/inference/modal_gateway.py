@@ -82,3 +82,101 @@ class PrototypeOutputDetector(OODDetector):
         if prediction.detector_score is None:
             raise ValueError("Prototype score missing")
         return prediction.detector_score
+
+
+class DynamicModalGateway(ModelGateway):
+    """Wraps ModalPrototypeGateway and hot-reloads active-serving.json with SHA-256 verification."""
+
+    def __init__(
+        self,
+        initial_gateway: ModalPrototypeGateway,
+        pointer_path: str | Path,
+        *,
+        gateway_factory: Callable[[Path, str, float], ModalPrototypeGateway] | None = None,
+    ):
+        import threading
+
+        self._lock = threading.RLock()
+        self._gateway = initial_gateway
+        self.pointer_path = Path(pointer_path)
+        self._gateway_factory = gateway_factory or (
+            lambda manifest, app_name, timeout: ModalPrototypeGateway(
+                manifest, app_name, timeout_seconds=timeout
+            )
+        )
+        self._loaded_key: tuple[str, str] = (initial_gateway.app_name, initial_gateway.manifest_sha256)
+        self._pointer_mtime_ns: int | None = None
+        self.maybe_reload()
+
+    @property
+    def manifest(self) -> dict:
+        with self._lock:
+            return self._gateway.manifest
+
+    @property
+    def manifest_sha256(self) -> str:
+        with self._lock:
+            return self._gateway.manifest_sha256
+
+    @property
+    def app_name(self) -> str:
+        with self._lock:
+            return self._gateway.app_name
+
+    @property
+    def ood_threshold(self) -> float:
+        with self._lock:
+            return float(self._gateway.manifest["threshold"])
+
+    @property
+    def schema_version(self) -> str:
+        with self._lock:
+            return str(self._gateway.manifest["schema_version"])
+
+    @property
+    def timeout_seconds(self) -> float:
+        with self._lock:
+            return self._gateway.timeout_seconds
+
+    @timeout_seconds.setter
+    def timeout_seconds(self, value: float) -> None:
+        with self._lock:
+            self._gateway.timeout_seconds = value
+
+    def maybe_reload(self) -> bool:
+        """Check active-serving.json and hot-reload ModalPrototypeGateway if pointer changed."""
+        with self._lock:
+            if not self.pointer_path.is_file():
+                return False
+            mtime_ns = self.pointer_path.stat().st_mtime_ns
+            if self._pointer_mtime_ns == mtime_ns:
+                return False
+            pointer = json.loads(self.pointer_path.read_text(encoding="utf-8"))
+            manifest_path = Path(pointer["serving_manifest"])
+            expected_sha = str(pointer["serving_manifest_sha256"])
+            app_name = str(pointer["modal_app"])
+            if (app_name, expected_sha) == self._loaded_key:
+                self._pointer_mtime_ns = mtime_ns
+                return False
+            if not manifest_path.is_file() or sha256_file(manifest_path) != expected_sha:
+                raise ValueError("Dynamic serving manifest checksum mismatch")
+            candidate = self._gateway_factory(manifest_path, app_name, self._gateway.timeout_seconds)
+            if (
+                candidate.manifest["model_version"] != pointer["model_version"]
+                or candidate.manifest["schema_version"] != pointer["schema_version"]
+                or float(candidate.manifest["threshold"]) != float(pointer["ood_threshold"])
+            ):
+                raise ValueError("Dynamic serving pointer disagrees with manifest metadata")
+            self._gateway = candidate
+            self._loaded_key = (app_name, expected_sha)
+            self._pointer_mtime_ns = mtime_ns
+            return True
+
+    def predict(self, text: str) -> PredictionResult:
+        try:
+            self.maybe_reload()
+        except Exception as exc:
+            raise RemoteInferenceError("Failed to hot-reload dynamic champion manifest") from exc
+        with self._lock:
+            active = self._gateway
+        return active.predict(text)

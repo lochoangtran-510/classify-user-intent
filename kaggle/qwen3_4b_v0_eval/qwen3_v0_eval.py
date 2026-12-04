@@ -677,12 +677,23 @@ def _quality_gate(metrics: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _emit_eval_progress(phase: str, **fields: Any) -> None:
+    payload = {"role": CONFIG.get("role", "v0"), "phase": phase, **fields}
+    print(f"[PROGRESS] {json.dumps(payload, ensure_ascii=False, sort_keys=True)}", flush=True)
+
+
 def _launch_workers() -> None:
     import torch
 
     gpu_count = torch.cuda.device_count()
+    device_names = [torch.cuda.get_device_name(idx) for idx in range(gpu_count)] if gpu_count > 0 else []
+    _emit_eval_progress("gpu_check", gpus=gpu_count, devices=device_names)
     if not torch.cuda.is_available() or gpu_count < 1:
         raise RuntimeError("Kaggle did not attach a CUDA GPU")
+    if bool(CONFIG.get("evaluation", {}).get("require_multi_gpu", False)) and gpu_count < 2:
+        raise RuntimeError(
+            f"Multi-GPU (2x T4) is required for evaluation, but Kaggle attached {gpu_count} GPU(s)"
+        )
     command = [sys.executable, str(Path(__file__).resolve()), "--worker"]
     if gpu_count > 1:
         command = [
@@ -704,7 +715,7 @@ def _launch_workers() -> None:
         ]
     environment = os.environ.copy()
     environment["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
-    print(f"Launching evaluation-only on {gpu_count} GPU(s): {' '.join(command)}")
+    print(f"Launching evaluation-only on {gpu_count} GPU(s) ({device_names}): {' '.join(command)}", flush=True)
     subprocess.check_call(command, env=environment)
 
 
@@ -887,7 +898,8 @@ def _worker() -> None:
         counts = torch.zeros(len(known_intents), dtype=torch.int64, device=device)
         batch_size = int(CONFIG["evaluation"]["per_device_batch_size"])
         started = time.time()
-        for offset in range(0, len(local_rows), batch_size):
+        total_batches = max(1, (len(local_rows) + batch_size - 1) // batch_size)
+        for batch_idx, offset in enumerate(range(0, len(local_rows), batch_size), start=1):
             batch_rows = local_rows[offset : offset + batch_size]
             embeddings = prompt_embeddings(batch_rows)
             indices = torch.tensor(
@@ -897,6 +909,15 @@ def _worker() -> None:
             )
             sums.index_add_(0, indices, embeddings)
             counts.index_add_(0, indices, torch.ones_like(indices, dtype=torch.int64))
+            if is_main and (batch_idx % 10 == 0 or batch_idx == total_batches):
+                done_est = min(len(rows), (offset + len(batch_rows)) * world_size)
+                _emit_eval_progress(
+                    "prototypes",
+                    done=done_est,
+                    total=len(rows),
+                    world_size=world_size,
+                    elapsed_s=round(time.time() - started, 1),
+                )
         if world_size > 1:
             dist.all_reduce(sums, op=dist.ReduceOp.SUM)
             dist.all_reduce(counts, op=dist.ReduceOp.SUM)
@@ -981,7 +1002,8 @@ def _worker() -> None:
             batch_size = 1
         predictions: list[dict[str, Any]] = []
         started = time.time()
-        for offset in range(0, len(local_rows), batch_size):
+        total_batches = max(1, (len(local_rows) + batch_size - 1) // batch_size)
+        for batch_idx, offset in enumerate(range(0, len(local_rows), batch_size), start=1):
             torch.cuda.synchronize(local_rank)
             batch_started = time.perf_counter()
             batch_rows = local_rows[offset : offset + batch_size]
@@ -1058,6 +1080,15 @@ def _worker() -> None:
                         "rank": rank,
                         **({"inference_latency_ms": batch_latency_ms} if split == "serving" else {}),
                     }
+                )
+            if is_main and (batch_idx % 10 == 0 or batch_idx == total_batches):
+                done_est = min(len(rows), (offset + len(batch_rows)) * world_size)
+                _emit_eval_progress(
+                    f"eval_{split}",
+                    done=done_est,
+                    total=len(rows),
+                    world_size=world_size,
+                    elapsed_s=round(time.time() - started, 1),
                 )
         duration = distributed_max(time.time() - started)
         PARTS_DIR.mkdir(parents=True, exist_ok=True)

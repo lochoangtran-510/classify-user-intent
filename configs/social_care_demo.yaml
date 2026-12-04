@@ -1,0 +1,31 @@
+app:
+  name: Luma Travel & Dining — Social Care & Continual MLOps Hub
+  environment: demo
+  mlflow_ui_url: http://127.0.0.1:5001
+
+paths:
+  db_path: runtime/social_care/demo.db
+  artifacts_dir: runtime/modal/full-stream-20260928
+  test_pool_path: data/processed/clinc_cgid_90_20_20_20_v1/test_pool.jsonl
+
+model:
+  inference_mode: modal_with_fallback
+  v6_manifest: runtime/modal/full-stream-20260928/champion/serving_manifest.json
+  v6_modal_app: intent-auto-66e5db1930067cbe
+  v0_manifest: configs/modal_v0_manifest.json
+  timeout_seconds: 120
+
+monitoring:
+  window_size: 250
+  ood_rate_threshold: 0.08
+  min_train_samples_per_new_intent: 5
+  min_total_new_train_samples: 20
+  auto_scheduler_interval_seconds: 10
+  auto_scheduler_min_new_samples: 20
+
+registry:
+  backend: mlflow
+  model_name: intent-classifier
+  experiment_name: clinc150-continual-qwen3
+  tracking_uri: sqlite:///runtime/mlflow.db
+  artifact_root: runtime/mlartifacts

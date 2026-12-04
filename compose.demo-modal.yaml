@@ -1,0 +1,12 @@
+# Mount host Modal credentials into the Social Care container for live T4 GPU inference.
+# Usage: docker compose -f compose.demo.yaml -f compose.demo-modal.yaml up -d --build --wait
+services:
+  social-care:
+    environment:
+      MODAL_CONFIG_PATH: /run/secrets/modal_config
+    secrets:
+      - modal_config
+
+secrets:
+  modal_config:
+    file: ${MODAL_CONFIG_FILE:-${HOME}/.modal.toml}

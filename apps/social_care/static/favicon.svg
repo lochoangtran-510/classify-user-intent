@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="lumaGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e04f33" />
+      <stop offset="100%" stop-color="#c53d23" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#lumaGrad)" />
+  <circle cx="32" cy="32" r="20" stroke="#ffffff" stroke-width="3.5" opacity="0.92" />
+  <polygon points="42.5,21.5 36.2,36.2 21.5,42.5 27.8,27.8" fill="#ffffff" />
+  <circle cx="32" cy="32" r="2.6" fill="#c53d23" />
+</svg>

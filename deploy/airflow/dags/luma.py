@@ -1,4 +1,5 @@
 """Manual-only CPU DAGs; no provider clients, weights, or production database mounts."""
+import json
 import os
 import signal
 from datetime import UTC, datetime, timedelta
@@ -9,7 +10,7 @@ except ImportError:  # Retain the separately recorded Airflow 2 local rehearsal.
     from airflow.decorators import dag, task
     from airflow.operators.python import get_current_context
 
-from intent_mlops.assistant.operations import atomic_json, sha256
+from intent_mlops.ops.storage import atomic_json, sha256
 from intent_mlops.orchestration.local_jobs import (
     backup_restore_check,
     lifecycle_mock,
@@ -62,17 +63,61 @@ def registry(context):
     return registry_rollback_drill(context)
 
 
-OPTIONS = {"schedule": None, "start_date": datetime(2026, 10, 24, tzinfo=UTC),
-           "catchup": False, "max_active_runs": 1, "dagrun_timeout": timedelta(minutes=10),
-           "tags": ["luma", "cpu", "mock"]}
+LIVE_SCHEDULES = os.environ.get("LUMA_AIRFLOW_LIVE_SCHEDULES") == "1"
+BASE_OPTIONS = {"start_date": datetime(2026, 10, 24, tzinfo=UTC),
+                "catchup": False, "max_active_runs": 1, "dagrun_timeout": timedelta(minutes=10)}
+OPTIONS = {**BASE_OPTIONS, "schedule": None, "tags": ["luma", "cpu", "mock"]}
+DAILY_OPTIONS = {**BASE_OPTIONS, "schedule": "@daily" if LIVE_SCHEDULES else None,
+                 "tags": ["luma", "ops", "scheduled" if LIVE_SCHEDULES else "manual"]}
+CONTINUAL_OPTIONS = {**BASE_OPTIONS, "schedule": "*/15 * * * *" if LIVE_SCHEDULES else None,
+                     "tags": ["luma", "continual", "mlops"]}
 
 
-@dag(dag_id="review_backlog_audit", **OPTIONS)
+@task(retries=1, retry_delay=timedelta(seconds=30), execution_timeout=timedelta(minutes=5))
+def continual_lifecycle_tick():
+    """Run one non-blocking tick of Steps 2 -> 3 -> 4 -> 5 over Luma SQLite."""
+    from pathlib import Path
+
+    from intent_mlops.config import PROJECT_ROOT, load_settings
+    from intent_mlops.db.repository import SQLiteRepository
+    from intent_mlops.orchestration.live_lifecycle import run_continual_lifecycle_tick
+    from intent_mlops.registry.factory import build_model_registry
+
+    config_path = os.environ.get("INTENT_MLOPS_CONFIG", str(PROJECT_ROOT / "configs/modal_runtime.yaml"))
+    settings = load_settings(config_path)
+    repo = SQLiteRepository(settings.paths.database)
+    repo.initialize()
+    parent_dir = Path(os.environ.get("LUMA_CHAMPION_PARENT_DIR", "/srv/luma/models/champion"))
+    manifest = json.loads(Path(settings.model.serving_manifest).read_text()) if settings.model.serving_manifest else {}
+    return run_continual_lifecycle_tick(
+        repository=repo,
+        work_dir=Path(os.environ.get("LUMA_LIFECYCLE_WORK_DIR", "/opt/airflow/work/continual")),
+        champion_version=settings.model.version,
+        schema_version=settings.model.schema_version,
+        champion_schema={"intents": sorted(manifest.get("intent_to_domain", {})), "oos_label": "oos",
+                         "schema_version": settings.model.schema_version},
+        parent_model={"model_version": settings.model.version, "base_model": manifest.get("base_model", "Qwen/Qwen3-4B-Instruct-2507")},
+        replay_pool_path=parent_dir / "replay-pool.jsonl",
+        validation_pool_path=PROJECT_ROOT / "data/processed/clinc_cgid_90_20_20_20_v1/validation_pool.jsonl",
+        training_policy={"initialization": "champion_adapter", "epochs": 2, "lr": 1e-4},
+        kaggle_owner=os.environ.get("LUMA_KAGGLE_OWNER", "luma-operator"),
+        parent_bundle=parent_dir,
+        parent_kernel=os.environ.get("LUMA_PARENT_KERNEL", "luma-operator/champion-v6"),
+        detector_bundle=parent_dir,
+        detector_kernel=os.environ.get("LUMA_DETECTOR_KERNEL", "luma-operator/detector-v6"),
+        registry=build_model_registry(settings),
+        serving_pointer_path=os.environ.get("LUMA_ACTIVE_SERVING_POINTER", "/srv/luma/models/active-serving.json"),
+        mode=os.environ.get("LUMA_COORDINATOR_MODE", "dry_run"),
+        max_training_jobs=int(os.environ.get("LUMA_MAX_TRAINING_JOBS", "1")),
+    )
+
+
+@dag(dag_id="review_backlog_audit", **DAILY_OPTIONS)
 def review_dag():
     audit(prepare())
 
 
-@dag(dag_id="backup_restore_check", **OPTIONS)
+@dag(dag_id="backup_restore_check", **DAILY_OPTIONS)
 def backup_dag():
     restore_check(prepare())
 
@@ -84,6 +129,12 @@ def lifecycle_dag():
     completed >> registry(context)
 
 
+@dag(dag_id="luma_continual_lifecycle", **CONTINUAL_OPTIONS)
+def continual_lifecycle_dag():
+    continual_lifecycle_tick()
+
+
 review_dag()
 backup_dag()
 lifecycle_dag()
+continual_lifecycle_dag()

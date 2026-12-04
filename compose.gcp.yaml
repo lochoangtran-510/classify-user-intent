@@ -1,0 +1,132 @@
+# Production-ready lightweight GCP e2-medium (2 vCPU, 4 GB RAM) deployment stack:
+#   - caddy:       Automatic HTTPS (Let's Encrypt via <VM_IP>.sslip.io or custom domain) on :80/:443
+#   - mlflow:      MLflow Tracking & Model Registry mounted at /mlflow (~150 MiB RAM, job runner off)
+#   - social-care: Luma Travel & Dining 3-portal Hub (/, /staff, /mlops, /metrics) -> Modal GPU T4
+#
+# Usage on GCP VM:
+#   docker compose -f compose.gcp.yaml --env-file .env.gcp up -d --build --wait
+
+name: social-care-gcp
+
+x-app: &app
+  image: intent-mlops:gcp
+  user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+  init: true
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  mlflow:
+    <<: *app
+    pull_policy: never
+    build:
+      context: .
+      args:
+        # Keep canonical container WORKDIR so all existing runtime/mlflow.db artifact URIs stay valid on any VM path.
+        PROJECT_DIR: /home/loc/classify-user-intent
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --workers
+      - "1"
+      - --static-prefix
+      - /mlflow
+      - --backend-store-uri
+      - sqlite:////home/loc/classify-user-intent/runtime/mlflow.db
+      - --default-artifact-root
+      - /home/loc/classify-user-intent/runtime/mlartifacts
+      - --no-serve-artifacts
+      - --allowed-hosts
+      - "mlflow:5000,localhost:*,127.0.0.1:*,${PUBLIC_HOST:?Set PUBLIC_HOST in .env.gcp}"
+      - --cors-allowed-origins
+      - "${PUBLIC_SCHEME:-https}://${PUBLIC_HOST:?Set PUBLIC_HOST in .env.gcp}"
+    volumes:
+      - ./runtime:/home/loc/classify-user-intent/runtime
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/mlflow/health', timeout=5)"]
+      interval: 20s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+
+  social-care:
+    <<: *app
+    pull_policy: never
+    command:
+      - uvicorn
+      - apps.social_care.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8010"
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - "*"
+    environment:
+      SOCIAL_CARE_ENABLE_MODAL: "${SOCIAL_CARE_ENABLE_MODAL:-1}"
+      SOCIAL_CARE_ENABLE_ONLINE_TRANSLATION: "${SOCIAL_CARE_ENABLE_ONLINE_TRANSLATION:-1}"
+      SOCIAL_CARE_MLFLOW_TRACKING_URI: "http://mlflow:5000/mlflow"
+      SOCIAL_CARE_MLFLOW_UI_URL: "${PUBLIC_SCHEME:-https}://${PUBLIC_HOST:?Set PUBLIC_HOST in .env.gcp}/mlflow"
+      SOCIAL_CARE_ENFORCE_RBAC: "1"
+      SOCIAL_CARE_SECURE_COOKIES: "${SOCIAL_CARE_SECURE_COOKIES:-1}"
+      SOCIAL_CARE_SESSION_SECRET: "${SOCIAL_CARE_SESSION_SECRET:?Set SOCIAL_CARE_SESSION_SECRET in .env.gcp}"
+      SOCIAL_CARE_STAFF_PASSWORD: "${SOCIAL_CARE_STAFF_PASSWORD:-luma-staff}"
+      SOCIAL_CARE_ADMIN_PASSWORD: "${SOCIAL_CARE_ADMIN_PASSWORD:-luma-admin}"
+      MODAL_TOKEN_ID: "${MODAL_TOKEN_ID:-}"
+      MODAL_TOKEN_SECRET: "${MODAL_TOKEN_SECRET:-}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-2.5-flash-lite}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      OPENAI_MODEL: "${OPENAI_MODEL:-gpt-4o-mini}"
+    volumes:
+      - ./runtime:/home/loc/classify-user-intent/runtime
+      - ./data:/home/loc/classify-user-intent/data:ro
+      - ./configs:/home/loc/classify-user-intent/configs:ro
+      - ./apps/social_care/static:/home/loc/classify-user-intent/apps/social_care/static:ro
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/api/health', timeout=5)"]
+      interval: 20s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  caddy:
+    image: caddy:2.9-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PUBLIC_SITE_ADDRESS: "${PUBLIC_SITE_ADDRESS:-${PUBLIC_HOST:?Set PUBLIC_HOST in .env.gcp}}"
+    volumes:
+      - ./deploy/gcp/Caddyfile.social-care:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      social-care:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  caddy-data:
+  caddy-config:

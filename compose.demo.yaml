@@ -1,0 +1,166 @@
+name: luma-social-care-demo
+
+x-app: &app
+  image: intent-mlops:local
+  user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+  init: true
+  restart: "no"
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  mlflow:
+    <<: *app
+    pull_policy: never
+    build:
+      context: .
+      args:
+        PROJECT_DIR: ${PWD:?Run docker compose from the project root}
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --workers
+      - "1"
+      - --backend-store-uri
+      - sqlite:///${PWD}/runtime/mlflow.db
+      - --default-artifact-root
+      - ${PWD}/runtime/mlartifacts
+      - --no-serve-artifacts
+      - --allowed-hosts
+      - "mlflow:5000,localhost:*,127.0.0.1:*"
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-5001}:5000"
+    volumes:
+      - ./runtime:${PWD}/runtime
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"]
+      interval: 20s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+
+  social-care:
+    <<: *app
+    pull_policy: never
+    command:
+      - uvicorn
+      - apps.social_care.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8010"
+    environment:
+      SOCIAL_CARE_ENABLE_MODAL: "${SOCIAL_CARE_ENABLE_MODAL:-1}"
+      SOCIAL_CARE_ENABLE_ONLINE_TRANSLATION: "${SOCIAL_CARE_ENABLE_ONLINE_TRANSLATION:-1}"
+      SOCIAL_CARE_MLFLOW_TRACKING_URI: "${SOCIAL_CARE_MLFLOW_TRACKING_URI:-http://mlflow:5000}"
+      SOCIAL_CARE_MLFLOW_UI_URL: "${SOCIAL_CARE_MLFLOW_UI_URL:-http://127.0.0.1:5001}"
+      SOCIAL_CARE_ENFORCE_RBAC: "${SOCIAL_CARE_ENFORCE_RBAC:-1}"
+      SOCIAL_CARE_SECURE_COOKIES: "${SOCIAL_CARE_SECURE_COOKIES:-0}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-2.5-flash-lite}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      OPENAI_MODEL: "${OPENAI_MODEL:-gpt-4o-mini}"
+    ports:
+      - "127.0.0.1:${SOCIAL_CARE_PORT:-8010}:8010"
+    volumes:
+      - ./runtime:${PWD}/runtime
+      - ./data:${PWD}/data:ro
+      - ./configs:${PWD}/configs:ro
+      - ./apps/social_care/static:${PWD}/apps/social_care/static:ro
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/api/health', timeout=5)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # Optional Airflow UI profile (Port 8183) to showcase DAGs (luma_continual_lifecycle, backup_restore_check)
+  # Usage: docker compose -f compose.demo.yaml --profile airflow --env-file airflow.env up -d
+  airflow-postgres:
+    profiles: ["airflow"]
+    image: postgres:16.14-bookworm@sha256:64154d0babcb1741988719e703419af0382b19953706149f9872fbd0f438efa8
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: "${AIRFLOW_DB_PASSWORD:-luma-airflow-demo}"
+      POSTGRES_DB: airflow
+    volumes:
+      - demo-airflow-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  airflow-init:
+    profiles: ["airflow"]
+    image: luma-airflow:local
+    build:
+      context: .
+      dockerfile: deploy/airflow/Dockerfile
+    user: "${LOCAL_UID:-1000}:0"
+    init: true
+    command: ["python", "/opt/luma/init.py"]
+    environment: &demo-airflow-env
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:-luma-airflow-demo}@airflow-postgres/airflow"
+      AIRFLOW__CORE__FERNET_KEY: "${AIRFLOW_FERNET_KEY:-}"
+      AIRFLOW__WEBSERVER__SECRET_KEY: "${AIRFLOW_WEB_SECRET:-}"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+      AIRFLOW_ADMIN_PASSWORD: "${AIRFLOW_ADMIN_PASSWORD:-}"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    volumes:
+      - ./runtime/social_care/airflow-work:/opt/airflow/work
+      - demo-airflow-logs:/opt/airflow/logs
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+
+  airflow-scheduler:
+    profiles: ["airflow"]
+    image: luma-airflow:local
+    user: "${LOCAL_UID:-1000}:0"
+    init: true
+    command: ["scheduler"]
+    environment: *demo-airflow-env
+    volumes:
+      - ./runtime/social_care/airflow-work:/opt/airflow/work
+      - demo-airflow-logs:/opt/airflow/logs
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-webserver:
+    profiles: ["airflow"]
+    image: luma-airflow:local
+    user: "${LOCAL_UID:-1000}:0"
+    init: true
+    command: ["webserver"]
+    environment: *demo-airflow-env
+    ports:
+      - "127.0.0.1:${AIRFLOW_DEMO_PORT:-8183}:8080"
+    volumes:
+      - ./runtime/social_care/airflow-work:/opt/airflow/work
+      - demo-airflow-logs:/opt/airflow/logs
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  demo-airflow-pg:
+  demo-airflow-logs:

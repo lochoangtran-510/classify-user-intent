@@ -1,7 +1,0 @@
-# Explicit, loopback-only mock overlay. Never use this to expose a public demo.
-services:
-  assistant:
-    environment:
-      LUMA_GATEWAY_CONFIG: ""
-      SUPPORT_DEMO_LOGIN: "1"
-      SUPPORT_SECURE_COOKIE: "0"

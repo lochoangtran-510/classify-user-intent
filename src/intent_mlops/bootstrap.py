@@ -70,7 +70,10 @@ def _prediction_dependencies(settings):
         gateway = BatchReplayOnlyGateway()
         ood_detector = ModelOutputOODDetector()
     elif settings.model.backend == "modal_prototype":
+        import os
+
         from intent_mlops.inference.modal_gateway import (
+            DynamicModalGateway,
             ModalPrototypeGateway,
             PrototypeOutputDetector,
         )
@@ -83,6 +86,9 @@ def _prediction_dependencies(settings):
                 or gateway.manifest["schema_version"] != settings.model.schema_version
                 or gateway.manifest["threshold"] != settings.monitoring.ood_threshold):
             raise ValueError("Local model/threshold configuration differs from frozen serving bundle")
+        pointer_env = os.environ.get("LUMA_ACTIVE_SERVING_POINTER")
+        if pointer_env:
+            gateway = DynamicModalGateway(gateway, Path(pointer_env))
         ood_detector = PrototypeOutputDetector()
     elif settings.model.backend == "openai_compatible":
         required = {

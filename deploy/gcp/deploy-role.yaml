@@ -1,6 +1,0 @@
-title: Luma selected-release deployer
-description: Access one existing VM via IAP and temporary SSH metadata; no VM creation or start/stop.
-stage: GA
-includedPermissions:
-  - compute.instances.get
-  - compute.instances.setMetadata

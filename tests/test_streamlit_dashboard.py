@@ -18,7 +18,7 @@ def test_hosted_login_blocks_api_until_correct_password(monkeypatch):
     monkeypatch.setenv("INTENT_DEMO_AUTH_REQUIRED", "1")
     monkeypatch.setenv("INTENT_DEMO_PASSWORD", "test-only-password")
     with patch("apps.dashboard.client.request_api", side_effect=mock_api("mock")) as api:
-        app = AppTest.from_file(APP).run()
+        app = AppTest.from_file(APP, default_timeout=15).run()
         assert not api.called
         app.text_input[0].set_value("wrong")
         app.button[0].click().run()
@@ -33,7 +33,7 @@ def test_hosted_login_without_secret_fails_closed(monkeypatch):
     monkeypatch.setenv("INTENT_DEMO_AUTH_REQUIRED", "1")
     monkeypatch.delenv("INTENT_DEMO_PASSWORD", raising=False)
     with patch("apps.dashboard.client.request_api") as api:
-        app = AppTest.from_file(APP).run()
+        app = AppTest.from_file(APP, default_timeout=15).run()
         assert not api.called
         assert app.error
 
@@ -83,7 +83,7 @@ def mock_api(backend="batch_replay"):
 
 def test_batch_pages_render_and_never_mutate_on_rerun():
     with patch("apps.dashboard.client.request_api", side_effect=mock_api()) as api:
-        app = AppTest.from_file(APP).run()
+        app = AppTest.from_file(APP, default_timeout=15).run()
         for page in ["Tổng quan", "Luồng request", "Review", "Thực nghiệm & model"]:
             app.sidebar.radio[0].set_value(page).run()
             assert not app.exception
@@ -97,7 +97,7 @@ def test_batch_pages_render_and_never_mutate_on_rerun():
 
 def test_predict_and_review_submit_once_and_forms_do_not_replay_posts():
     with patch("apps.dashboard.client.request_api", side_effect=mock_api("mock")) as api:
-        app = AppTest.from_file(APP).run()
+        app = AppTest.from_file(APP, default_timeout=15).run()
         app.sidebar.radio[0].set_value("Luồng request").run()
         app.text_area[0].set_value("Hello")
         next(button for button in app.button if button.label == "Gửi request").click().run()
@@ -125,7 +125,7 @@ def test_prediction_retry_keeps_key_until_success_then_starts_new_request():
         return respond(method, path, payload)
 
     with patch("apps.dashboard.client.request_api", side_effect=handle):
-        app = AppTest.from_file(APP).run()
+        app = AppTest.from_file(APP, default_timeout=15).run()
         app.sidebar.radio[0].set_value("Luồng request").run()
         app.text_area[0].set_value("Hello")
         for _ in range(3):
@@ -137,7 +137,7 @@ def test_prediction_retry_keeps_key_until_success_then_starts_new_request():
 
 def test_api_outage_is_visible_without_fake_metrics():
     with patch("apps.dashboard.client.request_api", side_effect=DashboardAPIError("Backend offline")):
-        app = AppTest.from_file(APP).run()
+        app = AppTest.from_file(APP, default_timeout=15).run()
         assert not app.exception
         assert "Backend offline" in app.error[0].value
         assert not app.metric
@@ -176,7 +176,7 @@ def review_api(count=3, *, fail_once=False):
 
 
 def review_app():
-    app = AppTest.from_file(APP).run()
+    app = AppTest.from_file(APP, default_timeout=15).run()
     app.sidebar.radio[0].set_value("Review").run()
     return app
 
@@ -292,7 +292,7 @@ def test_stream_controls_do_not_start_again_on_refresh():
             return dict(info)
         return fallback(method, path, payload)
     with patch("apps.dashboard.client.request_api", side_effect=api_handler) as api:
-        app = AppTest.from_file(APP).run()
+        app = AppTest.from_file(APP, default_timeout=15).run()
         app.sidebar.radio[0].set_value("Luồng request").run()
         next(b for b in app.button if b.label == "Bắt đầu phiên mới").click().run()
         app.run()

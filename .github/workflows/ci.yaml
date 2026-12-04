@@ -1,29 +1,19 @@
-name: CPU CI
+name: Social Care MLOps CI
 
 on:
   pull_request:
   push:
   workflow_dispatch:
-    inputs:
-      deploy_run:
-        description: 'Optional: successful CPU CI run ID to deploy (leave empty for CI only)'
-        required: false
-        type: string
-      deploy_commit:
-        description: 'Full commit SHA belonging to the selected successful run'
-        required: false
-        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.deploy_run && 'deploy' || 'test' }}
-  cancel-in-progress: ${{ !inputs.deploy_run }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   cpu-tests:
-    if: ${{ !inputs.deploy_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -48,33 +38,34 @@ jobs:
           python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r requirements/ci.txt -e '.[dev,mlflow,dashboard,modal]'
           python -m pip check
-      - name: Lint application and tests
-        run: ruff check --config pyproject.toml src apps pipelines tests deploy
-      - name: Run CPU tests
+      - name: Lint application, pipelines and tests
+        run: ruff check --config pyproject.toml src apps pipelines tests deploy kaggle/qwen3_4b_continual/qwen3_continual.py kaggle/qwen3_4b_v0_eval/qwen3_v0_eval.py
+      - name: Run full pytest suite
         run: pytest -q -ra --junitxml=reports/cpu-tests.xml
+      - name: Exercise SQLite WAL hot backup & SHA-256 restore drill
+        run: |
+          mkdir -p reports
+          python -m pipelines.seed_social_care_demo --db /tmp/ci-demo.db --reset --limit 40
+          python -m pipelines.backup_social_care backup --demo-db /tmp/ci-demo.db --skip-mlflow --output-dir /tmp/ci-backups --tag ci-drill > reports/backup-manifest.json
+          python -m pipelines.backup_social_care verify --bundle /tmp/ci-backups/ci-drill > reports/backup-verify.json
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Test late browser responses
-        run: node tests/browser/intake.test.cjs > reports/browser-state-tests.txt
       - name: Install isolated browser test tools
         run: |
-          npm install --prefix /tmp/luma-browser-tools --no-save --package-lock=false playwright@1.62.1
-          node /tmp/luma-browser-tools/node_modules/playwright/cli.js install --with-deps chromium
-      - name: Exercise four concurrent browser users and recovery
+          npm install --prefix /tmp/social-care-browser-tools --no-save --package-lock=false playwright@1.62.1
+          node /tmp/social-care-browser-tools/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Exercise Social Care 3-portal RBAC browser journey
         env:
-          NODE_PATH: /tmp/luma-browser-tools/node_modules
+          NODE_PATH: /tmp/social-care-browser-tools/node_modules
           LUMA_TEST_PYTHON: python
-        run: node tests/browser/acceptance.cjs
+        run: node tests/browser/social_care.cjs
       - name: Validate Compose configurations
         run: |
           docker compose config --quiet
-          docker compose -f compose.ci.yaml config --quiet
-          docker compose -f compose.assistant.yaml config --quiet
-      - name: Export isolated CPU job evidence
-        run: |
-          python -m pipelines.luma_ops prepare-demo --workspace /tmp/luma-jobs
-          python -m pipelines.luma_ops jobs --workspace /tmp/luma-jobs --run-key ci > reports/jobs.json
+          docker compose -f compose.demo.yaml config --quiet
+          docker compose -f compose.demo.yaml -f compose.demo-modal.yaml config --quiet
+          PUBLIC_HOST=ci.sslip.io SOCIAL_CARE_SESSION_SECRET=ci-secret docker compose -f compose.gcp.yaml config --quiet
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -90,154 +81,41 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Build the application image once
-        run: docker compose -f compose.ci.yaml build api
-      - name: Start isolated core and assistant from the same image
-        run: docker compose -f compose.ci.yaml up --no-build --detach --wait --wait-timeout 120
-      - name: Exercise prediction and human review over HTTP
-        run: docker compose -f compose.ci.yaml exec -T api python -m pipelines.smoke_api
-      - name: Exercise assistant, ownership and feedback retries
+      - name: Build Social Care & MLflow Docker image
+        run: docker compose -f compose.demo.yaml build mlflow social-care
+      - name: Start Social Care Hub & MLflow containers
+        env:
+          SOCIAL_CARE_ENABLE_MODAL: "0"
+          SOCIAL_CARE_ENABLE_ONLINE_TRANSLATION: "0"
+          SOCIAL_CARE_ENFORCE_RBAC: "1"
+        run: docker compose -f compose.demo.yaml up --no-build --detach --wait --wait-timeout 120
+      - name: Run Social Care live container smoke suite (RBAC, comments, bookings, metrics)
         run: |
           mkdir -p reports
-          docker compose -f compose.ci.yaml exec -T assistant python -m pipelines.smoke_assistant --output /tmp/luma-report
-          # Read inside the running container: Docker archive/cp cannot reliably see tmpfs.
-          docker compose -f compose.ci.yaml exec -T assistant cat /tmp/luma-report/assistant-smoke.json > reports/assistant-smoke.json
-          docker compose -f compose.ci.yaml exec -T assistant cat /tmp/luma-report/assistant-openapi.json > reports/assistant-openapi.json
-          docker image inspect intent-mlops:ci --format '{{.Id}}' > reports/image-id.txt
-          python -m pipelines.luma_build_evidence --reports reports
-          docker save intent-mlops:ci | gzip > reports/image.tar.gz
-      - name: Scan exact image for high and critical vulnerabilities
+          docker compose -f compose.demo.yaml exec -T social-care python -m pipelines.smoke_social_care --base-url http://127.0.0.1:8010 > reports/social-care-smoke.json
+          cat reports/social-care-smoke.json
+      - name: Scan built image for HIGH/CRITICAL vulnerabilities (Trivy)
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/image-scan.json intent-mlops:ci
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/image-scan.json intent-mlops:local
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: application-image-and-evidence
+          name: social-care-docker-evidence
           path: reports/
           retention-days: 7
       - name: Show container logs on failure
         if: failure()
-        run: docker compose -f compose.ci.yaml logs --no-color
+        run: docker compose -f compose.demo.yaml logs --no-color
       - name: Stop test containers
         if: always()
-        run: docker compose -f compose.ci.yaml down --volumes --remove-orphans
+        run: docker compose -f compose.demo.yaml down --volumes --remove-orphans
 
   secret-scan:
-    if: ${{ !inputs.deploy_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Scan checked-out sources (redacted)
+      - name: Scan repository sources for leaked secrets (Gitleaks)
         run: docker run --rm -v "$PWD:/source:ro" zricethezav/gitleaks:v8.24.3 dir /source --config /source/.gitleaks.toml --redact --no-banner
-
-  airflow-cloud:
-    if: ${{ !inputs.deploy_run }}
-    needs: cpu-tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      HF_HUB_OFFLINE: '1'
-      TRANSFORMERS_OFFLINE: '1'
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - name: Prepare tools and build the background image once
-        run: |
-          python -m pip install -c requirements/docker.txt -e .
-          mkdir -p reports
-          docker build -f deploy/airflow/Dockerfile.cloud -t luma-airflow:ci --iidfile reports/airflow-image-id.txt .
-          python - <<'PY'
-          from pathlib import Path
-          from pipelines.luma_cloud_airflow import prepare
-          prepare('runtime/airflow-ci', Path('reports/airflow-image-id.txt').read_text().strip(), port=8283)
-          PY
-          # Hosted runners do not necessarily use the image's UID 1000.
-          sudo chown -R 1000:0 runtime/airflow-ci/work runtime/airflow-ci/logs
-      - name: Run authenticated manual DAGs and verify restart without duplicate runs
-        run: |
-          docker compose -f runtime/airflow-ci/compose.json up -d --wait --wait-timeout 240
-          python -m pipelines.luma_cloud_airflow_evidence --root runtime/airflow-ci --output reports/airflow-evidence.json
-      - name: Scan both exact runtime images and export the tested Airflow image
-        run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/airflow-scan.json luma-airflow:ci
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/postgres-scan.json cgr.dev/chainguard/postgres@sha256:edfe8fa29bdcb03a56e60bab37f4396d7a7926d5c8626c8953da30fdae3ab522
-          docker save luma-airflow:ci | gzip > reports/airflow-image.tar.gz
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: airflow-image-and-evidence
-          path: reports/
-          retention-days: 7
-      - name: Stop only the isolated background test
-        if: always()
-        run: docker compose -f runtime/airflow-ci/compose.json down --timeout 60
-
-  deploy-selected-release:
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy_run != '' && github.ref == 'refs/heads/m3-m6'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: luma-pilot
-    concurrency:
-      group: luma-pilot-deployment
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      actions: read
-      id-token: write
-    env:
-      PYTHONPATH: src
-      GH_TOKEN: ${{ github.token }}
-      SELECTED_RUN: ${{ inputs.deploy_run }}
-      SELECTED_COMMIT: ${{ inputs.deploy_commit }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-      - name: Verify CI origin, commit, smoke and vulnerability gate before cloud authentication
-        run: python -m pipelines.luma_ci_select --run "$SELECTED_RUN" --commit "$SELECTED_COMMIT" --output selected-release
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
-        with:
-          workload_identity_provider: ${{ vars.LUMA_WIF_PROVIDER }}
-          service_account: ${{ vars.LUMA_DEPLOY_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
-      - name: Require a running operator-authorized session; never start or extend the VM
-        run: |
-          gcloud compute instances describe assistant-hub-pilot --project=luma-512807 --zone=us-central1-a --format=json > /tmp/vm.json
-          python - <<'PY'
-          import json
-          from datetime import datetime, timezone
-          vm = json.load(open('/tmp/vm.json'))
-          policy = json.load(open('configs/gcp_pilot.json'))
-          scheduling = vm['scheduling']
-          duration = int(scheduling['maxRunDuration']['seconds'])
-          age = (datetime.now(timezone.utc) - datetime.fromisoformat(vm['lastStartTimestamp'])).total_seconds()
-          assert vm['status'] == 'RUNNING' and scheduling['instanceTerminationAction'] == 'STOP'
-          assert scheduling['automaticRestart'] is False and 0 < duration <= policy['max_session_seconds']
-          assert 0 <= age < duration - 600, 'At least ten minutes must remain in the existing session'
-          PY
-      - name: Transfer the selected artifact and deploy with automatic code rollback
-        run: |
-          # Reuse a previously transferred archive only after its full checksum matches.
-          expected=$(sha256sum selected-release/image.tar.gz | cut -d ' ' -f 1)
-          actual=$(gcloud compute ssh lumacd@assistant-hub-pilot --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet --ssh-key-expire-after=30m --command='sha256sum /home/lumacd/selected-release/image.tar.gz 2>/dev/null || true' | tail -n 1 | cut -d ' ' -f 1)
-          if [ "$actual" != "$expected" ]; then
-            gcloud compute scp --recurse selected-release lumacd@assistant-hub-pilot: --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet --ssh-key-expire-after=30m
-          else
-            gcloud compute scp selected-release/*.json selected-release/image-id.txt lumacd@assistant-hub-pilot:selected-release/ --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet --ssh-key-expire-after=30m
-          fi
-          gcloud compute scp pipelines/luma_cloud_release.py lumacd@assistant-hub-pilot: --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet --ssh-key-expire-after=30m
-          mkdir -p reports
-          gcloud compute ssh lumacd@assistant-hub-pilot --project=luma-512807 --zone=us-central1-a --tunnel-through-iap --quiet --ssh-key-expire-after=30m --command='sudo python3 /home/lumacd/luma_cloud_release.py --artifact /home/lumacd/selected-release' > reports/cloud-release.json
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: cloud-release-report
-          path: reports/cloud-release.json
-          retention-days: 14

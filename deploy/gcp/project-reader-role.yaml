@@ -1,7 +1,0 @@
-title: Luma deployment project lookup
-description: Project metadata needed by gcloud SSH; does not create resources.
-stage: GA
-includedPermissions:
-  - compute.projects.get
-  - compute.instances.list
-  - compute.zoneOperations.get

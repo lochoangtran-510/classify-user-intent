@@ -6,12 +6,12 @@ from datetime import UTC, datetime
 from time import perf_counter
 from uuid import uuid4
 
-from intent_mlops.assistant.telemetry import observe_inference
 from intent_mlops.db.repository import SQLiteRepository
 from intent_mlops.domain import PredictionEvent
 from intent_mlops.idempotency import validate_idempotency_key
 from intent_mlops.inference.gateway import ModelGateway
 from intent_mlops.monitoring.ood import OODDetector
+from intent_mlops.ops.telemetry import observe_inference
 
 
 class PredictionService:
@@ -63,13 +63,14 @@ class PredictionService:
         finally:
             observe_inference(self.repository, outcome, (perf_counter() - start) * 1000)
         ood_score = self.ood_detector.score(text, prediction)
+        threshold = float(getattr(self.gateway, "ood_threshold", self.ood_threshold))
         event = PredictionEvent(
             event_id=str(uuid4()),
             timestamp=timestamp,
             text=text.strip(),
             prediction=prediction,
             ood_score=ood_score,
-            is_ood=ood_score >= self.ood_threshold,
+            is_ood=ood_score >= threshold,
         )
         self.repository.save_prediction(
             event, review_reason="OOD" if event.is_ood else None,

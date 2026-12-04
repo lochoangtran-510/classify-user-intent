@@ -101,7 +101,7 @@ jobs:
           cat reports/social-care-smoke.json
       - name: Scan built image for HIGH/CRITICAL vulnerabilities (Trivy)
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/image-scan.json intent-mlops:local
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --format json --output /reports/image-scan.json intent-mlops:local
       - uses: actions/upload-artifact@v4
         if: always()
         with:

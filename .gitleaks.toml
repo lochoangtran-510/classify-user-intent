@@ -9,7 +9,7 @@ id = "generic-api-key"
 [[rules.allowlists]]
 description = "SHA-256 checksums of tokenizer files in frozen model manifests"
 condition = "AND"
-paths = ['''(^|/)configs/(modal_v0_manifest|modal_candidate5_manifest|assistant_modal_manifest|champion_continuation_lock|continual_stage2_lock|full_stream_continuation_lock)\.json$''']
+paths = ['''(^|/)configs/(modal_v0_manifest|modal_candidate5_manifest|modal_v6_manifest|assistant_modal_manifest|champion_continuation_lock|continual_stage2_lock|full_stream_continuation_lock)\.json$''']
 regexTarget = "line"
 regexes = ['''^\s*"(?:adapter/|models--qdrant--all-MiniLM-L6-v2-onnx/snapshots/[a-f0-9]{40}/)(?:added_tokens|special_tokens_map|tokenizer|tokenizer_config)\.json":\s*"[a-f0-9]{64}",?\s*$''']
 

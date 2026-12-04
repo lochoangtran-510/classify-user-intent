@@ -1,5 +1,9 @@
 FROM python:3.12-slim
 
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 # Keep existing MLflow file URIs valid inside the containers.
 ARG PROJECT_DIR=/app
 WORKDIR ${PROJECT_DIR}

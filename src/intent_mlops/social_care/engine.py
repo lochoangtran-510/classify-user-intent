@@ -44,6 +44,7 @@ from intent_mlops.social_care.evidence_loader import (
     load_history_6000,
 )
 from intent_mlops.social_care.knowledge_base import (
+    department_for_cancel_service,
     enrich_reply_with_business_data,
     load_business_catalog,
 )
@@ -842,6 +843,11 @@ class SocialCareEngine:
 
             # Grounded business catalog enrichment + visual Rich Cards (pure deterministic DB lookup).
             clean_author = author_name.strip() or "Khách hàng"
+            customer_bookings = (
+                self.store.list_bookings(customer_name=clean_author, limit=10)
+                if resolved_channel == "private_dm"
+                else []
+            )
             enriched_reply, rich_cards = enrich_reply_with_business_data(
                 predicted_intent=pred["predicted_intent"],
                 detected_lang=tr.detected_lang,
@@ -852,6 +858,7 @@ class SocialCareEngine:
                 is_ood=bool(pred["is_ood"]),
                 base_reply_text=decision.reply_text,
                 action_type=decision.action_type,
+                customer_bookings=customer_bookings,
             )
 
             # Layer-2 Privacy: redact PII before entering HITL review & continual training snapshot.
@@ -897,11 +904,16 @@ class SocialCareEngine:
             )
 
             if ticket_id is not None:
+                ticket_dept = (
+                    department_for_cancel_service(f"{tr.original_text} {tr.normalized_en_text}")
+                    if pred["predicted_intent"] == "cancel_reservation"
+                    else (decision.ticket_department or "PAYMENT_CARDS")
+                )
                 ticket_record = self.store.insert_ticket(
                     {
                         "ticket_id": ticket_id,
                         "comment_id": comment_id,
-                        "department": decision.ticket_department or "PAYMENT_CARDS",
+                        "department": ticket_dept,
                         "priority": decision.ticket_priority or "URGENT",
                         "predicted_intent": pred["predicted_intent"],
                         "summary": decision.ticket_summary or tr.original_text[:140],

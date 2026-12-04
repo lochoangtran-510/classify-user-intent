@@ -49,6 +49,140 @@ def _wants_budget_sort(folded: str) -> bool:
     return any(k in folded for k in ("gia tot", "gia re", "binh dan", "tiet kiem", "good price", "cheap", "budget", "affordable"))
 
 
+def detect_service_kind(text: str) -> str | None:
+    """Detect which Luma service vertical a message refers to (car, flight, hotel, restaurant)."""
+    folded = _fold(text)
+    if any(
+        k in folded
+        for k in (
+            "thue xe",
+            "xe tu lai",
+            "dat xe",
+            "car rental",
+            "rental car",
+            "rent a car",
+            "vinfast",
+            "vf8",
+            "vf 8",
+            "accent",
+            "o to",
+        )
+    ):
+        return "car"
+    if any(
+        k in folded
+        for k in (
+            "ve may bay",
+            "chuyen bay",
+            "may bay",
+            "flight",
+            "airline",
+            "vn214",
+            "vietnam airlines",
+            "bamboo",
+            "vietjet",
+        )
+    ):
+        return "flight"
+    if any(
+        k in folded
+        for k in (
+            "khach san",
+            "dat phong",
+            "phong nghi",
+            "hotel",
+            "resort",
+        )
+    ):
+        return "hotel"
+    if any(
+        k in folded
+        for k in (
+            "nha hang",
+            "dat ban",
+            "giu ban",
+            "hai san",
+            "be man",
+            "cuc gach",
+            "restaurant",
+            "dining",
+            "table",
+        )
+    ):
+        return "restaurant"
+    return None
+
+
+_SERVICE_DISPLAY: dict[str, dict[str, str]] = {
+    "car": {
+        "vi": "thuê xe",
+        "en": "car rental",
+        "team_vi": "Ban Thuê xe",
+        "team_en": "Mobility & Car Rental team",
+        "department": "MOBILITY_CAR",
+        "image_url": "/static/images/car_vf8.jpg",
+        "policy_vi": "Miễn phí hủy trước 6 giờ so với giờ nhận xe",
+        "policy_en": "Free cancellation up to 6 hours before pickup",
+    },
+    "flight": {
+        "vi": "vé máy bay",
+        "en": "flight",
+        "team_vi": "Ban Vé máy bay",
+        "team_en": "Flight Operations team",
+        "department": "TRAVEL_OPS",
+        "image_url": "/static/images/cover_flights.jpg",
+        "policy_vi": "Hỗ trợ kiểm tra điều kiện hoàn/đổi vé theo hạng ghế",
+        "policy_en": "Fare refund/change eligibility verified per ticket class",
+    },
+    "hotel": {
+        "vi": "phòng khách sạn",
+        "en": "hotel",
+        "team_vi": "Ban Lưu trú & Khách sạn",
+        "team_en": "Hospitality team",
+        "department": "HOSPITALITY",
+        "image_url": "/static/images/hotel_dn_1.jpg",
+        "policy_vi": "Miễn phí hủy trước 24 giờ so với giờ nhận phòng",
+        "policy_en": "Free cancellation up to 24 hours before check-in",
+    },
+    "restaurant": {
+        "vi": "đặt bàn nhà hàng",
+        "en": "restaurant reservation",
+        "team_vi": "Ban Nhà hàng",
+        "team_en": "Dining Reservations team",
+        "department": "DINING_RESERVATIONS",
+        "image_url": "/static/images/dining_dn_1.jpg",
+        "policy_vi": "Miễn phí hủy trước 2 giờ so với giờ hẹn",
+        "policy_en": "Free cancellation up to 2 hours before reservation time",
+    },
+}
+
+
+def department_for_cancel_service(text: str) -> str:
+    kind = detect_service_kind(text)
+    if kind and kind in _SERVICE_DISPLAY:
+        return _SERVICE_DISPLAY[kind]["department"]
+    return "DINING_RESERVATIONS"
+
+
+def _booking_card(booking: dict[str, Any], *, author_name: str, cancelling: bool = False) -> dict[str, Any]:
+    kind = str(booking.get("kind", "order")).lower()
+    info = _SERVICE_DISPLAY.get(kind, _SERVICE_DISPLAY["restaurant"])
+    booking_id = str(booking.get("booking_id", "BK"))
+    title = str(booking.get("title", "Dịch vụ Luma"))
+    price = str(booking.get("price", ""))
+    meta = str(booking.get("meta", ""))
+    return {
+        "kind": kind,
+        "title": f"Đơn {booking_id} · {title}",
+        "subtitle": price or meta or f"Khách hàng {author_name}",
+        "price": "Đang xử lý hủy" if cancelling else (price or "Đã xác nhận"),
+        "rating": "Ưu tiên cao" if cancelling else str(booking.get("status", "CONFIRMED")),
+        "meta": info["policy_vi"] if cancelling else (meta or f"Trạng thái: {booking.get('status', 'CONFIRMED')}"),
+        "badge": "Ticket CSKH" if cancelling else f"Hồ sơ {author_name}",
+        "image_url": info["image_url"],
+    }
+
+
 def _restaurant_cards(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     cards: list[dict[str, Any]] = []
     for r in items[:3]:
@@ -79,6 +213,7 @@ def enrich_reply_with_business_data(
     is_ood: bool,
     base_reply_text: str | None,
     action_type: str,
+    customer_bookings: list[dict[str, Any]] | None = None,
 ) -> tuple[str | None, list[dict[str, Any]]]:
     """Ground auto-replies in real business catalog records and attach visual Rich Cards."""
     if is_ood or action_type == "OOD_BLOCK":
@@ -89,6 +224,8 @@ def enrich_reply_with_business_data(
     folded = _fold(f"{original_text} {normalized_en_text}")
     city = _detect_city_filter(folded)
     budget = _wants_budget_sort(folded)
+    service_kind = detect_service_kind(folded)
+    bookings = list(customer_bookings or [])
 
     # 1. Dining intents -> real HCMC / Da Nang restaurants with photos & prices
     if predicted_intent in {
@@ -223,6 +360,25 @@ def enrich_reply_with_business_data(
     profile = customers.get(author_name) or customers.get("Minh Khoa")
     if channel == "private_dm" and profile:
         if predicted_intent == "order_status":
+            matched_booking = next(
+                (b for b in bookings if service_kind and str(b.get("kind", "")).lower() == service_kind),
+                None,
+            )
+            if matched_booking is not None:
+                info = _SERVICE_DISPLAY.get(service_kind or "restaurant", _SERVICE_DISPLAY["restaurant"])
+                b_id = matched_booking["booking_id"]
+                b_title = matched_booking["title"]
+                b_price = matched_booking.get("price", "")
+                b_status = matched_booking.get("status", "CONFIRMED")
+                cards = [_booking_card(matched_booking, author_name=author_name, cancelling=False)]
+                reply = (
+                    f"Đơn {info['vi']} gần nhất của {author_name} là {b_id} ({b_title}"
+                    f"{' · ' + b_price if b_price else ''}): trạng thái {b_status}."
+                    if lang == "vi"
+                    else f"Your latest {info['en']} booking is {b_id} ({b_title}): status {b_status}."
+                )
+                return reply, cards
+
             order = profile["active_order"]
             cards = [
                 {
@@ -236,6 +392,8 @@ def enrich_reply_with_business_data(
                     "image_url": "/static/images/cover_flights.jpg",
                 }
             ]
+            if bookings:
+                cards.append(_booking_card(bookings[0], author_name=author_name, cancelling=False))
             reply = (
                 f"Đơn hàng gần nhất của {author_name} là {order['code']} ({order['item']}): {order['status']}."
                 if lang == "vi"
@@ -266,28 +424,104 @@ def enrich_reply_with_business_data(
             )
             return reply, cards
 
-        if predicted_intent == "cancel_reservation" and profile.get("active_reservation"):
-            resv = profile["active_reservation"]
-            cards = [
-                {
-                    "kind": "reservation",
-                    "title": f"Đặt bàn {resv['code']} · {resv['venue']}",
-                    "subtitle": resv["slot"],
-                    "price": "Đang xử lý hủy",
-                    "rating": "Ưu tiên cao",
-                    "meta": "Miễn phí hủy trước 2 giờ so với giờ hẹn",
-                    "badge": "Ticket CSKH",
-                    "image_url": "/static/images/dining_dn_1.jpg",
-                }
-            ]
-            reply = (
-                f"Đã tiếp nhận yêu cầu hủy đặt bàn {resv['code']} tại {resv['venue']} ({resv['slot']}). "
-                "Hệ thống đã mở Ticket ưu tiên cao cho Ban Nhà hàng xác nhận miễn phí hủy ngay."
-                if lang == "vi"
-                else f"We received your cancellation request for booking {resv['code']} at {resv['venue']} ({resv['slot']}). "
-                "A HIGH-priority dining ticket has been opened."
-            )
-            return reply, cards
+        if predicted_intent == "cancel_reservation":
+            # Ground cancellation in real SQLite bookings & requested service kind first
+            # (never wrongly assume a car/flight/hotel cancellation is a restaurant table!).
+            matched_booking = None
+            if service_kind:
+                matched_booking = next(
+                    (b for b in bookings if str(b.get("kind", "")).lower() == service_kind),
+                    None,
+                )
+            elif bookings:
+                matched_booking = bookings[0]
+
+            if matched_booking is not None:
+                b_kind = str(matched_booking.get("kind", service_kind or "restaurant")).lower()
+                info = _SERVICE_DISPLAY.get(b_kind, _SERVICE_DISPLAY["restaurant"])
+                b_id = matched_booking["booking_id"]
+                b_title = matched_booking["title"]
+                b_price = matched_booking.get("price", "")
+                cards = [_booking_card(matched_booking, author_name=author_name, cancelling=True)]
+                reply = (
+                    f"Đã tiếp nhận yêu cầu hủy đơn {info['vi']} {b_id} ({b_title}"
+                    f"{' · ' + b_price if b_price else ''}). "
+                    f"Hệ thống đã mở Ticket ưu tiên cao cho {info['team_vi']} xác nhận hủy ngay."
+                    if lang == "vi"
+                    else f"We received your cancellation request for {info['en']} booking {b_id} ({b_title}). "
+                    f"A HIGH-priority ticket has been opened for the {info['team_en']}."
+                )
+                return reply, cards
+
+            if service_kind == "flight" and profile.get("active_order"):
+                order = profile["active_order"]
+                info = _SERVICE_DISPLAY["flight"]
+                cards = [
+                    {
+                        "kind": "flight",
+                        "title": f"Đơn {order['code']} · {order['item']}",
+                        "subtitle": order["price_label"],
+                        "price": "Đang xử lý hủy",
+                        "rating": "Ưu tiên cao",
+                        "meta": info["policy_vi"],
+                        "badge": "Ticket CSKH",
+                        "image_url": info["image_url"],
+                    }
+                ]
+                reply = (
+                    f"Đã tiếp nhận yêu cầu hủy đơn vé máy bay {order['code']} ({order['item']}). "
+                    f"Hệ thống đã mở Ticket ưu tiên cao cho {info['team_vi']} kiểm tra điều kiện hoàn/hủy ngay."
+                    if lang == "vi"
+                    else f"We received your cancellation request for flight order {order['code']} ({order['item']}). "
+                    f"A HIGH-priority ticket has been opened for the {info['team_en']}."
+                )
+                return reply, cards
+
+            if service_kind in {"car", "hotel"}:
+                info = _SERVICE_DISPLAY[service_kind]
+                cards = [
+                    {
+                        "kind": service_kind,
+                        "title": f"Yêu cầu hủy dịch vụ {info['vi']}",
+                        "subtitle": f"Hồ sơ {author_name}",
+                        "price": "Đang xử lý hủy",
+                        "rating": "Ưu tiên cao",
+                        "meta": info["policy_vi"],
+                        "badge": "Ticket CSKH",
+                        "image_url": info["image_url"],
+                    }
+                ]
+                reply = (
+                    f"Đã tiếp nhận yêu cầu hủy dịch vụ {info['vi']} của {author_name}. "
+                    f"Hệ thống đã mở Ticket ưu tiên cao chuyển thẳng {info['team_vi']} kiểm tra mã đơn và xác nhận hủy ngay."
+                    if lang == "vi"
+                    else f"We received your {info['en']} cancellation request. "
+                    f"A HIGH-priority ticket has been opened for the {info['team_en']} to verify and process immediately."
+                )
+                return reply, cards
+
+            if profile.get("active_reservation"):
+                resv = profile["active_reservation"]
+                cards = [
+                    {
+                        "kind": "reservation",
+                        "title": f"Đặt bàn {resv['code']} · {resv['venue']}",
+                        "subtitle": resv["slot"],
+                        "price": "Đang xử lý hủy",
+                        "rating": "Ưu tiên cao",
+                        "meta": "Miễn phí hủy trước 2 giờ so với giờ hẹn",
+                        "badge": "Ticket CSKH",
+                        "image_url": "/static/images/dining_dn_1.jpg",
+                    }
+                ]
+                reply = (
+                    f"Đã tiếp nhận yêu cầu hủy đặt bàn {resv['code']} tại {resv['venue']} ({resv['slot']}). "
+                    "Hệ thống đã mở Ticket ưu tiên cao cho Ban Nhà hàng xác nhận miễn phí hủy ngay."
+                    if lang == "vi"
+                    else f"We received your cancellation request for booking {resv['code']} at {resv['venue']} ({resv['slot']}). "
+                    "A HIGH-priority dining ticket has been opened."
+                )
+                return reply, cards
 
     # 6. Unlocked NEW intents after MLOps Promote (V7-demo: book_hotel, exchange_rate, international_fees)
     if predicted_intent == "book_hotel":

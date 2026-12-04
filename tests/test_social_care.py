@@ -1382,3 +1382,73 @@ def test_gcp_env_overrides_mlflow_ui_url_and_secure_cookies(
         assert login.status_code == 200
         set_cookie = login.headers.get("set-cookie", "").lower()
         assert "secure" in set_cookie and "httponly" in set_cookie
+
+
+def test_cancel_reservation_grounds_in_service_kind_and_real_sqlite_bookings(tmp_path: Path) -> None:
+    manifest_path = resolve_v6_manifest_path()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    from intent_mlops.inference.batch import sha256_file
+
+    manifest_sha = sha256_file(manifest_path)
+
+    def fake_cancel_invoke(_text: str) -> dict:
+        return {
+            "model_version": manifest["model_version"],
+            "schema_version": manifest["schema_version"],
+            "threshold": manifest["threshold"],
+            "manifest_sha256": manifest_sha,
+            "prediction_source": "live_modal_gpu",
+            "known_label": "cancel_reservation",
+            "ood_score": 0.11289,
+            "explicit_oos_score": 0.01,
+            "server_latency_ms": 95.0,
+            "cold_start": False,
+        }
+
+    engine = SocialCareEngine(
+        db_path=tmp_path / "cancel_grounding.db",
+        mlflow_tracking_uri=f"sqlite:///{tmp_path / 'mlflow.db'}",
+        mlflow_artifact_root=tmp_path / "mlartifacts",
+        enable_online_translation=False,
+        enable_modal_remote=True,
+        modal_gateway=ModalPrototypeGateway(manifest_path, invoke=fake_cancel_invoke),
+        prefer_fastembed=False,
+    )
+
+    # 1) No car booking yet: must NOT mistakenly return restaurant Hải sản Bé Mặn
+    no_booking = engine.process_comment(
+        text="lúc nãy tôi vừa đặt thuê xe, tôi muốn hủy được không",
+        author_name="Minh Khoa",
+        channel="private_dm",
+    )
+    assert no_booking["ticket"]["department"] == "MOBILITY_CAR"
+    assert "thuê xe" in (no_booking["comment"]["reply_text"] or "").lower()
+    assert "Bé Mặn" not in (no_booking["comment"]["reply_text"] or "")
+
+    # 2) After booking VinFast VF8 Eco in SQLite: cancellation grounds in REAL booking BK-0001
+    bk = engine.create_booking(
+        customer_name="Minh Khoa",
+        kind="car",
+        title="VinFast VF8 Eco — Tự lái",
+        price="890.000đ / ngày",
+    )
+    with_booking = engine.process_comment(
+        text="lúc nãy tôi vừa đặt thuê xe, tôi muốn hủy được không",
+        author_name="Minh Khoa",
+        channel="private_dm",
+    )
+    assert with_booking["ticket"]["department"] == "MOBILITY_CAR"
+    assert bk["booking_id"] in (with_booking["comment"]["reply_text"] or "")
+    assert "VinFast VF8 Eco" in (with_booking["comment"]["reply_text"] or "")
+    assert "Bé Mặn" not in (with_booking["comment"]["reply_text"] or "")
+    assert with_booking["comment"]["rich_cards"][0]["kind"] == "car"
+    assert bk["booking_id"] in with_booking["comment"]["rich_cards"][0]["title"]
+
+    # 3) Explicit restaurant cancellation still grounds in RES-902 Hải sản Bé Mặn
+    dining = engine.process_comment(
+        text="Hủy đặt bàn tối nay giúp mình",
+        author_name="Minh Khoa",
+        channel="private_dm",
+    )
+    assert dining["ticket"]["department"] == "DINING_RESERVATIONS"
+    assert "Bé Mặn" in (dining["comment"]["reply_text"] or "")

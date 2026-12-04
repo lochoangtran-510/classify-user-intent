@@ -6,7 +6,7 @@ adapter champion trên Kaggle.
 
 ## Ứng dụng Demo chính: Luma Travel & Dining — Social Care & Continual MLOps Hub
 
-Kiến trúc tách bạch Model-as-a-Service (giữ nguyên 100% Luma v1 và toàn bộ test cũ) gồm 3 cổng
+Kiến trúc tách bạch Model-as-a-Service (phân loại ý định & OOD tách khỏi tầng nghiệp vụ xác định) gồm 3 cổng
 phân quyền theo vai trò:
 
 - **Cổng Khách hàng (`http://127.0.0.1:8010/`):** Cửa hàng Du lịch, Ẩm thực, Thuê xe & Ưu đãi thẻ

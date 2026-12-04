@@ -16,9 +16,9 @@ from intent_mlops.inference.modal_gateway import ModalPrototypeGateway
 from intent_mlops.social_care.catalog import (
     DEFAULT_V6_OOD_THRESHOLD,
     DEMO_POSTS,
-    V6_MANIFEST_PATH,
     decide_comment_action,
     get_model_scope_info,
+    resolve_v6_manifest_path,
 )
 from intent_mlops.social_care.clustering import DEFAULT_FASTEMBED_CACHE, OODClusterer
 from intent_mlops.social_care.engine import SocialCareEngine
@@ -595,7 +595,10 @@ def test_fastapi_full_social_care_and_live_mlops_loop(tmp_path: Path) -> None:
         # 6. History-6000, Snapshot, Reject G4, Promote Pass & Rollback
         hist_resp = client.get("/api/mlops/history-6000")
         assert hist_resp.status_code == 200
-        assert len(hist_resp.json()["windows"]) == 24
+        if (DEFAULT_ARTIFACTS_DIR / "checkpoint" / "monitoring.jsonl").is_file():
+            assert len(hist_resp.json()["windows"]) == 24
+        else:
+            assert isinstance(hist_resp.json()["windows"], list)
 
         snap_resp = client.post("/api/mlops/cycle/snapshot")
         assert snap_resp.status_code == 200
@@ -727,13 +730,14 @@ def test_auto_scheduler_zero_click_promotes_and_logs_live_mlflow(tmp_path: Path)
 
 
 def test_modal_gateway_integration_and_truthful_fallback(tmp_path: Path) -> None:
-    if not V6_MANIFEST_PATH.is_file():
+    manifest_path = resolve_v6_manifest_path()
+    if not manifest_path.is_file():
         pytest.skip("V6 serving_manifest.json not present")
 
-    manifest = json.loads(V6_MANIFEST_PATH.read_text(encoding="utf-8"))
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     from intent_mlops.inference.batch import sha256_file
 
-    manifest_sha = sha256_file(V6_MANIFEST_PATH)
+    manifest_sha = sha256_file(manifest_path)
 
     def fake_ok_invoke(_text: str) -> dict:
         return {
@@ -749,7 +753,7 @@ def test_modal_gateway_integration_and_truthful_fallback(tmp_path: Path) -> None
             "cold_start": False,
         }
 
-    gateway_ok = ModalPrototypeGateway(V6_MANIFEST_PATH, invoke=fake_ok_invoke)
+    gateway_ok = ModalPrototypeGateway(manifest_path, invoke=fake_ok_invoke)
     engine_ok = SocialCareEngine(
         db_path=tmp_path / "ok.db",
         mlflow_tracking_uri=f"sqlite:///{tmp_path / 'mlflow_ok.db'}",
@@ -766,7 +770,7 @@ def test_modal_gateway_integration_and_truthful_fallback(tmp_path: Path) -> None
     def fake_fail_invoke(_text: str) -> dict:
         raise RuntimeError("Modal GPU unreachable")
 
-    gateway_fail = ModalPrototypeGateway(V6_MANIFEST_PATH, invoke=fake_fail_invoke)
+    gateway_fail = ModalPrototypeGateway(manifest_path, invoke=fake_fail_invoke)
     engine_fail = SocialCareEngine(
         db_path=tmp_path / "fail.db",
         mlflow_tracking_uri=f"sqlite:///{tmp_path / 'mlflow_fail.db'}",

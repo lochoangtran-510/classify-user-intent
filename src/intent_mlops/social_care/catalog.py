@@ -12,6 +12,14 @@ V5_MANIFEST_PATH = PROJECT_ROOT / "configs" / "modal_candidate5_manifest.json"
 V6_MANIFEST_PATH = (
     PROJECT_ROOT / "runtime" / "modal" / "full-stream-20260928" / "champion" / "serving_manifest.json"
 )
+V6_MANIFEST_FALLBACK_PATH = PROJECT_ROOT / "configs" / "modal_v6_manifest.json"
+
+
+def resolve_v6_manifest_path() -> Path:
+    """Return runtime V6 serving manifest if present, else tracked configs/modal_v6_manifest.json."""
+    if V6_MANIFEST_PATH.is_file():
+        return V6_MANIFEST_PATH
+    return V6_MANIFEST_FALLBACK_PATH
 LABEL_REGISTRY_PATH = (
     PROJECT_ROOT / "data" / "processed" / "clinc_cgid_90_20_20_20_v1" / "label_registry.json"
 )
@@ -674,8 +682,9 @@ def load_manifest_intents(alias: str) -> frozenset[str]:
     if normalized == "v5" and V5_MANIFEST_PATH.is_file():
         data = json.loads(V5_MANIFEST_PATH.read_text(encoding="utf-8"))
         return frozenset(data.get("intent_to_domain", {}).keys())
-    if V6_MANIFEST_PATH.is_file():
-        data = json.loads(V6_MANIFEST_PATH.read_text(encoding="utf-8"))
+    v6_manifest_path = resolve_v6_manifest_path()
+    if v6_manifest_path.is_file():
+        data = json.loads(v6_manifest_path.read_text(encoding="utf-8"))
         return frozenset(data.get("intent_to_domain", {}).keys())
     return frozenset(_BILINGUAL_REPLIES.keys())
 
@@ -697,7 +706,7 @@ def get_model_scope_info(
             "intents": intents,
         }
 
-    manifest = json.loads(V6_MANIFEST_PATH.read_text(encoding="utf-8"))
+    manifest = json.loads(resolve_v6_manifest_path().read_text(encoding="utf-8"))
     base_intents = set(manifest["intent_to_domain"].keys())
     extras = [item for item in extra_learned_intents if item]
     all_intents = frozenset(base_intents | set(extras))
@@ -724,8 +733,9 @@ def get_model_scope_info(
 def get_intent_domain(intent: str) -> str:
     if intent == "oos":
         return "out_of_scope"
-    if V6_MANIFEST_PATH.is_file():
-        v6_map = json.loads(V6_MANIFEST_PATH.read_text(encoding="utf-8")).get("intent_to_domain", {})
+    v6_manifest_path = resolve_v6_manifest_path()
+    if v6_manifest_path.is_file():
+        v6_map = json.loads(v6_manifest_path.read_text(encoding="utf-8")).get("intent_to_domain", {})
         if intent in v6_map and v6_map[intent] != "discovered":
             return str(v6_map[intent])
     registry = _load_label_registry()

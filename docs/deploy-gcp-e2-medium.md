@@ -99,10 +99,9 @@ Khởi chạy cả 3 container (`mlflow`, `social-care`, `caddy`):
 docker compose -f compose.gcp.yaml --env-file .env.gcp up -d --build --wait
 ```
 
-Kiểm tra nhanh từ chính VM:
+Kiểm tra nhanh qua link HTTPS công khai (hoặc từ laptop):
 ```bash
-docker compose -f compose.gcp.yaml exec -T social-care \
-  python -m pipelines.smoke_social_care --base-url http://127.0.0.1:8010
+.venv/bin/python -m pipelines.smoke_social_care --base-url https://<PUBLIC_HOST>
 ```
 
 **Mở trực tiếp trên trình duyệt hoặc điện thoại 4G:**
@@ -136,6 +135,6 @@ docker compose -f compose.gcp.yaml exec -T social-care \
   Vào GCP Console → chọn `social-care-demo` → bấm **Stop** (khi bấm **Start** lại trước giờ bảo vệ 5 phút, nhờ `restart: unless-stopped`, cả 3 container tự bật lại; nếu IP ngoài đổi, cập nhật 3 dòng `PUBLIC_*` trong `.env.gcp` và chạy `docker compose -f compose.gcp.yaml --env-file .env.gcp up -d`).
 - **Sao lưu nóng SQLite WAL (`demo.db` + `mlflow.db`) trên VM:**
   ```bash
-  docker compose -f compose.gcp.yaml exec -T social-care \
+  docker compose -f compose.gcp.yaml --env-file .env.gcp exec -T social-care \
     python -m pipelines.backup_social_care backup --tag pre-defense
   ```

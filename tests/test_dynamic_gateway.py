@@ -4,10 +4,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from intent_mlops.config import PROJECT_ROOT
 from intent_mlops.deployment.live_promoter import ActiveServingPointer
 from intent_mlops.inference.modal_gateway import DynamicModalGateway, ModalPrototypeGateway
 from intent_mlops.ops.storage import sha256
+from intent_mlops.social_care.catalog import resolve_v6_manifest_path
 
 
 def _write_manifest(
@@ -16,9 +16,7 @@ def _write_manifest(
     threshold: float,
     extra_intents: dict[str, str] | None = None,
 ) -> str:
-    base = json.loads(
-        (PROJECT_ROOT / "runtime/modal/full-stream-20260928/champion/serving_manifest.json").read_text()
-    )
+    base = json.loads(resolve_v6_manifest_path().read_text(encoding="utf-8"))
     base["model_version"] = version
     base["schema_version"] = f"schema-{version}"
     base["threshold"] = threshold

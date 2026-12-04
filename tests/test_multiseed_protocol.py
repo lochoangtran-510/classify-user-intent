@@ -6,6 +6,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 from intent_mlops.evaluation.promotion import PromotionEvidence
 from pipelines.run_sentence_encoder_continual import _fast_evaluate_promotion_evidence
 
@@ -21,7 +23,10 @@ def test_multiseed_datasets_have_distinct_intent_orders() -> None:
             if seed == 42
             else PROJECT_ROOT / f"data/processed/clinc_cgid_90_20_20_20_seed{seed}"
         )
-        registry = json.loads((directory / "label_registry.json").read_text(encoding="utf-8"))
+        registry_path = directory / "label_registry.json"
+        if not registry_path.is_file():
+            pytest.skip(f"Local multi-seed dataset not generated: {registry_path}")
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
         s0 = frozenset(registry["known_intents_after_stage"]["stage0"])
         s1 = frozenset(registry["known_intents_after_stage"]["stage1"]) - s0
         assert len(s0) == 90

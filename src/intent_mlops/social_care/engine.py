@@ -35,6 +35,7 @@ from intent_mlops.social_care.catalog import (
     get_intent_domain,
     get_model_scope_info,
     is_private_intent,
+    resolve_v6_manifest_path,
     route_post_for_intent,
 )
 from intent_mlops.social_care.clustering import OODClusterer
@@ -474,9 +475,12 @@ class SocialCareEngine:
             else mon_cfg.get("auto_scheduler_min_new_samples", self.min_total_new_train_samples)
         )
 
-        self.v6_manifest_path = (
+        configured_manifest = (
             PROJECT_ROOT / str(model_cfg.get("v6_manifest", "runtime/modal/full-stream-20260928/champion/serving_manifest.json"))
         ).resolve()
+        self.v6_manifest_path = (
+            configured_manifest if configured_manifest.is_file() else resolve_v6_manifest_path()
+        )
         self.v6_modal_app = str(model_cfg.get("v6_modal_app", "intent-auto-66e5db1930067cbe"))
         self.modal_timeout_seconds = float(model_cfg.get("timeout_seconds", 120))
         self.enable_modal_remote = enable_modal_remote

@@ -82,11 +82,21 @@ from pipelines.run_kaggle_qwen3_continual import (
 V6_MODEL_VERSION = "candidate-auto-807e6fe469bb45b3"
 V6_PARENT_KERNEL_DEFAULT = "trnhongxunlc/qwen3-auto-807e6fe469bb45b3"
 V6_DETECTOR_KERNEL_DEFAULT = "trnhongxunlc/paired-auto-807e6fe469bb45b3"
-V6_SERVING_MANIFEST = (
+_V6_SERVING_MANIFEST_RUNTIME = (
     PROJECT_ROOT / "runtime/modal/full-stream-20260928/champion/serving_manifest.json"
 )
-V6_LABEL_SCHEMA = (
+V6_SERVING_MANIFEST = (
+    _V6_SERVING_MANIFEST_RUNTIME
+    if _V6_SERVING_MANIFEST_RUNTIME.is_file()
+    else PROJECT_ROOT / "configs/modal_v6_manifest.json"
+)
+_V6_LABEL_SCHEMA_RUNTIME = (
     PROJECT_ROOT / "runtime/modal/full-stream-20260928/champion/label_schema.json"
+)
+V6_LABEL_SCHEMA = (
+    _V6_LABEL_SCHEMA_RUNTIME
+    if _V6_LABEL_SCHEMA_RUNTIME.is_file()
+    else PROJECT_ROOT / "configs/modal_v6_label_schema.json"
 )
 V6_VALIDATION_OLD_F1_BASELINE = 0.9745598265286806
 V6_CHAMPION_OOD_F1_BASELINE = 0.8576
@@ -601,7 +611,7 @@ def build_v6_replay_pool(
         if v6_intents <= existing_labels:
             return output_path
 
-    base_rows = read_jsonl(v5_replay_path)
+    base_rows = read_jsonl(v5_replay_path) if v5_replay_path.is_file() else []
     present_intents = {str(row.get("label", "")) for row in base_rows}
     missing_intents = sorted(v6_intents - present_intents)
 

@@ -1,0 +1,591 @@
+{
+  "intents": [
+    {
+      "domain": "utility",
+      "id": 0,
+      "name": "alarm"
+    },
+    {
+      "domain": "credit_cards",
+      "id": 1,
+      "name": "apr"
+    },
+    {
+      "domain": "small_talk",
+      "id": 2,
+      "name": "are_you_a_bot"
+    },
+    {
+      "domain": "banking",
+      "id": 3,
+      "name": "bill_balance"
+    },
+    {
+      "domain": "travel",
+      "id": 4,
+      "name": "book_flight"
+    },
+    {
+      "domain": "utility",
+      "id": 5,
+      "name": "calculator"
+    },
+    {
+      "domain": "meta",
+      "id": 6,
+      "name": "cancel"
+    },
+    {
+      "domain": "kitchen_and_dining",
+      "id": 7,
+      "name": "cancel_reservation"
+    },
+    {
+      "domain": "travel",
+      "id": 8,
+      "name": "car_rental"
+    },
+    {
+      "domain": "meta",
+      "id": 9,
+      "name": "change_accent"
+    },
+    {
+      "domain": "meta",
+      "id": 10,
+      "name": "change_language"
+    },
+    {
+      "domain": "meta",
+      "id": 11,
+      "name": "change_speed"
+    },
+    {
+      "domain": "meta",
+      "id": 12,
+      "name": "change_volume"
+    },
+    {
+      "domain": "kitchen_and_dining",
+      "id": 13,
+      "name": "cook_time"
+    },
+    {
+      "domain": "credit_cards",
+      "id": 14,
+      "name": "credit_limit"
+    },
+    {
+      "domain": "credit_cards",
+      "id": 15,
+      "name": "credit_score"
+    },
+    {
+      "domain": "utility",
+      "id": 16,
+      "name": "date"
+    },
+    {
+      "domain": "utility",
+      "id": 17,
+      "name": "definition"
+    },
+    {
+      "domain": "work",
+      "id": 18,
+      "name": "direct_deposit"
+    },
+    {
+      "domain": "auto_and_commute",
+      "id": 19,
+      "name": "distance"
+    },
+    {
+      "domain": "small_talk",
+      "id": 20,
+      "name": "do_you_have_pets"
+    },
+    {
+      "domain": "credit_cards",
+      "id": 21,
+      "name": "expiration_date"
+    },
+    {
+      "domain": "utility",
+      "id": 22,
+      "name": "flip_coin"
+    },
+    {
+      "domain": "kitchen_and_dining",
+      "id": 23,
+      "name": "food_last"
+    },
+    {
+      "domain": "banking",
+      "id": 24,
+      "name": "freeze_account"
+    },
+    {
+      "domain": "small_talk",
+      "id": 25,
+      "name": "goodbye"
+    },
+    {
+      "domain": "kitchen_and_dining",
+      "id": 26,
+      "name": "how_busy"
+    },
+    {
+      "domain": "small_talk",
+      "id": 27,
+      "name": "how_old_are_you"
+    },
+    {
+      "domain": "credit_cards",
+      "id": 28,
+      "name": "improve_credit_score"
+    },
+    {
+      "domain": "kitchen_and_dining",
+      "id": 29,
+      "name": "ingredient_substitution"
+    },
+    {
+      "domain": "kitchen_and_dining",
+      "id": 30,
+      "name": "ingredients_list"
+    },
+    {
+      "domain": "work",
+      "id": 31,
+      "name": "insurance_change"
+    },
+    {
+      "domain": "banking",
+      "id": 32,
+      "name": "interest_rate"
+    },
+    {
+      "domain": "travel",
+      "id": 33,
+      "name": "international_visa"
+    },
+    {
+      "domain": "auto_and_commute",
+      "id": 34,
+      "name": "jump_start"
+    },
+    {
+      "domain": "auto_and_commute",
+      "id": 35,
+      "name": "last_maintenance"
+    },
+    {
+      "domain": "travel",
+      "id": 36,
+      "name": "lost_luggage"
+    },
+    {
+      "domain": "meta",
+      "id": 37,
+      "name": "maybe"
+    },
+    {
+      "domain": "utility",
+      "id": 38,
+      "name": "measurement_conversion"
+    },
+    {
+      "domain": "work",
+      "id": 39,
+      "name": "meeting_schedule"
+    },
+    {
+      "domain": "banking",
+      "id": 40,
+      "name": "min_payment"
+    },
+    {
+      "domain": "auto_and_commute",
+      "id": 41,
+      "name": "mpg"
+    },
+    {
+      "domain": "credit_cards",
+      "id": 42,
+      "name": "new_card"
+    },
+    {
+      "domain": "work",
+      "id": 43,
+      "name": "next_holiday"
+    },
+    {
+      "domain": "home",
+      "id": 44,
+      "name": "next_song"
+    },
+    {
+      "domain": "meta",
+      "id": 45,
+      "name": "no"
+    },
+    {
+      "domain": "kitchen_and_dining",
+      "id": 46,
+      "name": "nutrition_info"
+    },
+    {
+      "domain": "auto_and_commute",
+      "id": 47,
+      "name": "oil_change_how"
+    },
+    {
+      "domain": "auto_and_commute",
+      "id": 48,
+      "name": "oil_change_when"
+    },
+    {
+      "domain": "home",
+      "id": 49,
+      "name": "order"
+    },
+    {
+      "domain": "banking",
+      "id": 50,
+      "name": "order_checks"
+    },
+    {
+      "domain": "banking",
+      "id": 51,
+      "name": "pin_change"
+    },
+    {
+      "domain": "travel",
+      "id": 52,
+      "name": "plug_type"
+    },
+    {
+      "domain": "work",
+      "id": 53,
+      "name": "pto_balance"
+    },
+    {
+      "domain": "work",
+      "id": 54,
+      "name": "pto_request"
+    },
+    {
+      "domain": "work",
+      "id": 55,
+      "name": "pto_request_status"
+    },
+    {
+      "domain": "credit_cards",
+      "id": 56,
+      "name": "redeem_rewards"
+    },
+    {
+      "domain": "home",
+      "id": 57,
+      "name": "reminder"
+    },
+    {
+      "domain": "home",
+      "id": 58,
+      "name": "reminder_update"
+    },
+    {
+      "domain": "meta",
+      "id": 59,
+      "name": "repeat"
+    },
+    {
+      "domain": "banking",
+      "id": 60,
+      "name": "report_fraud"
+    },
+    {
+      "domain": "credit_cards",
+      "id": 61,
+      "name": "report_lost_card"
+    },
+    {
+      "domain": "kitchen_and_dining",
+      "id": 62,
+      "name": "restaurant_reservation"
+    },
+    {
+      "domain": "kitchen_and_dining",
+      "id": 63,
+      "name": "restaurant_suggestion"
+    },
+    {
+      "domain": "credit_cards",
+      "id": 64,
+      "name": "rewards_balance"
+    },
+    {
+      "domain": "work",
+      "id": 65,
+      "name": "rollover_401k"
+    },
+    {
+      "domain": "home",
+      "id": 66,
+      "name": "shopping_list"
+    },
+    {
+      "domain": "home",
+      "id": 67,
+      "name": "smart_home"
+    },
+    {
+      "domain": "utility",
+      "id": 68,
+      "name": "spelling"
+    },
+    {
+      "domain": "banking",
+      "id": 69,
+      "name": "spending_history"
+    },
+    {
+      "domain": "meta",
+      "id": 70,
+      "name": "sync_device"
+    },
+    {
+      "domain": "utility",
+      "id": 71,
+      "name": "time"
+    },
+    {
+      "domain": "auto_and_commute",
+      "id": 72,
+      "name": "tire_pressure"
+    },
+    {
+      "domain": "home",
+      "id": 73,
+      "name": "todo_list"
+    },
+    {
+      "domain": "home",
+      "id": 74,
+      "name": "todo_list_update"
+    },
+    {
+      "domain": "auto_and_commute",
+      "id": 75,
+      "name": "traffic"
+    },
+    {
+      "domain": "banking",
+      "id": 76,
+      "name": "transactions"
+    },
+    {
+      "domain": "travel",
+      "id": 77,
+      "name": "translate"
+    },
+    {
+      "domain": "travel",
+      "id": 78,
+      "name": "travel_alert"
+    },
+    {
+      "domain": "travel",
+      "id": 79,
+      "name": "travel_suggestion"
+    },
+    {
+      "domain": "auto_and_commute",
+      "id": 80,
+      "name": "uber"
+    },
+    {
+      "domain": "travel",
+      "id": 81,
+      "name": "vaccines"
+    },
+    {
+      "domain": "work",
+      "id": 82,
+      "name": "w2"
+    },
+    {
+      "domain": "utility",
+      "id": 83,
+      "name": "weather"
+    },
+    {
+      "domain": "small_talk",
+      "id": 84,
+      "name": "what_are_your_hobbies"
+    },
+    {
+      "domain": "small_talk",
+      "id": 85,
+      "name": "what_is_your_name"
+    },
+    {
+      "domain": "home",
+      "id": 86,
+      "name": "what_song"
+    },
+    {
+      "domain": "small_talk",
+      "id": 87,
+      "name": "where_are_you_from"
+    },
+    {
+      "domain": "small_talk",
+      "id": 88,
+      "name": "who_do_you_work_for"
+    },
+    {
+      "domain": "small_talk",
+      "id": 89,
+      "name": "who_made_you"
+    },
+    {
+      "domain": "discovered",
+      "id": 90,
+      "name": "accept_reservations"
+    },
+    {
+      "domain": "discovered",
+      "id": 91,
+      "name": "card_declined"
+    },
+    {
+      "domain": "discovered",
+      "id": 92,
+      "name": "damaged_card"
+    },
+    {
+      "domain": "discovered",
+      "id": 93,
+      "name": "flight_status"
+    },
+    {
+      "domain": "discovered",
+      "id": 94,
+      "name": "gas"
+    },
+    {
+      "domain": "discovered",
+      "id": 95,
+      "name": "gas_type"
+    },
+    {
+      "domain": "discovered",
+      "id": 96,
+      "name": "make_call"
+    },
+    {
+      "domain": "discovered",
+      "id": 97,
+      "name": "order_status"
+    },
+    {
+      "domain": "discovered",
+      "id": 98,
+      "name": "pay_bill"
+    },
+    {
+      "domain": "discovered",
+      "id": 99,
+      "name": "payday"
+    },
+    {
+      "domain": "discovered",
+      "id": 100,
+      "name": "restaurant_reviews"
+    },
+    {
+      "domain": "discovered",
+      "id": 101,
+      "name": "routing"
+    },
+    {
+      "domain": "discovered",
+      "id": 102,
+      "name": "share_location"
+    },
+    {
+      "domain": "discovered",
+      "id": 103,
+      "name": "thank_you"
+    },
+    {
+      "domain": "discovered",
+      "id": 104,
+      "name": "travel_notification"
+    },
+    {
+      "domain": "discovered",
+      "id": 105,
+      "name": "what_can_i_ask_you"
+    },
+    {
+      "domain": "discovered",
+      "id": 106,
+      "name": "yes"
+    },
+    {
+      "domain": "discovered",
+      "id": 107,
+      "name": "application_status"
+    },
+    {
+      "domain": "discovered",
+      "id": 108,
+      "name": "balance"
+    },
+    {
+      "domain": "discovered",
+      "id": 109,
+      "name": "carry_on"
+    },
+    {
+      "domain": "discovered",
+      "id": 110,
+      "name": "current_location"
+    },
+    {
+      "domain": "discovered",
+      "id": 111,
+      "name": "greeting"
+    },
+    {
+      "domain": "discovered",
+      "id": 112,
+      "name": "insurance"
+    },
+    {
+      "domain": "discovered",
+      "id": 113,
+      "name": "meaning_of_life"
+    },
+    {
+      "domain": "discovered",
+      "id": 114,
+      "name": "tire_change"
+    },
+    {
+      "domain": "discovered",
+      "id": 115,
+      "name": "update_playlist"
+    },
+    {
+      "domain": "discovered",
+      "id": 116,
+      "name": "user_name"
+    }
+  ],
+  "oos_label": "oos",
+  "schema_version": "schema-auto-807e6fe469bb45b3"
+}

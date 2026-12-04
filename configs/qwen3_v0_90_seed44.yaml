@@ -1,0 +1,48 @@
+run:
+  run_id: qwen3-4b-instruct-2507-qlora-v0-90-seed44
+  stage: stage0
+  model_version: qwen3-v0-90-seed44
+  data_version: clinc-cgid-90-20-20-20-seed44-stage0
+  parent_model: none
+  replay_version: none
+
+model:
+  id: Qwen/Qwen3-4B-Instruct-2507
+  revision: cdbee75f17c01a7cc42f958dc650907174af0554
+  max_length: 256
+
+qlora:
+  load_in_4bit: true
+  quant_type: nf4
+  double_quant: true
+  compute_dtype: float16
+  rank: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules: all-linear
+
+training:
+  seed: 44
+  epochs: 3
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  warmup_ratio: 0.05
+  max_grad_norm: 1.0
+  per_device_train_batch_size: 8
+  per_device_eval_batch_size: 8
+  target_effective_batch_size: 32
+  eval_steps: 100
+  save_steps: 100
+  save_total_limit: 3
+  early_stopping_patience: 4
+  early_stopping_threshold: 0.001
+
+evaluation:
+  per_device_batch_size: 16
+  include_official_future_intents: true
+  include_official_oos: true
+
+data:
+  staged_dir: data/processed/clinc_cgid_90_20_20_20_seed44
+  source_url: https://raw.githubusercontent.com/clinc/oos-eval/master/data/data_full.json
+  domains_url: https://raw.githubusercontent.com/clinc/oos-eval/master/data/domains.json

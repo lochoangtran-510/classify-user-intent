@@ -1600,12 +1600,13 @@ def run_e2e_retrain_pipeline(
             **progress_base,
             "status": "completed",
             "active": False,
+            "pipeline_kind": "kaggle_2x_t4",
             "step_index": 7,
             "total_steps": 7,
             "step_label": (
-                f"Hoàn tất Retrain Kaggle {world_size}x {gpu_name} & Tự động Promote!"
+                f"Hoàn tất Retrain Kaggle {world_size}x {gpu_name} — ĐÃ THAY ĐỔI CHAMPION (v{record_res['mlflow_model_version']})!"
                 if record_res["accepted"]
-                else f"Hoàn tất Retrain Kaggle {world_size}x {gpu_name} — Bị chặn tại Cổng Chất lượng!"
+                else f"Hoàn tất Retrain Kaggle {world_size}x {gpu_name} — CHƯA THAY ĐỔI CHAMPION (Bị chặn tại Cổng Chất lượng)!"
             ),
             "percent": 100.0,
             "gpu_count": gpu_count,
@@ -1614,6 +1615,12 @@ def run_e2e_retrain_pipeline(
             "elapsed_sec": total_elapsed,
             "eta_sec": 0.0,
             "gate_status": record_res["gate_status"],
+            "failed_gates": ",".join(record_res.get("failed_gates") or []) or "none",
+            "champion_changed": bool(record_res["accepted"]),
+            "previous_champion": record_res.get("previous_champion"),
+            "current_champion": record_res.get("current_champion"),
+            "new_intents": new_intents,
+            "new_sample_count": new_sample_count,
             "mlflow_run_id": record_res["mlflow_run_id"],
             "mlflow_model_version": record_res["mlflow_model_version"],
             "mlflow_run_url": record_res["mlflow_run_url"],

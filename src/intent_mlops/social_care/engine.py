@@ -46,10 +46,20 @@ from intent_mlops.social_care.evidence_loader import (
 from intent_mlops.social_care.knowledge_base import (
     department_for_cancel_service,
     enrich_reply_with_business_data,
+    is_unlearned_hotel_scope_mismatch,
     load_business_catalog,
 )
 from intent_mlops.social_care.privacy import has_unredacted_pii, redact_pii
 from intent_mlops.social_care.store import SocialCareStore
+from intent_mlops.social_care.training_data_lineage import (
+    format_reviewers_tag,
+    load_historical_training_rows,
+    log_added_training_data_to_mlflow,
+    normalize_training_row,
+    read_jsonl_rows,
+    read_training_data_from_mlflow_run,
+    summarize_reviewers,
+)
 from intent_mlops.social_care.translator import SocialCareTranslator
 from pipelines.seed_social_care_demo import DEFAULT_TEST_POOL, seed_social_care_demo
 
@@ -73,7 +83,28 @@ FROZEN_PROMOTION_LIMITS: dict[str, float] = {
 
 _KEYWORD_INTENT_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     # OOD / emerging commercial intents
-    (("book a hotel", "hotel room", "book hotel", "hotel in", "resort in", "reserve a hotel"), "book_hotel"),
+    (
+        (
+            "book a hotel",
+            "hotel room",
+            "book hotel",
+            "hotel in",
+            "hotel near",
+            "hotel with",
+            "hotels in",
+            "find a hotel",
+            "find me a hotel",
+            "good hotel",
+            "beachfront hotel",
+            "rated hotel",
+            "reviewed hotel",
+            "resort in",
+            "resort near",
+            "reserve a hotel",
+            "hotel booking",
+        ),
+        "book_hotel",
+    ),
     (("exchange rate", "currency exchange", "usd to vnd", "convert dollars", "convert usd"), "exchange_rate"),
     (("international fee", "international transaction fee", "foreign transaction fee", "fx fee"), "international_fees"),
     (("transfer money", "wire money", "transfer 5", "bank transfer to another"), "transfer"),
@@ -601,10 +632,12 @@ class SocialCareEngine:
         extra_learned_intents: list[str],
         inference_mode: str,
         use_modal_if_enabled: bool,
+        original_text: str | None = None,
     ) -> dict[str, Any]:
         scope = get_model_scope_info(alias, extra_learned_intents)
         ood_threshold = float(scope["ood_threshold"])
         model_version = str(scope["model_version"])
+        guardrail_text = f"{original_text or ''} {en_text}".strip()
 
         gateway = self._get_modal_gateway()
         if (
@@ -618,7 +651,16 @@ class SocialCareEngine:
                 ood_score = float(
                     pred.detector_score if pred.detector_score is not None else 0.0
                 )
-                is_ood = ood_score >= ood_threshold or pred.predicted_intent == "oos"
+                scope_guardrail_triggered = is_unlearned_hotel_scope_mismatch(
+                    text=guardrail_text,
+                    predicted_intent=pred.predicted_intent,
+                    active_intents=scope["intents"],
+                )
+                is_ood = (
+                    ood_score >= ood_threshold
+                    or pred.predicted_intent == "oos"
+                    or scope_guardrail_triggered
+                )
                 predicted_intent = "oos" if is_ood else pred.predicted_intent
                 predicted_domain = (
                     "out_of_scope" if is_ood else pred.predicted_domain
@@ -653,6 +695,14 @@ class SocialCareEngine:
             ood_threshold=ood_threshold,
             custom_examples=custom_examples,
         )
+        if not local["is_ood"] and is_unlearned_hotel_scope_mismatch(
+            text=guardrail_text,
+            predicted_intent=str(local["predicted_intent"]),
+            active_intents=scope["intents"],
+        ):
+            local["is_ood"] = True
+            local["predicted_intent"] = "oos"
+            local["predicted_domain"] = "out_of_scope"
         return {
             "model_version": model_version,
             "schema_version": str(scope["schema_version"]),
@@ -814,6 +864,7 @@ class SocialCareEngine:
                 extra_learned_intents=extra_learned,
                 inference_mode=inference_mode,
                 use_modal_if_enabled=use_modal_if_enabled,
+                original_text=tr.original_text,
             )
 
             valid_post_ids = {p["post_id"] for p in self.store.list_posts()}
@@ -968,6 +1019,7 @@ class SocialCareEngine:
                 extra_learned_intents=[],
                 inference_mode="local_fallback_only",
                 use_modal_if_enabled=False,
+                original_text=tr.original_text,
             )
             v0_action = decide_comment_action(
                 predicted_intent=v0_pred["predicted_intent"],
@@ -983,6 +1035,7 @@ class SocialCareEngine:
                 extra_learned_intents=extra_learned,
                 inference_mode=inference_mode,
                 use_modal_if_enabled=True,
+                original_text=tr.original_text,
             )
             champ_action = decide_comment_action(
                 predicted_intent=champ_pred["predicted_intent"],
@@ -1101,12 +1154,47 @@ class SocialCareEngine:
             unlearned_confirmed = {
                 lbl: cnt for lbl, cnt in confirmed_counts.items() if lbl not in already_learned
             }
+            reviewer_buckets: dict[tuple[str, str], dict[str, Any]] = {}
+            for cluster in clusters:
+                for item in cluster.get("items") or []:
+                    st = str(item.get("review_status") or "PENDING")
+                    if st not in {"CONFIRMED", "DISMISSED"}:
+                        continue
+                    r_name = str(item.get("reviewed_by") or "").strip()
+                    r_email = str(item.get("reviewed_by_email") or "").strip()
+                    if not r_name and not r_email:
+                        continue
+                    key = (r_name or r_email, r_email)
+                    entry = reviewer_buckets.get(key)
+                    if entry is None:
+                        entry = {
+                            "reviewed_by": r_name or r_email,
+                            "reviewed_by_email": r_email,
+                            "confirmed_count": 0,
+                            "dismissed_count": 0,
+                            "total_count": 0,
+                            "latest_reviewed_at": "",
+                        }
+                        reviewer_buckets[key] = entry
+                    if st == "CONFIRMED":
+                        entry["confirmed_count"] += 1
+                    else:
+                        entry["dismissed_count"] += 1
+                    entry["total_count"] += 1
+                    ts = str(item.get("reviewed_at") or "")
+                    if ts and (not entry["latest_reviewed_at"] or ts > entry["latest_reviewed_at"]):
+                        entry["latest_reviewed_at"] = ts
+            reviewer_stats = sorted(
+                reviewer_buckets.values(),
+                key=lambda r: (-int(r["total_count"]), r["reviewed_by"]),
+            )
             return {
                 "backend": self.clusterer.backend,
                 "clusters": clusters,
                 "confirmed_intent_counts": confirmed_counts,
                 "unlearned_confirmed_counts": unlearned_confirmed,
                 "ready_sample_count": sum(unlearned_confirmed.values()),
+                "reviewer_stats": reviewer_stats,
             }
 
     def review_ood(
@@ -1117,6 +1205,8 @@ class SocialCareEngine:
         cluster_id: str | None = None,
         review_status: str = "CONFIRMED",
         reviewer_note: str = "",
+        reviewed_by: str = "",
+        reviewed_by_email: str = "",
     ) -> dict[str, Any]:
         with self._lock:
             updated = self.store.confirm_review_items(
@@ -1125,9 +1215,12 @@ class SocialCareEngine:
                 confirmed_label=confirmed_label.strip(),
                 review_status=review_status,
                 reviewer_note=reviewer_note,
+                reviewed_by=reviewed_by,
+                reviewed_by_email=reviewed_by_email,
             )
             payload = self.get_ood_clusters()
             payload["updated_count"] = updated
+            payload["trigger_status"] = self.get_trigger_status()
             return payload
 
     # ------------------------------------------------------------------
@@ -1248,6 +1341,9 @@ class SocialCareEngine:
                     "original_text": str(row.get("original_text", txt)),
                     "label": lbl,
                     "domain": get_intent_domain(lbl),
+                    "reviewed_by": str(row.get("reviewed_by") or "").strip(),
+                    "reviewed_by_email": str(row.get("reviewed_by_email") or "").strip(),
+                    "reviewed_at": str(row.get("reviewed_at") or "").strip(),
                     "consent_verified": True,
                     "pii_redacted": not has_unredacted_pii(txt),
                 }
@@ -1307,6 +1403,7 @@ class SocialCareEngine:
             "replay.jsonl": _sha256_file(replay_path),
             "label_schema.json": _sha256_file(schema_path),
         }
+        reviewers = summarize_reviewers(train_rows)
         manifest_body = {
             "cycle_id": cycle_id,
             "base_model_version": state.get("model_version"),
@@ -1318,6 +1415,7 @@ class SocialCareEngine:
             "duplicate_count": duplicate_count,
             "excluded_heldout_test_rows": excluded_heldout_count,
             "leakage_count": leakage_count,
+            "reviewers": reviewers,
             "artifact_sha256": artifact_sha256,
         }
         manifest_path.write_text(
@@ -1335,11 +1433,13 @@ class SocialCareEngine:
                 "label_schema.json",
                 "snapshot_manifest.json",
             ],
+            "train_rows": train_rows,
             "train_row_count": len(train_rows),
             "replay_row_count": len(replay_rows),
             "duplicate_count": duplicate_count,
             "excluded_heldout_test_rows": excluded_heldout_count,
             "leakage_count": leakage_count,
+            "reviewers": reviewers,
         }
 
     def create_snapshot(self) -> dict[str, Any]:
@@ -1395,9 +1495,48 @@ class SocialCareEngine:
                 "new_sample_count": new_sample_count,
                 "replay_policy": "R10",
                 "replay_sample_count": replay_sample_count,
+                "reviewers": mat["reviewers"],
                 "base_model_version": state.get("model_version"),
                 "trigger_status": self.get_trigger_status(),
             }
+
+    def _record_notification(
+        self,
+        *,
+        event_type: str,
+        severity: str,
+        title: str,
+        message: str,
+        champion_changed: bool,
+        previous_champion: str | None = None,
+        current_champion: str | None = None,
+        candidate_version: str | None = None,
+        mlflow_model_version: str | None = None,
+        mlflow_run_id: str | None = None,
+        mlflow_run_url: str | None = None,
+        failed_gates: str | None = None,
+        new_intents: list[str] | None = None,
+        new_sample_count: int = 0,
+    ) -> dict[str, Any]:
+        return self.store.insert_mlops_notification(
+            {
+                "notification_id": f"ntf-{uuid.uuid4().hex[:10]}",
+                "event_type": event_type,
+                "severity": severity,
+                "title": title,
+                "message": message,
+                "champion_changed": champion_changed,
+                "previous_champion": previous_champion,
+                "current_champion": current_champion,
+                "candidate_version": candidate_version,
+                "mlflow_model_version": mlflow_model_version,
+                "mlflow_run_id": mlflow_run_id,
+                "mlflow_run_url": mlflow_run_url,
+                "failed_gates": failed_gates,
+                "new_intents": list(new_intents or []),
+                "new_sample_count": int(new_sample_count),
+            }
+        )
 
     def run_live_gate(
         self,
@@ -1405,12 +1544,21 @@ class SocialCareEngine:
         scenario: str,
         cycle_mode: str = "manual_step",
         snapshot_sha256: str | None = None,
+        step_delay_seconds: float = 0.0,
     ) -> dict[str, Any]:
         if scenario not in {"reject_g4", "promote_pass"}:
             raise ValueError("scenario must be 'reject_g4' or 'promote_pass'")
 
+        stage_delay = max(0.0, min(float(step_delay_seconds or 0.0), 2.0))
+        started_monotonic = time.monotonic()
+
         with self._lock:
             state = self.store.get_serving_state() or {}
+            prev_alias = str(state.get("active_alias", "v6"))
+            prev_mv = str(state.get("mlflow_champion_version") or self._resolve_mlflow_v6_version() or "7")
+            prev_intents = int(state.get("intent_count", 117))
+            previous_champion_label = f"{prev_alias.upper()} (MLflow v{prev_mv} · {prev_intents} intents)"
+
             trigger_status = self.get_trigger_status()
             confirmed_counts = self.store.get_confirmed_intent_counts()
             already_learned = set(state.get("extra_learned_intents", []))
@@ -1424,6 +1572,60 @@ class SocialCareEngine:
             confirmed_rows = self.store.list_review_items(status="CONFIRMED")
 
             candidate_suffix = uuid.uuid4().hex[:8]
+            pipeline_kind = "auto_scheduler" if cycle_mode == "auto_scheduler" else "live_fast_ct"
+            intent_preview = ", ".join(new_intents[:5])
+
+            def _publish_live_step(step_idx: int, label: str, pct: float, detail: str) -> None:
+                elapsed = round(time.monotonic() - started_monotonic, 1)
+                remaining_steps = max(0, 4 - step_idx)
+                eta = round(remaining_steps * max(stage_delay, 0.3), 1)
+                self.update_retrain_progress(
+                    {
+                        "status": "running",
+                        "active": True,
+                        "pipeline_kind": pipeline_kind,
+                        "cycle_mode": cycle_mode,
+                        "scenario": scenario,
+                        "step_index": step_idx,
+                        "total_steps": 4,
+                        "step_label": label,
+                        "percent": pct,
+                        "gpu_count": 1,
+                        "gpu_name": "Live CT Fast-Backend (Staging)",
+                        "world_size": 1,
+                        "elapsed_sec": elapsed,
+                        "eta_sec": eta,
+                        "detail": detail,
+                        "new_intents": new_intents,
+                        "new_sample_count": new_sample_count,
+                        "previous_champion": previous_champion_label,
+                    }
+                )
+                if stage_delay > 0:
+                    time.sleep(stage_delay)
+
+            self._record_notification(
+                event_type="RETRAIN_STARTED",
+                severity="info",
+                title="Đang tiến hành Retrain mô hình",
+                message=(
+                    f"Bắt đầu chu kỳ Retrain ({cycle_mode}) với {new_sample_count} mẫu mới "
+                    f"cho {len(new_intents)} intent ({intent_preview}) + {replay_sample_count} mẫu Replay R10."
+                ),
+                champion_changed=False,
+                previous_champion=previous_champion_label,
+                current_champion=previous_champion_label,
+                new_intents=new_intents,
+                new_sample_count=new_sample_count,
+            )
+
+            _publish_live_step(
+                1,
+                "Đóng gói Immutable Snapshot & kiểm định G1 Data (PII / Leakage)",
+                22.0,
+                f"Đang khóa {new_sample_count} mẫu mới ({intent_preview}) + {replay_sample_count} mẫu Replay R10 và kiểm tra rò rỉ...",
+            )
+
             mat = self._materialize_snapshot(
                 cycle_id=f"gate-{candidate_suffix}",
                 state=state,
@@ -1431,6 +1633,13 @@ class SocialCareEngine:
                 confirmed_rows=confirmed_rows,
             )
             snap_sha = snapshot_sha256 or str(mat["snapshot_sha256"])
+
+            _publish_live_step(
+                2,
+                "Đang huấn luyện mở rộng Continual QLoRA + Replay R10",
+                52.0,
+                f"Đang cập nhật adapter cho {len(new_intents)} intent mới ({intent_preview}) trên nền {previous_champion_label}...",
+            )
 
             # Layer-3 Privacy & Real G1_data check over confirmed rows + materialized snapshot.
             pii_clean = all(
@@ -1449,6 +1658,13 @@ class SocialCareEngine:
             g1_reasons = [
                 f"G1_data:{k}" for k, ok in g1_checks.items() if not ok
             ]
+
+            _publish_live_step(
+                3,
+                "Đang đánh giá đối chứng 5 Cổng Chất lượng G1–G5",
+                78.0,
+                "Kiểm định G1 Data, G2 Old F1, G3 New F1, G4 OOD Paired Delta và G5 Serving Latency/VRAM...",
+            )
 
             # Candidate vs Champion metrics (evaluated dynamically against frozen thesis limits + QualityGate).
             old_champ_f1 = 0.9626
@@ -1682,6 +1898,27 @@ class SocialCareEngine:
                 if fpath.is_file():
                     client.log_artifact(run_id, str(fpath), artifact_path="snapshot")
 
+            _publish_live_step(
+                4,
+                "Đang ghi dữ liệu train thêm lên MLflow & ra quyết định @champion",
+                94.0,
+                f"Đang đăng ký phiên bản {candidate_version}, lưu bảng dữ liệu train thêm và đánh giá chuyển alias @champion...",
+            )
+
+            training_data_tags = log_added_training_data_to_mlflow(
+                client,
+                run_id,
+                dataset_name=f"added_train_{candidate_version}",
+                model_version_name=candidate_version,
+                rows=list(mat.get("train_rows") or []),
+                new_intents=new_intents,
+                replay_sample_count=replay_sample_count,
+                total_intent_count=total_intent_count,
+                snapshot_sha256=snap_sha,
+                context="training_added",
+                note=f"Live continual cycle ({cycle_mode} / {scenario}): {len(mat.get('train_rows') or [])} added utterances across {len(new_intents)} intents.",
+            )
+
             client.set_terminated(run_id, status="FINISHED")
 
             mv = client.create_model_version(
@@ -1697,8 +1934,12 @@ class SocialCareEngine:
                     "gate_status": gate_status,
                     "failed_gates": failed_gates,
                     "snapshot_sha256": snap_sha,
+                    **training_data_tags,
                 },
-                description=f"Live continual cycle ({cycle_mode} / {scenario}): {gate_status}",
+                description=(
+                    f"Live continual cycle ({cycle_mode} / {scenario}): {gate_status} · "
+                    f"+{len(mat.get('train_rows') or [])} mẫu ({', '.join(new_intents)})"
+                ),
             )
             mv_version = str(mv.version)
 
@@ -1751,6 +1992,107 @@ class SocialCareEngine:
                 }
             )
 
+            next_state = self.store.get_serving_state() or state
+            mlflow_run_url = f"{self.mlflow_ui_url}/#/experiments/{exp_id}/runs/{run_id}"
+            champion_changed = bool(accepted)
+            current_champ_mv = str(next_state.get("mlflow_champion_version") or prev_mv)
+            current_champ_alias = str(next_state.get("active_alias", prev_alias))
+            current_champ_intents = int(next_state.get("intent_count", prev_intents))
+            current_champion_label = (
+                f"{current_champ_alias.upper()} (MLflow v{current_champ_mv} · {current_champ_intents} intents)"
+            )
+            cycle_reviewers = list(mat.get("reviewers") or [])
+            reviewers_note = format_reviewers_tag(cycle_reviewers)
+            reviewer_suffix = f" Người duyệt dữ liệu: {reviewers_note}." if reviewers_note else ""
+
+            if champion_changed:
+                notif_title = f"ĐÃ THAY ĐỔI CHAMPION → MLflow v{mv_version} ({current_champ_intents} intents)"
+                notif_msg = (
+                    f"Candidate {candidate_version} vượt qua 5/5 cổng G1–G5 và trở thành @champion mới "
+                    f"(thay thế {previous_champion_label}). Đã học thêm {len(mat.get('train_rows') or [])} mẫu cho: {', '.join(new_intents)}."
+                    f"{reviewer_suffix}"
+                )
+                notif = self._record_notification(
+                    event_type="CHAMPION_PROMOTED",
+                    severity="success",
+                    title=notif_title,
+                    message=notif_msg,
+                    champion_changed=True,
+                    previous_champion=previous_champion_label,
+                    current_champion=current_champion_label,
+                    candidate_version=candidate_version,
+                    mlflow_model_version=mv_version,
+                    mlflow_run_id=run_id,
+                    mlflow_run_url=mlflow_run_url,
+                    failed_gates="none",
+                    new_intents=new_intents,
+                    new_sample_count=len(mat.get("train_rows") or []),
+                )
+            else:
+                notif_title = f"CHƯA THAY ĐỔI CHAMPION — Giữ nguyên {previous_champion_label}"
+                notif_msg = (
+                    f"Candidate {candidate_version} (MLflow v{mv_version}) bị TỪ CHỐI tại cổng {failed_gates}. "
+                    f"Hệ thống giữ nguyên Champion hiện tại ({previous_champion_label}) để bảo vệ Production."
+                    f"{reviewer_suffix}"
+                )
+                notif = self._record_notification(
+                    event_type="CHAMPION_UNCHANGED",
+                    severity="warning",
+                    title=notif_title,
+                    message=notif_msg,
+                    champion_changed=False,
+                    previous_champion=previous_champion_label,
+                    current_champion=current_champion_label,
+                    candidate_version=candidate_version,
+                    mlflow_model_version=mv_version,
+                    mlflow_run_id=run_id,
+                    mlflow_run_url=mlflow_run_url,
+                    failed_gates=failed_gates,
+                    new_intents=new_intents,
+                    new_sample_count=len(mat.get("train_rows") or []),
+                )
+
+            self.update_retrain_progress(
+                {
+                    "status": "completed",
+                    "active": False,
+                    "pipeline_kind": pipeline_kind,
+                    "cycle_mode": cycle_mode,
+                    "scenario": scenario,
+                    "step_index": 4,
+                    "total_steps": 4,
+                    "step_label": (
+                        f"Hoàn tất Retrain — ĐÃ THAY ĐỔI CHAMPION (v{mv_version})"
+                        if champion_changed
+                        else f"Hoàn tất Retrain — CHƯA THAY ĐỔI CHAMPION (Bị chặn tại {failed_gates})"
+                    ),
+                    "percent": 100.0,
+                    "gpu_count": 1,
+                    "gpu_name": "Live CT Fast-Backend (Staging)",
+                    "world_size": 1,
+                    "elapsed_sec": round(time.monotonic() - started_monotonic, 1),
+                    "eta_sec": 0.0,
+                    "gate_status": gate_status,
+                    "failed_gates": failed_gates,
+                    "champion_changed": champion_changed,
+                    "previous_champion": previous_champion_label,
+                    "current_champion": current_champion_label,
+                    "candidate_version": candidate_version,
+                    "mlflow_run_id": run_id,
+                    "mlflow_model_version": mv_version,
+                    "mlflow_run_url": mlflow_run_url,
+                    "new_intents": new_intents,
+                    "new_sample_count": len(mat.get("train_rows") or []),
+                    "detail": notif_msg,
+                    "metrics": {
+                        "old_intent_f1": old_cand_f1,
+                        "new_intent_f1": new_cand_f1,
+                        "harmonic_f1": round(harmonic_f1, 5),
+                        "ood_candidate_f1": ood_cand_f1,
+                    },
+                }
+            )
+
             return {
                 "cycle_id": cycle_id,
                 "cycle_mode": cycle_mode,
@@ -1758,9 +2100,15 @@ class SocialCareEngine:
                 "accepted": accepted,
                 "gate_status": gate_status,
                 "failed_gates": failed_gates_list,
+                "champion_changed": champion_changed,
+                "previous_champion": previous_champion_label,
+                "current_champion": current_champion_label,
+                "notification": notif,
                 "trigger_policy_met": bool(trigger_status["ready_to_retrain"]),
                 "snapshot_sha256": snap_sha,
                 "snapshot_artifacts": mat["artifact_files"],
+                "training_data_artifact": "training_data/added_training_data.csv",
+                "reviewers": cycle_reviewers,
                 "new_intents": new_intents,
                 "new_sample_count": new_sample_count,
                 "replay_sample_count": replay_sample_count,
@@ -1769,8 +2117,8 @@ class SocialCareEngine:
                 "candidate_version": candidate_version,
                 "mlflow_run_id": run_id,
                 "mlflow_model_version": mv_version,
-                "mlflow_run_url": f"{self.mlflow_ui_url}/#/experiments/{exp_id}/runs/{run_id}",
-                "serving_state": self.store.get_serving_state(),
+                "mlflow_run_url": mlflow_run_url,
+                "serving_state": next_state,
             }
 
     def get_retrain_progress(self) -> dict[str, Any]:
@@ -1977,6 +2325,7 @@ class SocialCareEngine:
                 return rel if (rel.is_file() or rel.is_dir()) else None
 
             snap_root = _resolve_art(snapshot_dir)
+            kaggle_train_rows: list[dict[str, Any]] = []
             if snap_root and snap_root.is_dir():
                 for fname in (
                     "train.jsonl",
@@ -1989,6 +2338,37 @@ class SocialCareEngine:
                     fpath = snap_root / fname
                     if fpath.is_file():
                         client.log_artifact(run_id, str(fpath), artifact_path="snapshot")
+                if (snap_root / "train.jsonl").is_file():
+                    kaggle_train_rows = [
+                        normalize_training_row(r, default_source="kaggle_hitl_snapshot")
+                        for r in read_jsonl_rows(snap_root / "train.jsonl")
+                    ]
+            confirmed_review_rows = self.store.list_review_items(status="CONFIRMED")
+            if not kaggle_train_rows:
+                target_set = set(new_intents)
+                for row in confirmed_review_rows:
+                    if str(row.get("confirmed_label") or "").strip() in target_set:
+                        kaggle_train_rows.append(normalize_training_row(row))
+            elif confirmed_review_rows:
+                by_id = {str(r.get("review_id") or ""): r for r in confirmed_review_rows}
+                by_text = {
+                    str(r.get("normalized_en_text") or r.get("original_text") or "").strip().lower(): r
+                    for r in confirmed_review_rows
+                }
+                for row in kaggle_train_rows:
+                    if row.get("reviewed_by") and row.get("reviewed_at"):
+                        continue
+                    sid = str(row.get("sample_id") or "")
+                    matched = by_id.get(sid) or by_id.get(sid.replace("sc_hitl_", "")) or by_text.get(
+                        str(row.get("text") or "").strip().lower()
+                    )
+                    if matched:
+                        row["reviewed_by"] = row.get("reviewed_by") or str(matched.get("reviewed_by") or "").strip()
+                        row["reviewed_by_email"] = row.get("reviewed_by_email") or str(
+                            matched.get("reviewed_by_email") or ""
+                        ).strip()
+                        row["reviewed_at"] = row.get("reviewed_at") or str(matched.get("reviewed_at") or "").strip()
+
             bundle_root = _resolve_art(bundle_dir)
             if bundle_root and bundle_root.is_dir():
                 for fname in ("training_manifest.json", "metrics.json", "label_schema.json", "train_metrics.json"):
@@ -1999,7 +2379,29 @@ class SocialCareEngine:
             if dec_resolved and dec_resolved.is_file():
                 client.log_artifact(run_id, str(dec_resolved), artifact_path="paired_decision")
 
+            training_data_tags = log_added_training_data_to_mlflow(
+                client,
+                run_id,
+                dataset_name=f"added_train_{candidate_version}",
+                model_version_name=candidate_version,
+                rows=kaggle_train_rows,
+                new_intents=new_intents,
+                replay_sample_count=replay_sample_count,
+                total_intent_count=total_intent_count,
+                snapshot_sha256=snapshot_sha256,
+                context="training_added",
+                note=(
+                    f"Kaggle {gpu_count}x {gpu_name} continual cycle ({evaluation_mode}): "
+                    f"{len(kaggle_train_rows)} added utterances across {len(new_intents)} intents."
+                ),
+            )
+
             client.set_terminated(run_id, status="FINISHED")
+
+            prev_alias = str(state.get("active_alias", "v6"))
+            prev_mv = str(state.get("mlflow_champion_version") or v6_rollback_target or "7")
+            prev_intents = int(state.get("intent_count", 117))
+            previous_champion_label = f"{prev_alias.upper()} (MLflow v{prev_mv} · {prev_intents} intents)"
 
             mv = client.create_model_version(
                 name=self.mlflow_model_name,
@@ -2018,10 +2420,11 @@ class SocialCareEngine:
                     "gate_status": gate_status,
                     "failed_gates": failed_gates,
                     "snapshot_sha256": snapshot_sha256,
+                    **training_data_tags,
                 },
                 description=(
                     f"Kaggle {gpu_count}x {gpu_name} continual QLoRA ({evaluation_mode}): "
-                    f"{gate_status} ({kaggle_training_ref})"
+                    f"{gate_status} ({kaggle_training_ref}) · +{len(kaggle_train_rows) or new_sample_count} mẫu ({', '.join(new_intents)})"
                 ),
             )
             mv_version = str(mv.version)
@@ -2079,7 +2482,61 @@ class SocialCareEngine:
                 }
             )
 
+            next_state = self.store.get_serving_state() or state
             mlflow_run_url = f"{self.mlflow_ui_url}/#/experiments/{exp_id}/runs/{run_id}"
+            champion_changed = bool(effective_accepted)
+            current_champ_mv = str(next_state.get("mlflow_champion_version") or prev_mv)
+            current_champ_alias = str(next_state.get("active_alias", prev_alias))
+            current_champ_intents = int(next_state.get("intent_count", prev_intents))
+            current_champion_label = (
+                f"{current_champ_alias.upper()} (MLflow v{current_champ_mv} · {current_champ_intents} intents)"
+            )
+            kaggle_reviewers = summarize_reviewers(kaggle_train_rows)
+            kaggle_reviewers_note = format_reviewers_tag(kaggle_reviewers)
+            kaggle_reviewer_suffix = f" Người duyệt dữ liệu: {kaggle_reviewers_note}." if kaggle_reviewers_note else ""
+            if champion_changed:
+                notif = self._record_notification(
+                    event_type="CHAMPION_PROMOTED",
+                    severity="success",
+                    title=f"ĐÃ THAY ĐỔI CHAMPION (Kaggle {gpu_count}x {gpu_name}) → MLflow v{mv_version}",
+                    message=(
+                        f"Candidate {candidate_version} đã vượt qua 5/5 cổng G1–G5 và thay thế {previous_champion_label} "
+                        f"thành @champion mới ({current_champ_intents} intents: +{', '.join(new_intents)})."
+                        f"{kaggle_reviewer_suffix}"
+                    ),
+                    champion_changed=True,
+                    previous_champion=previous_champion_label,
+                    current_champion=current_champion_label,
+                    candidate_version=candidate_version,
+                    mlflow_model_version=mv_version,
+                    mlflow_run_id=run_id,
+                    mlflow_run_url=mlflow_run_url,
+                    failed_gates="none",
+                    new_intents=new_intents,
+                    new_sample_count=len(kaggle_train_rows) or new_sample_count,
+                )
+            else:
+                notif = self._record_notification(
+                    event_type="CHAMPION_UNCHANGED",
+                    severity="warning",
+                    title=f"CHƯA THAY ĐỔI CHAMPION (Kaggle {gpu_count}x {gpu_name}) — Giữ nguyên {previous_champion_label}",
+                    message=(
+                        f"Candidate {candidate_version} (MLflow v{mv_version}) không đạt cổng {failed_gates}. "
+                        f"Champion hiện tại ({previous_champion_label}) được giữ nguyên."
+                        f"{kaggle_reviewer_suffix}"
+                    ),
+                    champion_changed=False,
+                    previous_champion=previous_champion_label,
+                    current_champion=current_champion_label,
+                    candidate_version=candidate_version,
+                    mlflow_model_version=mv_version,
+                    mlflow_run_id=run_id,
+                    mlflow_run_url=mlflow_run_url,
+                    failed_gates=failed_gates,
+                    new_intents=new_intents,
+                    new_sample_count=len(kaggle_train_rows) or new_sample_count,
+                )
+
             return {
                 "cycle_id": cycle_id,
                 "cycle_mode": cycle_mode,
@@ -2088,6 +2545,12 @@ class SocialCareEngine:
                 "accepted": effective_accepted,
                 "gate_status": gate_status,
                 "failed_gates": failed_gates_list,
+                "champion_changed": champion_changed,
+                "previous_champion": previous_champion_label,
+                "current_champion": current_champion_label,
+                "notification": notif,
+                "training_data_artifact": "training_data/added_training_data.csv",
+                "reviewers": kaggle_reviewers,
                 "trigger_policy_met": bool(trigger_status["ready_to_retrain"]),
                 "snapshot_sha256": snapshot_sha256,
                 "kaggle_training_ref": kaggle_training_ref,
@@ -2104,12 +2567,20 @@ class SocialCareEngine:
                 "mlflow_run_id": run_id,
                 "mlflow_model_version": mv_version,
                 "mlflow_run_url": mlflow_run_url,
-                "serving_state": self.store.get_serving_state(),
+                "serving_state": next_state,
             }
 
-    def rollback_to_v6(self) -> dict[str, Any]:
+    def rollback_to_v6(self, *, record_notification: bool = True) -> dict[str, Any]:
         with self._lock:
             state = self.store.get_serving_state() or {}
+            prev_alias = str(state.get("active_alias", "v6"))
+            prev_mv = str(state.get("mlflow_champion_version") or "")
+            prev_intents = int(state.get("intent_count", 117))
+            previous_champion_label = (
+                f"{prev_alias.upper()} (MLflow v{prev_mv} · {prev_intents} intents)"
+                if prev_mv
+                else f"{prev_alias.upper()} ({prev_intents} intents)"
+            )
             client = self._mlflow_client()
             v6_version = self._resolve_mlflow_v6_version()
             v5_version = self._resolve_mlflow_v5_version(exclude_version=v6_version)
@@ -2160,12 +2631,373 @@ class SocialCareEngine:
                     "mlflow_champion_version": v6_version,
                 }
             )
+            current_champion_label = (
+                f"V6 (MLflow v{v6_version} · {scope['intent_count']} intents)"
+                if v6_version
+                else f"V6 ({scope['intent_count']} intents)"
+            )
+            champion_changed = prev_alias != "v6" or (bool(prev_mv) and prev_mv != str(v6_version or ""))
+            notif: dict[str, Any] | None = None
+            if record_notification:
+                notif = self._record_notification(
+                    event_type="CHAMPION_ROLLBACK",
+                    severity="info",
+                    title=f"ĐÃ THAY ĐỔI CHAMPION (1-Click Rollback) → {current_champion_label}",
+                    message=(
+                        f"Đã hoàn tác alias @champion từ {previous_champion_label} về {current_champion_label} "
+                        f"không downtime."
+                    ),
+                    champion_changed=champion_changed,
+                    previous_champion=previous_champion_label,
+                    current_champion=current_champion_label,
+                    candidate_version=str(scope["model_version"]),
+                    mlflow_model_version=v6_version,
+                )
+                self.update_retrain_progress(
+                    {
+                        "status": "completed",
+                        "active": False,
+                        "pipeline_kind": "rollback",
+                        "step_index": 1,
+                        "total_steps": 1,
+                        "step_label": f"Đã hoàn tác (Rollback) @champion về {current_champion_label}",
+                        "percent": 100.0,
+                        "elapsed_sec": 0.2,
+                        "eta_sec": 0.0,
+                        "gate_status": "ROLLBACK",
+                        "champion_changed": champion_changed,
+                        "previous_champion": previous_champion_label,
+                        "current_champion": current_champion_label,
+                        "mlflow_model_version": v6_version,
+                        "detail": notif["message"],
+                    }
+                )
             return {
                 "rolled_back_to": "v6",
+                "champion_changed": champion_changed,
+                "previous_champion": previous_champion_label,
+                "current_champion": current_champion_label,
+                "notification": notif,
                 "mlflow_champion_version": v6_version,
                 "mlflow_rollback_version": v5_version,
                 "serving_state": next_state,
             }
+
+    # ------------------------------------------------------------------
+    # MLOps Notifications & MLflow Version Training-Data Lineage
+    # ------------------------------------------------------------------
+    def get_mlops_notifications(self, limit: int = 30) -> dict[str, Any]:
+        return {
+            "retrain_progress": self.get_retrain_progress(),
+            "serving_state": self.store.get_serving_state() or {},
+            "latest_champion_event": self.store.get_latest_champion_notification(),
+            "notifications": self.store.list_mlops_notifications(limit=limit),
+        }
+
+    def list_mlflow_versions(self) -> dict[str, Any]:
+        """List all MLflow Registered Model Versions with added training data metadata."""
+        ui_base = self.mlflow_ui_url.rstrip("/")
+        versions_out: list[dict[str, Any]] = []
+        aliases_by_version: dict[str, list[str]] = {}
+        exp_id: str | None = None
+
+        try:
+            client = self._mlflow_client()
+            exp = client.get_experiment_by_name(self.mlflow_experiment_name)
+            exp_id = str(exp.experiment_id) if exp else None
+            try:
+                rm = client.get_registered_model(self.mlflow_model_name)
+                for alias_name, ver_str in (rm.aliases or {}).items():
+                    aliases_by_version.setdefault(str(ver_str), []).append(str(alias_name))
+            except MlflowException:
+                pass
+
+            mvs = sorted(
+                client.search_model_versions(f"name='{self.mlflow_model_name}'"),
+                key=lambda item: int(item.version),
+                reverse=True,
+            )
+            for mv in mvs:
+                ver_str = str(mv.version)
+                tags = dict(mv.tags or {})
+                run_id = str(mv.run_id or "")
+                run_params: dict[str, str] = {}
+                run_tags: dict[str, str] = {}
+                artifact_uri: str | None = None
+                run_datasets: list[dict[str, Any]] = []
+                if run_id:
+                    try:
+                        run_obj = client.get_run(run_id)
+                        run_params = dict(run_obj.data.params or {})
+                        run_tags = dict(run_obj.data.tags or {})
+                        artifact_uri = str(run_obj.info.artifact_uri or "")
+                        for ds_in in getattr(run_obj.inputs, "dataset_inputs", []) or []:
+                            run_datasets.append(
+                                {
+                                    "name": str(ds_in.dataset.name),
+                                    "digest": str(ds_in.dataset.digest),
+                                    "profile": str(ds_in.dataset.profile or ""),
+                                }
+                            )
+                    except MlflowException:
+                        pass
+
+                source_model_version = str(
+                    tags.get("source_model_version")
+                    or run_tags.get("source_model_version")
+                    or f"v{ver_str}"
+                )
+                raw_added_intents = str(
+                    tags.get("added_intents")
+                    or run_tags.get("added_intents")
+                    or run_params.get("new_intents")
+                    or ""
+                ).strip()
+                added_intents = [
+                    x.strip()
+                    for x in raw_added_intents.split(",")
+                    if x.strip() and not x.strip().endswith("...")
+                ]
+                added_sample_count = int(
+                    tags.get("added_sample_count")
+                    or run_tags.get("added_sample_count")
+                    or run_params.get("new_sample_count")
+                    or 0
+                )
+                replay_sample_count = int(run_params.get("replay_sample_count") or 0)
+                total_intent_count = int(run_params.get("total_intent_count") or 0)
+                training_context = str(
+                    tags.get("training_data_context")
+                    or run_tags.get("training_data_context")
+                    or ("baseline_stage0" if source_model_version == "qwen3-v0-90" else "training_added")
+                )
+
+                # Fill metadata from historical artifacts or local lineage if tags weren't backfilled yet.
+                if added_sample_count == 0 or not added_intents:
+                    rows, meta = read_training_data_from_mlflow_run(
+                        None, run_id=run_id, artifact_uri=artifact_uri
+                    )
+                    if not rows:
+                        rows, meta = load_historical_training_rows(
+                            source_model_version, artifacts_dir=self.artifacts_dir
+                        )
+                    if rows:
+                        added_sample_count = len(rows)
+                        if not added_intents:
+                            added_intents = list(meta.get("new_intents") or [])
+                        if not replay_sample_count and meta.get("replay_sample_count"):
+                            replay_sample_count = int(meta["replay_sample_count"])
+                        if meta.get("context"):
+                            training_context = str(meta["context"])
+
+                ver_aliases = sorted(aliases_by_version.get(ver_str, []))
+                reviewers_summary = str(
+                    tags.get("reviewers") or run_tags.get("reviewers") or ""
+                ).strip()
+                reviewer_count = int(
+                    tags.get("reviewer_count") or run_tags.get("reviewer_count") or 0
+                )
+                gate_status = str(
+                    tags.get("gate_status")
+                    or run_tags.get("gate_status")
+                    or (
+                        "BASELINE"
+                        if source_model_version == "qwen3-v0-90"
+                        else "PROMOTED"
+                        if "champion" in ver_aliases or tags.get("status") in {"champion", "archived"}
+                        else "REJECTED"
+                    )
+                )
+                versions_out.append(
+                    {
+                        "version": ver_str,
+                        "aliases": ver_aliases,
+                        "is_champion": "champion" in ver_aliases,
+                        "is_rollback": "rollback" in ver_aliases,
+                        "status": str(tags.get("status") or ""),
+                        "gate_status": gate_status,
+                        "failed_gates": str(tags.get("failed_gates") or run_tags.get("failed_gates") or "none"),
+                        "source_model_version": source_model_version,
+                        "ingestion_mode": str(
+                            tags.get("ingestion_mode") or run_tags.get("ingestion_mode") or "registry"
+                        ),
+                        "sequence_trigger": tags.get("sequence_trigger") or run_tags.get("sequence_trigger"),
+                        "snapshot_sha256": str(
+                            tags.get("snapshot_sha256")
+                            or run_tags.get("snapshot_sha256")
+                            or tags.get("decision_sha256")
+                            or ""
+                        ),
+                        "added_intents": added_intents,
+                        "added_intent_count": int(
+                            tags.get("added_intent_count")
+                            or run_tags.get("added_intent_count")
+                            or len(added_intents)
+                        ),
+                        "added_sample_count": added_sample_count,
+                        "replay_sample_count": replay_sample_count,
+                        "total_intent_count": total_intent_count,
+                        "training_data_context": training_context,
+                        "training_data_artifact": str(
+                            tags.get("training_data_artifact")
+                            or run_tags.get("training_data_artifact")
+                            or "training_data/added_training_data.csv"
+                        ),
+                        "reviewers_summary": reviewers_summary,
+                        "reviewer_count": reviewer_count,
+                        "datasets": run_datasets,
+                        "description": str(mv.description or ""),
+                        "mlflow_run_id": run_id or None,
+                        "mlflow_run_url": (
+                            f"{ui_base}/#/experiments/{exp_id}/runs/{run_id}"
+                            if exp_id and run_id
+                            else None
+                        ),
+                        "mlflow_version_url": f"{ui_base}/#/models/{self.mlflow_model_name}/versions/{ver_str}",
+                        "has_training_data": added_sample_count > 0,
+                    }
+                )
+        except (MlflowException, OSError, ValueError):
+            pass
+
+        return {
+            "model_name": self.mlflow_model_name,
+            "experiment_id": exp_id,
+            "mlflow_ui_url": ui_base,
+            "versions": versions_out,
+        }
+
+    def get_version_training_data(self, version_ref: str) -> dict[str, Any]:
+        """Return the exact newly added training utterances for a given MLflow version / run / cycle."""
+        ref = version_ref.strip()
+        ui_base = self.mlflow_ui_url.rstrip("/")
+        client: MlflowClient | None = None
+        exp_id: str | None = None
+        matched_mv: Any | None = None
+        matched_run_id: str | None = None
+        matched_artifact_uri: str | None = None
+        aliases: list[str] = []
+        source_model_version = ref
+        gate_status = "UNKNOWN"
+        snapshot_sha256 = ""
+        replay_sample_count = 0
+
+        try:
+            client = self._mlflow_client()
+            exp = client.get_experiment_by_name(self.mlflow_experiment_name)
+            exp_id = str(exp.experiment_id) if exp else None
+            rm = client.get_registered_model(self.mlflow_model_name)
+            aliases_by_ver: dict[str, list[str]] = {}
+            for a_name, v_str in (rm.aliases or {}).items():
+                aliases_by_ver.setdefault(str(v_str), []).append(str(a_name))
+
+            for mv in client.search_model_versions(f"name='{self.mlflow_model_name}'"):
+                tags = dict(mv.tags or {})
+                if (
+                    str(mv.version) == ref
+                    or str(mv.run_id or "") == ref
+                    or str(tags.get("source_model_version") or "") == ref
+                    or f"v{mv.version}" == ref.lower()
+                ):
+                    matched_mv = mv
+                    aliases = sorted(aliases_by_ver.get(str(mv.version), []))
+                    matched_run_id = str(mv.run_id or "") or None
+                    source_model_version = str(tags.get("source_model_version") or f"v{mv.version}")
+                    gate_status = str(tags.get("gate_status") or tags.get("status") or "UNKNOWN")
+                    snapshot_sha256 = str(tags.get("snapshot_sha256") or tags.get("decision_sha256") or "")
+                    break
+
+            if matched_run_id:
+                run_obj = client.get_run(matched_run_id)
+                matched_artifact_uri = str(run_obj.info.artifact_uri or "")
+                replay_sample_count = int(run_obj.data.params.get("replay_sample_count") or 0)
+                if not snapshot_sha256:
+                    snapshot_sha256 = str(run_obj.data.tags.get("snapshot_sha256") or "")
+        except (MlflowException, OSError, ValueError):
+            client = None
+
+        # Also check local mlops_cycles table if ref is a cycle_id
+        if matched_mv is None:
+            for cyc in self.store.list_mlops_cycles():
+                if ref in {
+                    str(cyc.get("cycle_id", "")),
+                    str(cyc.get("mlflow_model_version", "")),
+                    str(cyc.get("mlflow_run_id", "")),
+                    str(cyc.get("candidate_version", "")),
+                }:
+                    source_model_version = str(cyc.get("candidate_version") or ref)
+                    matched_run_id = cyc.get("mlflow_run_id")
+                    snapshot_sha256 = str(cyc.get("snapshot_sha256") or "")
+                    replay_sample_count = int(cyc.get("replay_sample_count") or 0)
+                    gate_status = "PROMOTED" if cyc.get("accepted") else "REJECTED"
+                    break
+
+        rows, meta = read_training_data_from_mlflow_run(
+            client, run_id=matched_run_id, artifact_uri=matched_artifact_uri
+        )
+        if not rows:
+            rows, hist_meta = load_historical_training_rows(
+                source_model_version, artifacts_dir=self.artifacts_dir
+            )
+            meta = {**hist_meta, **meta}
+
+        # Final fallback: scan local snapshots dir by snapshot_sha256 or candidate suffix
+        if not rows and self.snapshots_dir.is_dir():
+            for snap_dir in sorted(self.snapshots_dir.iterdir(), reverse=True):
+                man_path = snap_dir / "snapshot_manifest.json"
+                train_path = snap_dir / "train.jsonl"
+                if not train_path.is_file():
+                    continue
+                if snapshot_sha256 and man_path.is_file() and _sha256_file(man_path) == snapshot_sha256:
+                    rows = [normalize_training_row(r) for r in read_jsonl_rows(train_path)]
+                    break
+                if source_model_version and snap_dir.name.replace("gate-", "") in source_model_version:
+                    rows = [normalize_training_row(r) for r in read_jsonl_rows(train_path)]
+                    break
+
+        intent_counts: dict[str, int] = {}
+        for r in rows:
+            lbl = str(r.get("label") or "").strip()
+            if lbl:
+                intent_counts[lbl] = intent_counts.get(lbl, 0) + 1
+        intent_counts = dict(sorted(intent_counts.items()))
+        added_intents = sorted(lbl for lbl in intent_counts if lbl != "oos")
+        reviewers = summarize_reviewers(rows)
+
+        ver_str = str(matched_mv.version) if matched_mv is not None else ref
+        return {
+            "version": ver_str,
+            "source_model_version": source_model_version,
+            "aliases": aliases,
+            "is_champion": "champion" in aliases,
+            "is_rollback": "rollback" in aliases,
+            "gate_status": gate_status,
+            "dataset_name": str(meta.get("dataset_name") or f"added_train_{source_model_version}"),
+            "context": str(
+                meta.get("context")
+                or ("baseline_stage0" if source_model_version == "qwen3-v0-90" else "training_added")
+            ),
+            "note": str(meta.get("note") or ""),
+            "added_intents": added_intents,
+            "intent_counts": intent_counts,
+            "added_sample_count": len(rows),
+            "replay_sample_count": int(meta.get("replay_sample_count") or replay_sample_count),
+            "snapshot_sha256": str(meta.get("snapshot_sha256") or snapshot_sha256),
+            "training_data_artifact": "training_data/added_training_data.csv",
+            "reviewers": reviewers,
+            "mlflow_run_id": matched_run_id,
+            "mlflow_run_url": (
+                f"{ui_base}/#/experiments/{exp_id}/runs/{matched_run_id}"
+                if exp_id and matched_run_id
+                else None
+            ),
+            "mlflow_version_url": (
+                f"{ui_base}/#/models/{self.mlflow_model_name}/versions/{ver_str}"
+                if matched_mv is not None
+                else None
+            ),
+            "rows": rows,
+        }
 
     # ------------------------------------------------------------------
     # Staff Manual Replies, Bookings & Observability / Prometheus Metrics
@@ -2355,6 +3187,7 @@ class SocialCareEngine:
                 scenario="promote_pass",
                 cycle_mode="auto_scheduler",
                 snapshot_sha256=snapshot["snapshot_sha256"],
+                step_delay_seconds=0.5 if self.scheduler_interval_seconds >= 1.0 else 0.0,
             )
 
     def _scheduler_loop(self) -> None:
@@ -2415,7 +3248,7 @@ class SocialCareEngine:
                 reset=True,
                 prefer_fastembed=self.prefer_fastembed,
             )
-            rollback_result = self.rollback_to_v6()
+            rollback_result = self.rollback_to_v6(record_notification=False)
             return {
                 "reset": True,
                 "seed": seed_result,

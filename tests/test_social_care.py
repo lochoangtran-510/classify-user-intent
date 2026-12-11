@@ -1452,3 +1452,377 @@ def test_cancel_reservation_grounds_in_service_kind_and_real_sqlite_bookings(tmp
     )
     assert dining["ticket"]["department"] == "DINING_RESERVATIONS"
     assert "Bé Mặn" in (dining["comment"]["reply_text"] or "")
+
+
+def test_unlearned_hotel_near_ood_guardrail_protects_v6_and_unlocks_on_v7(tmp_path: Path) -> None:
+    manifest_path = resolve_v6_manifest_path()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    from intent_mlops.inference.batch import sha256_file
+
+    manifest_sha = sha256_file(manifest_path)
+
+    def fake_near_ood_modal(text: str) -> dict:
+        lowered = text.lower()
+        if "cancel" in lowered:
+            label, score = "cancel_reservation", 0.041
+        elif "flight" in lowered:
+            label, score = "book_flight", 0.01872
+        elif "da nang" in lowered and "hotel" in lowered:
+            label, score = "restaurant_reservation", 0.11964
+        elif "hotel" in lowered and "restaurant" in lowered:
+            label, score = "restaurant_suggestion", 0.052
+        elif "hotel" in lowered:
+            label, score = "book_flight", 0.10769
+        else:
+            label, score = "book_flight", 0.01872
+        return {
+            "model_version": manifest["model_version"],
+            "schema_version": manifest["schema_version"],
+            "threshold": manifest["threshold"],
+            "manifest_sha256": manifest_sha,
+            "prediction_source": "live_modal_gpu",
+            "known_label": label,
+            "ood_score": score,
+            "explicit_oos_score": 0.0005,
+            "server_latency_ms": 92.0,
+            "cold_start": False,
+        }
+
+    engine = SocialCareEngine(
+        db_path=tmp_path / "hotel_guardrail.db",
+        mlflow_tracking_uri=f"sqlite:///{tmp_path / 'mlflow.db'}",
+        mlflow_artifact_root=tmp_path / "mlartifacts",
+        enable_online_translation=False,
+        enable_modal_remote=True,
+        modal_gateway=ModalPrototypeGateway(manifest_path, invoke=fake_near_ood_modal),
+        prefer_fastembed=False,
+    )
+
+    # 1) Short HCMC hotel query falling near-OOD into book_flight (0.10769 < 0.12086)
+    #    must be blocked safely as OOD on V6 and queued for HITL review — never flight cards!
+    hcm_hotel = engine.process_comment(
+        text="tôi muốn đặt khách sạn ở thành phố Hồ Chí Minh",
+        author_name="Minh Khoa",
+        channel="public_comment",
+    )
+    assert hcm_hotel["comment"]["inference_source"] == "live_modal_gpu"
+    assert hcm_hotel["comment"]["ood_score"] == pytest.approx(0.10769, abs=1e-5)
+    assert hcm_hotel["comment"]["is_ood"] == 1
+    assert hcm_hotel["comment"]["predicted_intent"] == "oos"
+    assert hcm_hotel["comment"]["action_type"] == "OOD_BLOCK"
+    assert hcm_hotel["comment"]["rich_cards"] == []
+    assert hcm_hotel["review_item"] is not None
+
+    # 2) Near-OOD hotel query misrouted to restaurant_reservation on V6 must also OOD-block.
+    dn_hotel = engine.process_comment(
+        text="I want to book a hotel room near Da Nang beach",
+        author_name="Minh Khoa",
+        channel="public_comment",
+    )
+    assert dn_hotel["comment"]["is_ood"] == 1
+    assert dn_hotel["comment"]["action_type"] == "OOD_BLOCK"
+    assert dn_hotel["comment"]["rich_cards"] == []
+
+    # 3) Non-regression: real flights, flight+hotel combo, hotel-restaurant, and hotel cancel still work.
+    real_flight = engine.process_comment(
+        text="Tôi muốn đặt vé máy bay đi Đà Nẵng",
+        author_name="Minh Khoa",
+        channel="public_comment",
+    )
+    assert real_flight["comment"]["is_ood"] == 0
+    assert real_flight["comment"]["predicted_intent"] == "book_flight"
+    assert real_flight["comment"]["action_type"] == "AUTO_REPLY"
+
+    combo_flight = engine.process_comment(
+        text="I want to book a flight and hotel in Da Nang",
+        author_name="Minh Khoa",
+        channel="public_comment",
+    )
+    assert combo_flight["comment"]["is_ood"] == 0
+    assert combo_flight["comment"]["predicted_intent"] == "book_flight"
+
+    hotel_dining = engine.process_comment(
+        text="Can you recommend a restaurant inside the hotel in District 1?",
+        author_name="Minh Khoa",
+        channel="public_comment",
+    )
+    assert hotel_dining["comment"]["is_ood"] == 0
+    assert hotel_dining["comment"]["predicted_intent"] == "restaurant_suggestion"
+
+    hotel_cancel = engine.process_comment(
+        text="Hủy đặt phòng khách sạn giúp mình",
+        author_name="Minh Khoa",
+        channel="private_dm",
+    )
+    assert hotel_cancel["comment"]["is_ood"] == 0
+    assert hotel_cancel["comment"]["predicted_intent"] == "cancel_reservation"
+    assert hotel_cancel["ticket"]["department"] == "HOSPITALITY"
+
+    # 4) Once V7-demo unlocks book_hotel, both the updated preset and HCMC hotel query unlock hotel cards!
+    engine.switch_model(active_alias="v7_demo")
+    preset_v7 = engine.process_comment(
+        text="Tìm giúp mình phòng khách sạn có đánh giá tốt gần biển Đà Nẵng",
+        author_name="Minh Khoa",
+        channel="public_comment",
+    )
+    assert preset_v7["comment"]["is_ood"] == 0
+    assert preset_v7["comment"]["predicted_intent"] == "book_hotel"
+    assert preset_v7["comment"]["action_type"] == "AUTO_REPLY"
+    assert len(preset_v7["comment"]["rich_cards"]) == 2
+
+    hcm_v7 = engine.process_comment(
+        text="tôi muốn đặt khách sạn ở thành phố Hồ Chí Minh",
+        author_name="Minh Khoa",
+        channel="public_comment",
+    )
+    assert hcm_v7["comment"]["is_ood"] == 0
+    assert hcm_v7["comment"]["predicted_intent"] == "book_hotel"
+    assert hcm_v7["comment"]["action_type"] == "AUTO_REPLY"
+
+
+@pytest.mark.skipif(not importlib.util.find_spec("mlflow"), reason="MLflow extra not installed")
+def test_mlflow_added_training_data_per_item_review_and_champion_notifications(tmp_path: Path) -> None:
+    from mlflow import MlflowClient
+
+    mlflow_db = tmp_path / "mlflow.db"
+    mlartifacts = tmp_path / "mlartifacts"
+    v6_ver = _seed_tmp_mlflow_v6(mlflow_db, mlartifacts)
+    engine = SocialCareEngine(
+        db_path=tmp_path / "demo.db",
+        mlflow_tracking_uri=f"sqlite:///{mlflow_db}",
+        mlflow_artifact_root=mlartifacts,
+        enable_online_translation=False,
+        enable_modal_remote=False,
+        prefer_fastembed=False,
+    )
+    app = create_app(engine=engine, auto_seed_if_empty=False)
+
+    with TestClient(app) as client:
+        # 1) Create two OOD items that cluster together + one bad/noisy sentence in same cluster
+        r1 = client.post("/api/comments", json={"text": "Book a beachfront hotel room in Da Nang", "author_name": "A"}).json()
+        r2 = client.post("/api/comments", json={"text": "Reserve a hotel room near My Khe beach", "author_name": "B"}).json()
+        r3 = client.post("/api/comments", json={"text": "Free bitcoin hotel airdrop spam link", "author_name": "C"}).json()
+        rid1 = r1["review_item"]["review_id"]
+        rid2 = r2["review_item"]["review_id"]
+        rid3 = r3["review_item"]["review_id"]
+
+        # Item-by-item review: confirm rid1 & rid2 individually, dismiss rid3 individually, then test undo (PENDING) & re-dismiss
+        rev1 = client.post(
+            "/api/ood/review",
+            json={"review_ids": [rid1], "confirmed_label": "book_hotel", "review_status": "CONFIRMED"},
+        )
+        assert rev1.status_code == 200
+        assert rev1.json()["updated_count"] == 1
+        assert "trigger_status" in rev1.json()
+
+        rev2 = client.post(
+            "/api/ood/review",
+            json={"review_ids": [rid2], "confirmed_label": "book_hotel", "review_status": "CONFIRMED"},
+        )
+        assert rev2.status_code == 200
+
+        rev3 = client.post(
+            "/api/ood/review",
+            json={"review_ids": [rid3], "confirmed_label": "oos_dismissed", "review_status": "DISMISSED"},
+        )
+        assert rev3.status_code == 200
+
+        # Undo rid3 -> PENDING, then dismiss again
+        undo3 = client.post(
+            "/api/ood/review",
+            json={"review_ids": [rid3], "confirmed_label": "", "review_status": "PENDING"},
+        )
+        assert undo3.status_code == 200
+        assert engine.store.get_confirmed_intent_counts() == {"book_hotel": 2}
+        client.post(
+            "/api/ood/review",
+            json={"review_ids": [rid3], "confirmed_label": "oos_dismissed", "review_status": "DISMISSED"},
+        )
+
+        # 2) Run G4 Reject -> Champion UNCHANGED notification + retrain progress recorded
+        rej = client.post("/api/mlops/cycle/run-gate", json={"scenario": "reject_g4"}).json()
+        assert rej["accepted"] is False
+        assert rej["champion_changed"] is False
+        assert rej["notification"]["event_type"] == "CHAMPION_UNCHANGED"
+        assert rej["notification"]["champion_changed"] is False
+
+        notif_after_rej = client.get("/api/mlops/notifications").json()
+        assert notif_after_rej["retrain_progress"]["status"] == "completed"
+        assert notif_after_rej["retrain_progress"]["champion_changed"] is False
+        assert notif_after_rej["latest_champion_event"]["event_type"] == "CHAMPION_UNCHANGED"
+        assert any(n["event_type"] == "RETRAIN_STARTED" for n in notif_after_rej["notifications"])
+
+        # 3) Run Promote Pass -> Champion CHANGED notification + MLflow Dataset Input + CSV artifact logged
+        prom = client.post("/api/mlops/cycle/run-gate", json={"scenario": "promote_pass"}).json()
+        assert prom["accepted"] is True
+        assert prom["champion_changed"] is True
+        assert prom["notification"]["event_type"] == "CHAMPION_PROMOTED"
+        assert prom["notification"]["champion_changed"] is True
+        prom_ver = prom["mlflow_model_version"]
+        prom_run_id = prom["mlflow_run_id"]
+
+        ml_client = MlflowClient(tracking_uri=f"sqlite:///{mlflow_db}")
+        run_obj = ml_client.get_run(prom_run_id)
+        assert len(run_obj.inputs.dataset_inputs) >= 1
+        assert run_obj.data.tags["added_sample_count"] == "2"
+        assert "book_hotel" in run_obj.data.tags["added_intents"]
+        art_paths = {a.path for a in ml_client.list_artifacts(prom_run_id, "training_data")}
+        assert "training_data/added_training_data.csv" in art_paths
+        assert "training_data/added_training_data.jsonl" in art_paths
+        assert "training_data/added_data_summary.json" in art_paths
+
+        # 4) Verify /api/mlops/versions and /api/mlops/versions/{ver}/training-data return exact added rows (excluding dismissed spam!)
+        vers = client.get("/api/mlops/versions").json()["versions"]
+        prom_entry = next(v for v in vers if v["version"] == prom_ver)
+        assert prom_entry["is_champion"] is True
+        assert prom_entry["added_sample_count"] == 2
+        assert "book_hotel" in prom_entry["added_intents"]
+
+        td = client.get(f"/api/mlops/versions/{prom_ver}/training-data").json()
+        assert td["version"] == prom_ver
+        assert td["added_sample_count"] == 2
+        texts = [r["text"] for r in td["rows"]]
+        assert any("beachfront hotel" in t.lower() for t in texts)
+        assert any("my khe beach" in t.lower() for t in texts)
+        assert not any("bitcoin" in t.lower() for t in texts)
+
+        # 5) Rollback records CHAMPION_ROLLBACK notification
+        rb = client.post("/api/mlops/rollback").json()
+        assert rb["champion_changed"] is True
+        assert rb["mlflow_champion_version"] == v6_ver
+        notif_after_rb = client.get("/api/mlops/notifications").json()
+        assert notif_after_rb["latest_champion_event"]["event_type"] == "CHAMPION_ROLLBACK"
+
+
+@pytest.mark.skipif(not importlib.util.find_spec("mlflow"), reason="MLflow extra not installed")
+def test_multi_staff_reviewer_identity_timestamp_and_mlflow_lineage(tmp_path: Path) -> None:
+    import csv
+
+    from mlflow import MlflowClient
+
+    mlflow_db = tmp_path / "mlflow.db"
+    mlartifacts = tmp_path / "mlartifacts"
+    _seed_tmp_mlflow_v6(mlflow_db, mlartifacts)
+    engine = SocialCareEngine(
+        db_path=tmp_path / "demo_multi_staff.db",
+        mlflow_tracking_uri=f"sqlite:///{mlflow_db}",
+        mlflow_artifact_root=mlartifacts,
+        enable_online_translation=False,
+        enable_modal_remote=False,
+        prefer_fastembed=False,
+    )
+    app = create_app(engine=engine, auto_seed_if_empty=False, enforce_rbac=True)
+
+    with TestClient(app) as client:
+        # Customer posts 3 OOD utterances
+        r1 = client.post("/api/comments", json={"text": "Book a beachfront hotel room in Da Nang", "author_name": "A"}).json()
+        r2 = client.post("/api/comments", json={"text": "Reserve a 5-star resort hotel near Phu Quoc", "author_name": "B"}).json()
+        r3 = client.post("/api/comments", json={"text": "Free crypto token hotel giveaway spam", "author_name": "C"}).json()
+        rid1 = r1["review_item"]["review_id"]
+        rid2 = r2["review_item"]["review_id"]
+        rid3 = r3["review_item"]["review_id"]
+
+        # Staff #1 logs in and approves rid1
+        login1 = client.post("/api/auth/login", json={"email": "staff@luma.vn", "password": "luma-staff"})
+        assert login1.status_code == 200
+        staff1_name = login1.json()["user"]["name"]
+        rev1 = client.post(
+            "/api/ood/review",
+            json={"review_ids": [rid1], "confirmed_label": "book_hotel", "review_status": "CONFIRMED"},
+        )
+        assert rev1.status_code == 200
+
+        # Staff #2 logs in and approves rid2 + dismisses rid3
+        login2 = client.post("/api/auth/login", json={"email": "staff2@luma.vn", "password": "luma-staff"})
+        assert login2.status_code == 200
+        staff2_name = login2.json()["user"]["name"]
+        assert staff2_name != staff1_name
+
+        rev2 = client.post(
+            "/api/ood/review",
+            json={"review_ids": [rid2], "confirmed_label": "book_hotel", "review_status": "CONFIRMED"},
+        )
+        assert rev2.status_code == 200
+        rev3 = client.post(
+            "/api/ood/review",
+            json={"review_ids": [rid3], "confirmed_label": "oos_dismissed", "review_status": "DISMISSED"},
+        )
+        assert rev3.status_code == 200
+
+        clusters_payload = client.get("/api/ood/clusters").json()
+        all_items = {
+            it["review_id"]: it
+            for c in clusters_payload["clusters"]
+            for it in c["items"]
+        }
+        assert all_items[rid1]["reviewed_by"] == staff1_name
+        assert all_items[rid1]["reviewed_by_email"] == "staff@luma.vn"
+        assert all_items[rid1]["reviewed_at"]
+
+        assert all_items[rid2]["reviewed_by"] == staff2_name
+        assert all_items[rid2]["reviewed_by_email"] == "staff2@luma.vn"
+        assert all_items[rid2]["reviewed_at"]
+
+        assert all_items[rid3]["reviewed_by"] == staff2_name
+        assert all_items[rid3]["reviewed_by_email"] == "staff2@luma.vn"
+        assert all_items[rid3]["reviewed_at"]
+
+        reviewer_emails = {r["reviewed_by_email"] for r in clusters_payload["reviewer_stats"]}
+        assert reviewer_emails == {"staff@luma.vn", "staff2@luma.vn"}
+
+        # Undo rid3 -> PENDING clears reviewer identity and timestamp
+        undo3 = client.post(
+            "/api/ood/review",
+            json={"review_ids": [rid3], "confirmed_label": "", "review_status": "PENDING"},
+        )
+        assert undo3.status_code == 200
+        all_items_after_undo = {
+            it["review_id"]: it
+            for c in undo3.json()["clusters"]
+            for it in c["items"]
+        }
+        assert all_items_after_undo[rid3]["reviewed_by"] is None
+        assert all_items_after_undo[rid3]["reviewed_by_email"] is None
+        assert all_items_after_undo[rid3]["reviewed_at"] is None
+
+        # MLOps Admin runs promote_pass -> reviewer provenance persists into MLflow & /api/mlops/versions
+        login_admin = client.post("/api/auth/login", json={"email": "mlops@luma.vn", "password": "luma-admin"})
+        assert login_admin.status_code == 200
+
+        prom = client.post("/api/mlops/cycle/run-gate", json={"scenario": "promote_pass"}).json()
+        assert prom["accepted"] is True
+        prom_ver = prom["mlflow_model_version"]
+        prom_run_id = prom["mlflow_run_id"]
+        assert {r["reviewed_by_email"] for r in prom["reviewers"]} == {"staff@luma.vn", "staff2@luma.vn"}
+        assert staff1_name in prom["notification"]["message"]
+        assert staff2_name in prom["notification"]["message"]
+
+        # Verify MLflow versions list exposes reviewer summary & count
+        vers = client.get("/api/mlops/versions").json()["versions"]
+        v_entry = next(v for v in vers if v["version"] == prom_ver)
+        assert v_entry["reviewer_count"] == 2
+        assert "staff@luma.vn" in v_entry["reviewers_summary"]
+        assert "staff2@luma.vn" in v_entry["reviewers_summary"]
+
+        # Verify /api/mlops/versions/{ver}/training-data preserves exact per-row reviewer & timestamp
+        td = client.get(f"/api/mlops/versions/{prom_ver}/training-data").json()
+        assert len(td["reviewers"]) == 2
+        rows_by_id = {r["sample_id"]: r for r in td["rows"]}
+        assert rows_by_id[rid1]["reviewed_by"] == staff1_name
+        assert rows_by_id[rid1]["reviewed_by_email"] == "staff@luma.vn"
+        assert rows_by_id[rid1]["reviewed_at"] == all_items[rid1]["reviewed_at"]
+        assert rows_by_id[rid2]["reviewed_by"] == staff2_name
+        assert rows_by_id[rid2]["reviewed_by_email"] == "staff2@luma.vn"
+        assert rows_by_id[rid2]["reviewed_at"] == all_items[rid2]["reviewed_at"]
+
+        # Verify MLflow CSV artifact itself carries reviewed_by, reviewed_by_email, reviewed_at columns
+        ml_client = MlflowClient(tracking_uri=f"sqlite:///{mlflow_db}")
+        csv_dl = ml_client.download_artifacts(prom_run_id, "training_data/added_training_data.csv", str(tmp_path))
+        with open(csv_dl, encoding="utf-8", newline="") as handle:
+            csv_rows = list(csv.DictReader(handle))
+        assert len(csv_rows) == 2
+        assert {r["reviewed_by_email"] for r in csv_rows} == {"staff@luma.vn", "staff2@luma.vn"}
+        assert all(r["reviewed_at"] for r in csv_rows)
+
+
+

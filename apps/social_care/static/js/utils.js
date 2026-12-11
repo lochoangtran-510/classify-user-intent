@@ -237,39 +237,35 @@ export function openRichCardModal(card, { customerName = "Khách hàng", onBooke
   });
 }
 
-export async function ensurePortalAuth(requiredRoles, portalName) {
-  const me = await apiJson("/api/auth/me");
+let currentAuthUser = null;
+
+export function getCurrentAuthUser() {
+  return currentAuthUser;
+}
+
+function syncPortalAuthHeader(portalName, user) {
+  currentAuthUser = user || null;
   const userPill = document.getElementById(`${portalName}-auth-user`);
   const logoutBtn = document.getElementById(`btn-${portalName}-logout`);
-
-  const syncHeaderUser = (user) => {
-    if (userPill) {
-      if (user) {
-        userPill.textContent = `${user.email} (${user.role})`;
-        userPill.classList.remove("hidden");
-      } else {
-        userPill.classList.add("hidden");
-      }
+  if (userPill) {
+    if (user) {
+      userPill.textContent = user.name ? `${user.name} · ${user.email}` : `${user.email} (${user.role})`;
+      userPill.classList.remove("hidden");
+    } else {
+      userPill.classList.add("hidden");
     }
-    if (logoutBtn) {
-      logoutBtn.classList.toggle("hidden", !user);
-      logoutBtn.onclick = async () => {
-        await apiJson("/api/auth/logout", { method: "POST" });
-        window.location.reload();
-      };
-    }
-  };
-
-  if (!me.rbac_enforced) {
-    syncHeaderUser(me.user);
-    return me;
   }
-
-  if (me.authenticated && me.user && requiredRoles.includes(me.user.role)) {
-    syncHeaderUser(me.user);
-    return me;
+  if (logoutBtn) {
+    logoutBtn.classList.toggle("hidden", !user);
+    logoutBtn.onclick = async () => {
+      await apiJson("/api/auth/logout", { method: "POST" });
+      currentAuthUser = null;
+      window.location.reload();
+    };
   }
+}
 
+function openAuthModalFlow({ requiredRoles, portalName, currentMe = null, allowCancel = false }) {
   const modal = document.getElementById("rbac-auth-modal");
   const titleEl = document.getElementById("auth-modal-title");
   const descEl = document.getElementById("auth-modal-desc");
@@ -278,26 +274,65 @@ export async function ensurePortalAuth(requiredRoles, portalName) {
   const passInput = document.getElementById("auth-password");
   const errEl = document.getElementById("auth-error-msg");
   const form = document.getElementById("rbac-login-form");
+  const cancelBtn = document.getElementById("btn-auth-cancel");
 
   const isMlops = portalName === "mlops";
   if (titleEl) {
-    titleEl.textContent = isMlops
-      ? "Đăng nhập MLOps Admin (/mlops)"
-      : "Đăng nhập Bàn Nhân viên CSKH (/staff)";
+    titleEl.textContent = allowCancel
+      ? "Chuyển đổi tài khoản nhân viên"
+      : isMlops
+        ? "Đăng nhập MLOps Admin (/mlops)"
+        : "Đăng nhập Bàn Nhân viên CSKH (/staff)";
   }
   if (roleBadge) {
     roleBadge.textContent = isMlops ? "Yêu cầu vai trò: mlops_admin" : "Yêu cầu vai trò: staff / mlops_admin";
   }
-  if (descEl && me.authenticated && me.user) {
-    descEl.textContent = `Bạn đang đăng nhập là ${me.user.email} (${me.user.role}) — không đủ quyền vào cổng này. Vui lòng đăng nhập tài khoản phù hợp.`;
+  if (descEl) {
+    if (allowCancel && currentAuthUser) {
+      descEl.textContent = `Đang đăng nhập là ${currentAuthUser.name || currentAuthUser.email} (${currentAuthUser.email}). Chọn nhân viên khác để kiểm chứng nhật ký người duyệt câu OOD.`;
+    } else if (currentMe?.authenticated && currentMe?.user) {
+      descEl.textContent = `Bạn đang đăng nhập là ${currentMe.user.email} (${currentMe.user.role}) — không đủ quyền vào cổng này. Vui lòng đăng nhập tài khoản phù hợp.`;
+    } else {
+      descEl.textContent =
+        "Khu vực vận hành được bảo vệ bởi phiên đăng nhập ký HMAC-SHA256 và phân quyền vai trò (staff / mlops_admin). Danh tính tài khoản đăng nhập sẽ tự động gắn vào lịch sử duyệt dữ liệu OOD.";
+    }
   }
-  if (emailInput && !emailInput.value) {
-    emailInput.value = isMlops ? "mlops@luma.vn" : "staff@luma.vn";
+  if (errEl) errEl.classList.add("hidden");
+  if (cancelBtn) cancelBtn.classList.toggle("hidden", !allowCancel);
+  if (emailInput) {
+    if (allowCancel && currentAuthUser?.email === "staff@luma.vn") {
+      emailInput.value = "staff2@luma.vn";
+    } else if (!emailInput.value) {
+      emailInput.value = isMlops ? "mlops@luma.vn" : "staff@luma.vn";
+    }
+  }
+  if (passInput && allowCancel) {
+    passInput.value = "";
   }
 
   modal?.classList.remove("hidden");
 
   return new Promise((resolve) => {
+    const closeCancel = () => {
+      modal?.classList.add("hidden");
+      document.removeEventListener("keydown", onEsc);
+      resolve(null);
+    };
+    const onEsc = (e) => {
+      if (allowCancel && e.key === "Escape") closeCancel();
+    };
+    if (allowCancel) {
+      document.addEventListener("keydown", onEsc);
+      if (cancelBtn) cancelBtn.onclick = closeCancel;
+      if (modal) {
+        modal.onclick = (e) => {
+          if (e.target === modal) closeCancel();
+        };
+      }
+    } else if (modal) {
+      modal.onclick = null;
+    }
+
     const submitLogin = async (email, password) => {
       if (errEl) errEl.classList.add("hidden");
       try {
@@ -312,9 +347,10 @@ export async function ensurePortalAuth(requiredRoles, portalName) {
           );
         }
         modal?.classList.add("hidden");
-        syncHeaderUser(res.user);
+        document.removeEventListener("keydown", onEsc);
+        syncPortalAuthHeader(portalName, res.user);
         showToast(`Đăng nhập thành công: ${res.user.name}`, "success");
-        resolve({ rbac_enforced: true, authenticated: true, user: res.user });
+        resolve({ rbac_enforced: Boolean(currentMe?.rbac_enforced ?? true), authenticated: true, user: res.user });
       } catch (err) {
         if (errEl) {
           errEl.textContent = err.message;
@@ -330,17 +366,40 @@ export async function ensurePortalAuth(requiredRoles, portalName) {
       };
     }
 
+    const quickMap = {
+      staff: { email: "staff@luma.vn", password: "luma-staff" },
+      staff2: { email: "staff2@luma.vn", password: "luma-staff" },
+      mlops_admin: { email: "mlops@luma.vn", password: "luma-admin" },
+    };
+
     modal?.querySelectorAll("[data-quick-login]").forEach((btn) => {
       btn.onclick = async () => {
-        const targetRole = btn.dataset.quickLogin;
-        const email = targetRole === "mlops_admin" ? "mlops@luma.vn" : "staff@luma.vn";
-        const password = targetRole === "mlops_admin" ? "luma-admin" : "luma-staff";
-        if (emailInput) emailInput.value = email;
-        if (passInput) passInput.value = password;
-        await submitLogin(email, password);
+        const target = quickMap[btn.dataset.quickLogin] || quickMap.staff;
+        if (emailInput) emailInput.value = target.email;
+        if (passInput) passInput.value = target.password;
+        await submitLogin(target.email, target.password);
       };
     });
   });
+}
+
+export async function openSwitchAccountModal(requiredRoles, portalName) {
+  return openAuthModalFlow({ requiredRoles, portalName, allowCancel: true });
+}
+
+export async function ensurePortalAuth(requiredRoles, portalName) {
+  const me = await apiJson("/api/auth/me");
+  if (!me.rbac_enforced) {
+    syncPortalAuthHeader(portalName, me.user);
+    return me;
+  }
+
+  if (me.authenticated && me.user && requiredRoles.includes(me.user.role)) {
+    syncPortalAuthHeader(portalName, me.user);
+    return me;
+  }
+
+  return openAuthModalFlow({ requiredRoles, portalName, currentMe: me, allowCancel: false });
 }
 
 export function bindCtrlEnter(textareaEl, formEl) {
@@ -378,4 +437,149 @@ export function renderEmptyState(iconName, title, description) {
       <strong>${escapeHtml(title)}</strong>
       <p>${escapeHtml(description)}</p>
     </div>`;
+}
+
+export function formatShortTimestamp(isoString) {
+  if (!isoString) return "";
+  try {
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return String(isoString).slice(0, 19);
+    return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) +
+      " · " +
+      d.toLocaleDateString("vi-VN");
+  } catch {
+    return String(isoString).slice(0, 19);
+  }
+}
+
+export function openNotificationsModal(payload, { onInspectVersion = null } = {}) {
+  const backdrop = document.getElementById("mlops-notifications-modal");
+  const body = document.getElementById("mlops-notifications-modal-body");
+  if (!backdrop || !body) return;
+
+  const progress = payload?.retrain_progress || {};
+  const notifications = Array.isArray(payload?.notifications) ? payload.notifications : [];
+  const latestChamp = payload?.latest_champion_event || null;
+  const srv = payload?.serving_state || {};
+  const isRunning = progress.status === "running" || Boolean(progress.active);
+
+  const runningSection = isRunning
+    ? `
+      <div class="notif-live-strip">
+        <div class="notif-live-head">
+          <span class="pulse-dot"></span>
+          <strong>ĐANG TIẾN HÀNH RETRAIN (${Number(progress.percent || 0).toFixed(0)}%)</strong>
+        </div>
+        <div class="muted-sm">${escapeHtml(progress.step_label || "Đang xử lý...")}</div>
+        ${progress.detail ? `<div class="muted-sm">${escapeHtml(progress.detail)}</div>` : ""}
+      </div>`
+    : "";
+
+  const latestSummary = latestChamp
+    ? `
+      <div class="notif-verdict-summary ${latestChamp.champion_changed ? "verdict-changed" : "verdict-unchanged"}">
+        <div class="notif-verdict-head">
+          <strong>${latestChamp.champion_changed ? "✓ ĐÃ THAY ĐỔI CHAMPION" : "🛡️ CHƯA THAY ĐỔI CHAMPION (GIỮ NGUYÊN)"}</strong>
+          <span class="muted-sm">${escapeHtml(formatShortTimestamp(latestChamp.created_at))}</span>
+        </div>
+        <div>${escapeHtml(latestChamp.message || "")}</div>
+      </div>`
+    : `
+      <div class="notif-verdict-summary verdict-idle">
+        <strong>Champion hiện tại: ${escapeHtml(String(srv.active_alias || "v6").toUpperCase())} (MLflow v${escapeHtml(srv.mlflow_champion_version || "7")} · ${Number(srv.intent_count || 117)} intents)</strong>
+        <div class="muted-sm">Chưa có chu kỳ Retrain hoặc thay đổi Champion nào trong phiên làm việc này.</div>
+      </div>`;
+
+  const listHtml = notifications.length
+    ? notifications
+        .map((n) => {
+          const isChanged = Boolean(n.champion_changed);
+          const badgeClass =
+            n.event_type === "CHAMPION_PROMOTED"
+              ? "badge-green"
+              : n.event_type === "CHAMPION_UNCHANGED"
+                ? "badge-amber"
+                : n.event_type === "CHAMPION_ROLLBACK"
+                  ? "badge-blue"
+                  : n.event_type === "RETRAIN_STARTED"
+                    ? "badge-brand"
+                    : "badge-neutral";
+          const badgeLabel =
+            n.event_type === "CHAMPION_PROMOTED"
+              ? "ĐÃ ĐỔI CHAMPION"
+              : n.event_type === "CHAMPION_UNCHANGED"
+                ? "GIỮ NGUYÊN CHAMPION"
+                : n.event_type === "CHAMPION_ROLLBACK"
+                  ? "ROLLBACK CHAMPION"
+                  : n.event_type === "RETRAIN_STARTED"
+                    ? "BẮT ĐẦU RETRAIN"
+                    : n.event_type;
+          const inspectBtn =
+            typeof onInspectVersion === "function" && n.mlflow_model_version && n.event_type !== "CHAMPION_ROLLBACK"
+              ? `<button type="button" class="btn btn-xs btn-outline" data-notif-inspect-ver="${escapeHtml(n.mlflow_model_version)}">${icon("database", 11)} Xem dữ liệu train thêm</button>`
+              : "";
+          const mlflowBtn = n.mlflow_run_url
+            ? `<a class="btn btn-xs btn-mlflow" href="${escapeHtml(n.mlflow_run_url)}" target="_blank" rel="noopener noreferrer">${icon("external", 11)} MLflow Run</a>`
+            : "";
+
+          return `
+            <div class="notif-item ${isChanged ? "notif-item-changed" : ""}">
+              <div class="notif-item-top">
+                <span class="badge ${badgeClass}">${escapeHtml(badgeLabel)}</span>
+                <span class="muted-sm">${escapeHtml(formatShortTimestamp(n.created_at))}</span>
+              </div>
+              <div class="notif-item-title">${escapeHtml(n.title || "")}</div>
+              <div class="muted-sm">${escapeHtml(n.message || "")}</div>
+              ${
+                inspectBtn || mlflowBtn
+                  ? `<div class="notif-item-actions">${inspectBtn}${mlflowBtn}</div>`
+                  : ""
+              }
+            </div>`;
+        })
+        .join("")
+    : renderEmptyState(
+        "bell",
+        "Chưa có thông báo Retrain nào",
+        "Khi bắt đầu Retrain hoặc hoàn tất đánh giá 5 cổng G1–G5, thông báo tiến trình và trạng thái đổi Champion sẽ hiển thị tại đây."
+      );
+
+  body.innerHTML = `
+    <div class="modal-body">
+      <div class="card-header" style="margin-bottom:10px;">
+        <div>
+          <h3 class="modal-title" style="margin:0;">${icon("bell", 16)} Trung tâm Thông báo Retrain &amp; Champion</h3>
+          <p class="muted-sm">Theo dõi trực tiếp tiến trình huấn luyện lại và quyết định thay đổi / giữ nguyên @champion</p>
+        </div>
+        <button type="button" class="btn btn-xs btn-outline" id="btn-close-notif-modal">${icon("x", 13)} Đóng</button>
+      </div>
+      ${runningSection}
+      ${latestSummary}
+      <div class="notif-list">${listHtml}</div>
+    </div>
+  `;
+
+  const closeModal = () => {
+    backdrop.classList.add("hidden");
+    document.removeEventListener("keydown", onEsc);
+  };
+  const onEsc = (e) => {
+    if (e.key === "Escape") closeModal();
+  };
+
+  backdrop.classList.remove("hidden");
+  document.addEventListener("keydown", onEsc);
+  backdrop.onclick = (e) => {
+    if (e.target === backdrop) closeModal();
+  };
+  document.getElementById("btn-close-notif-modal")?.addEventListener("click", closeModal);
+  body.querySelectorAll("[data-notif-inspect-ver]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const ver = btn.dataset.notifInspectVer;
+      closeModal();
+      if (typeof onInspectVersion === "function" && ver) {
+        onInspectVersion(ver);
+      }
+    });
+  });
 }

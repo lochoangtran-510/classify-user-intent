@@ -16,6 +16,11 @@ from mlflow import MlflowClient
 from mlflow.entities import Metric, Param
 from mlflow.exceptions import MlflowException
 
+from intent_mlops.social_care.training_data_lineage import (
+    load_historical_training_rows,
+    log_added_training_data_to_mlflow,
+)
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DB = PROJECT_ROOT / "runtime" / "mlflow.db"
 DEFAULT_ARTIFACTS = PROJECT_ROOT / "runtime" / "modal" / "full-stream-20260928"
@@ -501,6 +506,24 @@ def _sync_single_cycle(
                 encoding="utf-8",
             )
             client.log_artifact(run_id, str(metadata_path), artifact_path="lineage")
+
+        hist_rows, hist_meta = load_historical_training_rows(
+            candidate_version, artifacts_dir=artifacts_dir
+        )
+        if hist_rows:
+            log_added_training_data_to_mlflow(
+                client,
+                run_id,
+                dataset_name=f"added_train_seq{sequence}_{candidate_version}",
+                model_version_name=candidate_version,
+                rows=hist_rows,
+                new_intents=list(hist_meta.get("new_intents") or []),
+                replay_sample_count=int(hist_meta.get("replay_sample_count") or 0),
+                total_intent_count=int(cycle["old_intents"]) + int(cycle["new_intents"]),
+                snapshot_sha256=str(hist_meta.get("snapshot_sha256") or ""),
+                context=str(hist_meta.get("context") or "training_added"),
+                note=str(hist_meta.get("note") or ""),
+            )
 
         client.set_terminated(run_id, status="FINISHED")
 

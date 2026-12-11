@@ -51,8 +51,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (portal === "customer") {
       await initCustomerPortal();
     } else if (portal === "staff") {
-      await ensurePortalAuth(["staff", "mlops_admin"], "staff");
-      await initStaffPortal();
+      const auth = await ensurePortalAuth(["staff", "mlops_admin"], "staff");
+      await initStaffPortal(auth);
     } else {
       await ensurePortalAuth(["mlops_admin"], "mlops");
       await initMlopsPortal();

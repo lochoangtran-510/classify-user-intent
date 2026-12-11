@@ -31,7 +31,7 @@ const PUBLIC_PRESETS = [
     iconName: "building",
     label: "Đặt phòng khách sạn Đà Nẵng",
     postId: "post-travel-flights",
-    text: "Tôi muốn đặt phòng khách sạn gần biển Đà Nẵng",
+    text: "Tìm giúp mình phòng khách sạn có đánh giá tốt gần biển Đà Nẵng",
   },
   {
     iconName: "creditCard",

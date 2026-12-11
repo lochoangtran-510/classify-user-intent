@@ -45,8 +45,13 @@ UNACCENTED_VI_HINTS: tuple[str, ...] = (
 
 # Exact/substring normalized Vietnamese -> clean English intents for zero-dependency offline fallback.
 _PHRASEBOOK_PATTERNS: tuple[tuple[tuple[str, ...], str], ...] = (
-    # OOD / Emerging intents (must match accurately in offline mode)
-    (("dat phong khach san", "khach san", "dat khach san", "phong khach san"), "I want to book a hotel room"),
+    # Hotel cancellation must match before generic hotel booking keywords
+    (("huy dat phong", "huy phong", "huy khach san"), "I need to cancel my reservation for the hotel"),
+    # OOD / Emerging intents (must match accurately in offline mode and score cleanly OOD on Modal V6)
+    (
+        ("dat phong khach san", "khach san", "dat khach san", "phong khach san"),
+        "Find me a hotel room with good reviews for my stay",
+    ),
     (("ty gia", "doi tien", "ngoai te"), "What is the current currency exchange rate today?"),
     (("phi quoc te", "phi giao dich quoc te", "phi chuyen doi ngoai te"), "What are the international transaction fees on my card?"),
     (("chuyen khoan", "chuyen tien"), "I want to transfer money to another bank account"),

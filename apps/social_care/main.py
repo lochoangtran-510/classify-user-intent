@@ -75,11 +75,13 @@ class LoginRequest(BaseModel):
 
 
 class OODReviewRequest(BaseModel):
-    confirmed_label: str = Field(min_length=1, max_length=120)
+    confirmed_label: str = Field(default="", max_length=120)
     review_ids: list[str] | None = None
     cluster_id: str | None = None
-    review_status: str = Field(default="CONFIRMED", pattern="^(CONFIRMED|DISMISSED)$")
+    review_status: str = Field(default="CONFIRMED", pattern="^(CONFIRMED|DISMISSED|PENDING)$")
     reviewer_note: str = Field(default="", max_length=500)
+    reviewer_name: str | None = Field(default=None, max_length=120)
+    reviewer_email: str | None = Field(default=None, max_length=120)
 
 
 class SwitchModelRequest(BaseModel):
@@ -93,6 +95,7 @@ class RunGateRequest(BaseModel):
     scenario: str = Field(pattern="^(reject_g4|promote_pass)$")
     cycle_mode: str = Field(default="manual_step", pattern="^(manual_step|auto_scheduler)$")
     snapshot_sha256: str | None = None
+    step_delay_seconds: float = Field(default=0.0, ge=0.0, le=2.0)
 
 
 class SchedulerRequest(BaseModel):
@@ -185,13 +188,19 @@ def create_app(
     demo_users = {
         "staff@luma.vn": {
             "email": "staff@luma.vn",
-            "name": "Nhân viên CSKH Luma",
+            "name": "Nguyễn Minh Anh (CSKH #1)",
+            "role": "staff",
+            "password": staff_password,
+        },
+        "staff2@luma.vn": {
+            "email": "staff2@luma.vn",
+            "name": "Trần Quốc Bảo (CSKH #2)",
             "role": "staff",
             "password": staff_password,
         },
         "mlops@luma.vn": {
             "email": "mlops@luma.vn",
-            "name": "Kỹ sư MLOps Luma",
+            "name": "Lê Hoàng Phúc (MLOps Admin)",
             "role": "mlops_admin",
             "password": admin_password,
         },
@@ -458,22 +467,47 @@ def create_app(
         return active_engine.get_ood_clusters()
 
     @app.post("/api/ood/review", dependencies=[Depends(require_staff)])
-    def api_ood_review(payload: OODReviewRequest) -> dict[str, Any]:
+    def api_ood_review(payload: OODReviewRequest, request: Request) -> dict[str, Any]:
         if not payload.review_ids and not payload.cluster_id:
             raise HTTPException(
                 status_code=400, detail="Provide either review_ids or cluster_id"
             )
+        if payload.review_status == "CONFIRMED" and not payload.confirmed_label.strip():
+            raise HTTPException(
+                status_code=400, detail="Provide confirmed_label when confirming review items"
+            )
+        user = _current_user(request)
+        if user is not None:
+            reviewed_by = str(user.get("name") or user.get("email") or "Chuyên viên CSKH")
+            reviewed_by_email = str(user.get("email") or "")
+        else:
+            reviewed_by = (payload.reviewer_name or "").strip() or "Chuyên viên CSKH"
+            reviewed_by_email = (payload.reviewer_email or "").strip()
         return active_engine.review_ood(
             confirmed_label=payload.confirmed_label,
             review_ids=payload.review_ids,
             cluster_id=payload.cluster_id,
             review_status=payload.review_status,
             reviewer_note=payload.reviewer_note,
+            reviewed_by=reviewed_by,
+            reviewed_by_email=reviewed_by_email,
         )
 
     @app.get("/api/mlops/history-6000", dependencies=[Depends(require_admin)])
     def api_mlops_history_6000() -> dict[str, Any]:
         return active_engine.get_history_6000()
+
+    @app.get("/api/mlops/versions", dependencies=[Depends(require_admin)])
+    def api_mlops_versions() -> dict[str, Any]:
+        return active_engine.list_mlflow_versions()
+
+    @app.get("/api/mlops/versions/{version_ref}/training-data", dependencies=[Depends(require_admin)])
+    def api_mlops_version_training_data(version_ref: str) -> dict[str, Any]:
+        return active_engine.get_version_training_data(version_ref)
+
+    @app.get("/api/mlops/notifications", dependencies=[Depends(require_staff)])
+    def api_mlops_notifications(limit: int = Query(default=30, ge=1, le=100)) -> dict[str, Any]:
+        return active_engine.get_mlops_notifications(limit=limit)
 
     @app.get("/api/mlops/observability", dependencies=[Depends(require_staff)])
     def api_mlops_observability() -> dict[str, Any]:
@@ -509,6 +543,7 @@ def create_app(
                 scenario=payload.scenario,
                 cycle_mode=payload.cycle_mode,
                 snapshot_sha256=payload.snapshot_sha256,
+                step_delay_seconds=payload.step_delay_seconds,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

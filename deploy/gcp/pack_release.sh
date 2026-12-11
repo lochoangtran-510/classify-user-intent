@@ -34,6 +34,7 @@ cp -a pipelines/__init__.py \
       pipelines/backup_social_care.py \
       pipelines/reset_demo_clean.py \
       pipelines/sync_mlflow_full_stream.py \
+      pipelines/backfill_mlflow_training_data.py \
       "$STAGING_DIR/pipelines/"
 cp -a deploy/gcp "$STAGING_DIR/deploy/"
 

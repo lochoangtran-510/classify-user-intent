@@ -157,6 +157,107 @@ _SERVICE_DISPLAY: dict[str, dict[str, str]] = {
 }
 
 
+_HOTEL_ENTITY_KEYWORDS: tuple[str, ...] = (
+    "khach san",
+    "dat phong",
+    "phong nghi",
+    "hotel",
+    "resort",
+    "homestay",
+    "motel",
+    "hostel",
+)
+
+_FLIGHT_ENTITY_KEYWORDS: tuple[str, ...] = (
+    "ve may bay",
+    "chuyen bay",
+    "may bay",
+    "hang bay",
+    "flight",
+    "airline",
+    "plane ticket",
+    "airfare",
+    "vn214",
+    "vj632",
+    "nh892",
+    "vietnam airlines",
+    "vietjet",
+    "bamboo",
+)
+
+_DINING_ENTITY_KEYWORDS: tuple[str, ...] = (
+    "nha hang",
+    "dat ban",
+    "giu ban",
+    "quan an",
+    "bua toi",
+    "bua trua",
+    "hai san",
+    "restaurant",
+    "dining",
+    "table",
+    "dinner",
+    "lunch",
+    "bistro",
+)
+
+_HOTEL_NEAR_OOD_CONFUSION_INTENTS: frozenset[str] = frozenset(
+    {
+        "book_flight",
+        "flight_status",
+        "travel_suggestion",
+        "restaurant_reservation",
+        "restaurant_suggestion",
+        "accept_reservations",
+        "restaurant_reviews",
+        "how_busy",
+        "order",
+    }
+)
+
+
+def is_unlearned_hotel_scope_mismatch(
+    *,
+    text: str,
+    predicted_intent: str,
+    active_intents: frozenset[str],
+) -> bool:
+    """Defense-in-Depth guardrail for near-OOD hotel queries before `book_hotel` is learned.
+
+    When `book_hotel` is not in `active_intents` (e.g. Champion V6 / V0), short utterances
+    such as "I want to book a hotel in Ho Chi Minh City" can land slightly below the frozen
+    prototype cosine threshold and collide with near-OOD travel/dining intents (`book_flight`,
+    `restaurant_reservation`, `travel_suggestion`). If the utterance explicitly refers to a
+    hotel/accommodation and does NOT mention the predicted intent's own vertical, block it
+    safely as OOD instead of returning mismatched flight/restaurant cards.
+    """
+    if "book_hotel" in active_intents:
+        return False
+    if predicted_intent not in _HOTEL_NEAR_OOD_CONFUSION_INTENTS:
+        return False
+
+    folded = _fold(text)
+    if not any(k in folded for k in _HOTEL_ENTITY_KEYWORDS):
+        return False
+
+    if predicted_intent in {"book_flight", "flight_status"} and any(
+        k in folded for k in _FLIGHT_ENTITY_KEYWORDS
+    ):
+        return False
+    if predicted_intent in {
+        "restaurant_reservation",
+        "restaurant_suggestion",
+        "accept_reservations",
+        "restaurant_reviews",
+        "how_busy",
+    } and any(k in folded for k in _DINING_ENTITY_KEYWORDS):
+        return False
+    return not (
+        predicted_intent == "order"
+        and any(k in folded for k in ("don hang", "order status", "voucher", "mua goi"))
+    )
+
+
 def department_for_cancel_service(text: str) -> str:
     kind = detect_service_kind(text)
     if kind and kind in _SERVICE_DISPLAY:

@@ -92,6 +92,8 @@ CREATE TABLE IF NOT EXISTS review_items (
     review_status TEXT NOT NULL,
     confirmed_label TEXT,
     reviewer_note TEXT DEFAULT '',
+    reviewed_by TEXT,
+    reviewed_by_email TEXT,
     reviewed_at TEXT
 );
 
@@ -143,6 +145,25 @@ CREATE TABLE IF NOT EXISTS translation_cache (
     source_text TEXT NOT NULL,
     translated_en TEXT NOT NULL,
     provider TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS mlops_notifications (
+    notification_id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    champion_changed INTEGER NOT NULL DEFAULT 0,
+    previous_champion TEXT,
+    current_champion TEXT,
+    candidate_version TEXT,
+    mlflow_model_version TEXT,
+    mlflow_run_id TEXT,
+    mlflow_run_url TEXT,
+    failed_gates TEXT,
+    new_intents_json TEXT NOT NULL DEFAULT '[]',
+    new_sample_count INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
 """
@@ -208,6 +229,13 @@ class SocialCareStore:
                 conn.execute("ALTER TABLE comments ADD COLUMN staff_replied_by TEXT")
             if "staff_replied_at" not in existing_cols:
                 conn.execute("ALTER TABLE comments ADD COLUMN staff_replied_at TEXT")
+            review_cols = {
+                row["name"] for row in conn.execute("PRAGMA table_info(review_items)").fetchall()
+            }
+            if "reviewed_by" not in review_cols:
+                conn.execute("ALTER TABLE review_items ADD COLUMN reviewed_by TEXT")
+            if "reviewed_by_email" not in review_cols:
+                conn.execute("ALTER TABLE review_items ADD COLUMN reviewed_by_email TEXT")
 
     def reset_demo_data(self) -> None:
         with self._connect() as conn:
@@ -219,6 +247,7 @@ class SocialCareStore:
                 "posts",
                 "monitoring_windows",
                 "mlops_cycles",
+                "mlops_notifications",
                 "active_serving_state",
                 "translation_cache",
             ):
@@ -635,6 +664,8 @@ class SocialCareStore:
             "review_status": item.get("review_status", "PENDING"),
             "confirmed_label": item.get("confirmed_label"),
             "reviewer_note": item.get("reviewer_note", ""),
+            "reviewed_by": item.get("reviewed_by"),
+            "reviewed_by_email": item.get("reviewed_by_email"),
             "reviewed_at": item.get("reviewed_at"),
         }
         with self._connect() as conn:
@@ -642,10 +673,12 @@ class SocialCareStore:
                 """
                 INSERT INTO review_items (
                     review_id, comment_id, cluster_id, normalized_en_text, original_text,
-                    ood_score, review_status, confirmed_label, reviewer_note, reviewed_at
+                    ood_score, review_status, confirmed_label, reviewer_note,
+                    reviewed_by, reviewed_by_email, reviewed_at
                 ) VALUES (
                     :review_id, :comment_id, :cluster_id, :normalized_en_text, :original_text,
-                    :ood_score, :review_status, :confirmed_label, :reviewer_note, :reviewed_at
+                    :ood_score, :review_status, :confirmed_label, :reviewer_note,
+                    :reviewed_by, :reviewed_by_email, :reviewed_at
                 )
                 """,
                 record,
@@ -682,28 +715,52 @@ class SocialCareStore:
         confirmed_label: str,
         review_status: str = "CONFIRMED",
         reviewer_note: str = "",
+        reviewed_by: str = "",
+        reviewed_by_email: str = "",
     ) -> int:
-        now = utc_now_iso()
+        is_reset = review_status == "PENDING"
+        now = None if is_reset else utc_now_iso()
+        stored_label = None if is_reset else confirmed_label
+        stored_reviewer = None if is_reset else (reviewed_by.strip() or "Chuyên viên CSKH")
+        stored_email = None if is_reset else (reviewed_by_email.strip() or None)
         with self._connect() as conn:
             if review_ids:
                 placeholders = ",".join("?" for _ in review_ids)
                 cur = conn.execute(
                     f"""
                     UPDATE review_items
-                    SET review_status = ?, confirmed_label = ?, reviewer_note = ?, reviewed_at = ?
+                    SET review_status = ?, confirmed_label = ?, reviewer_note = ?,
+                        reviewed_by = ?, reviewed_by_email = ?, reviewed_at = ?
                     WHERE review_id IN ({placeholders})
                     """,
-                    [review_status, confirmed_label, reviewer_note, now, *review_ids],
+                    [
+                        review_status,
+                        stored_label,
+                        reviewer_note,
+                        stored_reviewer,
+                        stored_email,
+                        now,
+                        *review_ids,
+                    ],
                 )
                 return int(cur.rowcount)
             if cluster_id:
                 cur = conn.execute(
                     """
                     UPDATE review_items
-                    SET review_status = ?, confirmed_label = ?, reviewer_note = ?, reviewed_at = ?
+                    SET review_status = ?, confirmed_label = ?, reviewer_note = ?,
+                        reviewed_by = ?, reviewed_by_email = ?, reviewed_at = ?
                     WHERE cluster_id = ?
                     """,
-                    (review_status, confirmed_label, reviewer_note, now, cluster_id),
+                    (
+                        review_status,
+                        stored_label,
+                        reviewer_note,
+                        stored_reviewer,
+                        stored_email,
+                        now,
+                        cluster_id,
+                    ),
                 )
                 return int(cur.rowcount)
         return 0
@@ -836,6 +893,95 @@ class SocialCareStore:
                 item["gates"] = json.loads(item["gates_json"])
                 out.append(item)
             return out
+
+    # ------------------------------------------------------------------
+    # MLOps Retrain & Champion Change Notifications
+    # ------------------------------------------------------------------
+    def insert_mlops_notification(self, notif: dict[str, Any]) -> dict[str, Any]:
+        created_at = notif.get("created_at") or utc_now_iso()
+        raw_intents = notif.get("new_intents")
+        intents_json = (
+            notif["new_intents_json"]
+            if isinstance(notif.get("new_intents_json"), str)
+            else json.dumps(list(raw_intents or []), ensure_ascii=False)
+        )
+        record = {
+            "notification_id": notif["notification_id"],
+            "event_type": notif["event_type"],
+            "severity": notif.get("severity", "info"),
+            "title": notif["title"],
+            "message": notif["message"],
+            "champion_changed": int(bool(notif.get("champion_changed", False))),
+            "previous_champion": notif.get("previous_champion"),
+            "current_champion": notif.get("current_champion"),
+            "candidate_version": notif.get("candidate_version"),
+            "mlflow_model_version": notif.get("mlflow_model_version"),
+            "mlflow_run_id": notif.get("mlflow_run_id"),
+            "mlflow_run_url": notif.get("mlflow_run_url"),
+            "failed_gates": notif.get("failed_gates"),
+            "new_intents_json": intents_json,
+            "new_sample_count": int(notif.get("new_sample_count", 0)),
+            "created_at": created_at,
+        }
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO mlops_notifications (
+                    notification_id, event_type, severity, title, message,
+                    champion_changed, previous_champion, current_champion,
+                    candidate_version, mlflow_model_version, mlflow_run_id,
+                    mlflow_run_url, failed_gates, new_intents_json,
+                    new_sample_count, created_at
+                ) VALUES (
+                    :notification_id, :event_type, :severity, :title, :message,
+                    :champion_changed, :previous_champion, :current_champion,
+                    :candidate_version, :mlflow_model_version, :mlflow_run_id,
+                    :mlflow_run_url, :failed_gates, :new_intents_json,
+                    :new_sample_count, :created_at
+                )
+                """,
+                record,
+            )
+        record["champion_changed"] = bool(record["champion_changed"])
+        record["new_intents"] = json.loads(intents_json)
+        return record
+
+    def list_mlops_notifications(self, limit: int = 30) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM mlops_notifications ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            out: list[dict[str, Any]] = []
+            for r in rows:
+                item = dict(r)
+                item["champion_changed"] = bool(item["champion_changed"])
+                try:
+                    item["new_intents"] = json.loads(item.get("new_intents_json") or "[]")
+                except ValueError:
+                    item["new_intents"] = []
+                out.append(item)
+            return out
+
+    def get_latest_champion_notification(self) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT * FROM mlops_notifications
+                WHERE event_type IN ('CHAMPION_PROMOTED', 'CHAMPION_UNCHANGED', 'CHAMPION_ROLLBACK')
+                ORDER BY created_at DESC, rowid DESC
+                LIMIT 1
+                """
+            ).fetchone()
+            if row is None:
+                return None
+            item = dict(row)
+            item["champion_changed"] = bool(item["champion_changed"])
+            try:
+                item["new_intents"] = json.loads(item.get("new_intents_json") or "[]")
+            except ValueError:
+                item["new_intents"] = []
+            return item
 
     # ------------------------------------------------------------------
     # Active Serving State (Atomic Pointer)

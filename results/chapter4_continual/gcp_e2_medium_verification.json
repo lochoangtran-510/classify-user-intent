@@ -1,0 +1,70 @@
+{
+  "measured_at_utc": "2026-12-04T08:11:18Z",
+  "commit": "f696688",
+  "ci_run_id": 47273392154,
+  "ci_conclusion": "success",
+  "gcp_vm": {
+    "project": "luma-512807",
+    "instance": "social-care-demo",
+    "zone": "us-central1-a",
+    "machine_type": "e2-medium (2 vCPU, 4 GB RAM)",
+    "boot_disk": "20 GB pd-standard (Always Free tier <= 30 GB)",
+    "vpc_network": "luma-pilot / luma-pilot-us (HTTP 80/443 public, SSH IAP-only)",
+    "max_run_duration_sec": 7200,
+    "public_origin": "https://assistant-hub.duckdns.org",
+    "tls_issuer": "Let's Encrypt (Caddy 2.9 automatic ACME, persisted across stop/start)"
+  },
+  "mlflow_registry": {
+    "versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "champion_alias": "7",
+    "rollback_alias": "5",
+    "mock_versions_count": 0
+  },
+  "hot_backup_and_restore_drill": {
+    "backup_wall_seconds": 0.8005,
+    "verify_wall_seconds": 0.7337,
+    "databases": {
+      "social_care": {
+        "file_bytes": 495616,
+        "table_count": 9,
+        "total_rows": 177,
+        "sha256": "046f144d498cb418e31b4a88a9d0461e0d4dda38bde0bf45d2fe165a81203a55",
+        "restore_seconds": 0.0233,
+        "status": "passed"
+      },
+      "mlflow": {
+        "file_bytes": 1409024,
+        "table_count": 71,
+        "total_rows": 1630,
+        "sha256": "ee2381a7e03edc8b84c9213600e415f62ceb43f9f72751f710a79e49511afc16",
+        "restore_seconds": 0.0491,
+        "status": "passed"
+      }
+    }
+  },
+  "controlled_restart_recovery": {
+    "containers": ["mlflow", "social-care", "caddy"],
+    "recovery_wall_seconds": 30.7334,
+    "all_healthy": true
+  },
+  "one_click_rollback_drill": {
+    "rollback_wall_seconds": 0.3094,
+    "champion_after": "7",
+    "rollback_alias_after": "5",
+    "active_alias_after": "v6",
+    "intent_count_after": 117
+  },
+  "resource_footprint_idle": {
+    "social_care_cpu_pct": 0.16,
+    "social_care_mem_mib": 312.6,
+    "mlflow_cpu_pct": 0.20,
+    "mlflow_mem_mib": 370.9,
+    "caddy_cpu_pct": 0.00,
+    "caddy_mem_mib": 11.75,
+    "total_containers_cpu_pct": 0.36,
+    "total_containers_mem_mib": 695.25,
+    "host_available_ram_gib": 2.4,
+    "host_disk_used_gb": 11.0,
+    "host_disk_total_gb": 19.0
+  }
+}

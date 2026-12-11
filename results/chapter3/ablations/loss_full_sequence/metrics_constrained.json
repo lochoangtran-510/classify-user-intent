@@ -1,0 +1,69 @@
+{
+  "experiment": {
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "adapter": "/kaggle/input/notebooks/trnhongxunlc/qwen-3-4b-full-sentence-loss/qwen3_4b_instruct_2507_full_sequence_baseline/best_adapter",
+    "training_loss_strategy": "full_sequence",
+    "dataset": "clinc/clinc_oos",
+    "dataset_config": "plus",
+    "test_protocol": "full_5500_IND_plus_OOS",
+    "test_total": 5500,
+    "test_ind": 4500,
+    "test_oos": 1000,
+    "num_known_classes": 150,
+    "num_total_classes": 151,
+    "generation_mode": "constrained_decoding",
+    "constraint": "prefix trie over 151 canonical labels",
+    "num_gpus": 2,
+    "generation_batch_size_per_gpu": 16,
+    "seed": 42
+  },
+  "classification": {
+    "overall_accuracy": 0.9361818181818182,
+    "macro_f1_151": 0.9515114918194619,
+    "weighted_f1_151": 0.9355488537333834,
+    "known_accuracy": 0.9742222222222222,
+    "known_macro_f1_150": 0.9754126373784624,
+    "oos_precision": 0.9845559845559846,
+    "oos_recall": 0.765,
+    "oos_f1": 0.8610016882386043,
+    "ind_false_rejection_rate": 0.0026666666666666666,
+    "oos_false_acceptance_rate": 0.235
+  },
+  "output_behavior": {
+    "strict_exact_match": 0.9361818181818182,
+    "normalized_exact_match": 0.9361818181818182,
+    "strict_valid_label_rate": 1.0,
+    "normalized_valid_label_rate": 1.0,
+    "malformed_rate": 0.0,
+    "malformed_count": 0,
+    "extra_text_count": 0
+  },
+  "efficiency": {
+    "generation_seconds_2gpu": 322.6972825527191,
+    "generation_minutes_2gpu": 5.378288042545319,
+    "samples_per_second_2gpu": 17.043837358938603,
+    "peak_generation_vram_allocated_gb_max_gpu": 3.3325276374816895,
+    "peak_generation_vram_reserved_gb_max_gpu": 3.794921875,
+    "mean_generated_tokens": 2.223818181818182,
+    "latency_device": "single T4 GPU 0",
+    "latency_mean_ms_batch1": 560.871564385007,
+    "latency_p50_ms_batch1": 524.8040690000266,
+    "latency_p95_ms_batch1": 860.066980249985,
+    "adapter_size_mb": 78.22203731536865
+  },
+  "ood_score_metrics": {
+    "oos_score_definition": "mean log P(canonical oos response | prompt)",
+    "auroc": 0.9831715555555556,
+    "auprc": 0.9569969356682887,
+    "fpr_at_95_tpr": 0.08977777777777778,
+    "validation_selected_threshold": -0.15989619493484497,
+    "validation_threshold_oos_f1": 0.902173913042982,
+    "test_threshold_oos_precision": 0.9886524822695035,
+    "test_threshold_oos_recall": 0.697,
+    "test_threshold_oos_f1": 0.8175953079178886,
+    "test_threshold_ind_false_rejection_rate": 0.0017777777777777779,
+    "validation_scoring_seconds_2gpu": 134.42843794822693,
+    "test_scoring_seconds_2gpu": 236.75989532470703,
+    "test_scoring_peak_vram_gb_max_gpu": 6.254441261291504
+  }
+}

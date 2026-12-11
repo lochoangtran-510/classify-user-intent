@@ -34,6 +34,8 @@ htmlcov/
 /phan_tich_phong_cach_va_prompt_KLTN.md
 /anh_baocao5/
 /anhbaocao5
+/anh_demo/
+/video demo/
 /ketqua_cac_phuong_phap/
 /paper_revision/
 /build_full_chapter3.py
@@ -44,6 +46,7 @@ htmlcov/
 /docs/export_*_docx.py
 /docs/references_ieee.bib
 /docs/references_master.md
+/docs/figures/build_ch4_demo_composites.py
 /docs/figures/fig*
 /docs/figures/generate_*
 /docs/figures/hinh_*

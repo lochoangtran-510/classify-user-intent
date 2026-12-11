@@ -1,0 +1,66 @@
+{
+  "experiment": {
+    "base_model": "microsoft/Phi-4-mini-instruct",
+    "adapter": "loctran5105/phi4-mini-clinc150-qlora",
+    "dataset": "clinc/clinc_oos",
+    "dataset_config": "plus",
+    "test_protocol": "full_5500_IND_plus_OOS",
+    "test_total": 5500,
+    "test_ind": 4500,
+    "test_oos": 1000,
+    "num_known_classes": 150,
+    "num_total_classes": 151,
+    "generation_mode": "free_generation",
+    "seed": 42
+  },
+  "classification": {
+    "overall_accuracy": 0.9332727272727273,
+    "macro_f1_151": 0.9572521507814941,
+    "weighted_f1_151": 0.9387375979081295,
+    "known_accuracy": 0.974,
+    "known_macro_f1_150": 0.9763209322043087,
+    "oos_precision": 0.9868421052631579,
+    "oos_recall": 0.75,
+    "oos_f1": 0.8522727272727273,
+    "ind_false_rejection_rate": 0.0022222222222222222,
+    "oos_false_acceptance_rate": 0.25
+  },
+  "output_behavior": {
+    "strict_exact_match": 0.9332727272727273,
+    "normalized_exact_match": 0.9332727272727273,
+    "strict_valid_label_rate": 0.9861818181818182,
+    "normalized_valid_label_rate": 0.9861818181818182,
+    "malformed_rate": 0.013818181818181818,
+    "recovered_by_normalization_rate": 0.0,
+    "extra_text_rate": 0.0,
+    "malformed_count": 76,
+    "extra_text_count": 0
+  },
+  "efficiency": {
+    "generation_seconds": 472.0345895290375,
+    "generation_minutes": 7.867243158817291,
+    "samples_per_second": 11.651688503352071,
+    "peak_generation_vram_allocated_gb": 3.500603675842285,
+    "peak_generation_vram_reserved_gb": 3.671875,
+    "mean_generated_tokens": 2.2818181818181817,
+    "latency_mean_ms_batch1": 345.71337833499797,
+    "latency_p50_ms_batch1": 321.2719449999213,
+    "latency_p95_ms_batch1": 510.1470183499828,
+    "latency_sample_count": 200,
+    "adapter_size_mb": 0.0
+  },
+  "ood_score_metrics": {
+    "oos_score_definition": "mean log P(canonical oos response | prompt)",
+    "auroc": 0.9837905555555556,
+    "auprc": 0.9623455566652365,
+    "fpr_at_95_tpr": 0.05333333333333334,
+    "test_scoring_seconds": 349.0184018611908,
+    "test_scoring_peak_vram_gb": 7.109989643096924,
+    "validation_selected_threshold": -0.13229861855506897,
+    "validation_threshold_oos_f1": 0.8556149732615345,
+    "test_threshold_oos_precision": 0.9913916786226685,
+    "test_threshold_oos_recall": 0.691,
+    "test_threshold_oos_f1": 0.8143783146729523,
+    "test_threshold_ind_false_rejection_rate": 0.0013333333333333333
+  }
+}

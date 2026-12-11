@@ -1,0 +1,22 @@
+{
+  "accepted": false,
+  "checks": {
+    "future_unknown_recall": false,
+    "invalid_output_rate": true,
+    "known_macro_f1": true,
+    "known_macro_f1_drop": true,
+    "ood_f1": true,
+    "true_oos_recall": true
+  },
+  "failed_checks": [
+    "future_unknown_recall"
+  ],
+  "thresholds": {
+    "max_invalid_output_rate": 0.0,
+    "max_known_macro_f1_drop": 0.02,
+    "min_future_unknown_recall": 0.7,
+    "min_known_macro_f1": 0.95,
+    "min_ood_f1": 0.75,
+    "min_true_oos_recall": 0.8
+  }
+}

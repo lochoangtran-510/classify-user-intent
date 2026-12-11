@@ -1,0 +1,22 @@
+{
+  "baseline_known_macro_f1": 0.9791896406518663,
+  "detector_name": "prototype_cosine_distance",
+  "future_unknown_recall": 0.46944444444444444,
+  "invalid_output_rate": 0.0,
+  "known_accuracy": 0.975925925925926,
+  "known_count": 2700,
+  "known_macro_f1": 0.9809258357667352,
+  "known_macro_f1_drop": -0.0017361951148688881,
+  "macro_f1": 0.8491208219142904,
+  "ood_auroc": 0.970501455026455,
+  "ood_count": 2800,
+  "ood_f1": 0.757848518111965,
+  "ood_false_positive_rate": 0.01074074074074074,
+  "ood_fpr95": 0.1385185185185185,
+  "ood_precision": 0.9834757834757835,
+  "ood_recall": 0.6164285714285714,
+  "overall_accuracy": 0.7929090909090909,
+  "sample_count": 5500,
+  "threshold": 0.11420935392379761,
+  "true_oos_recall": 0.881
+}

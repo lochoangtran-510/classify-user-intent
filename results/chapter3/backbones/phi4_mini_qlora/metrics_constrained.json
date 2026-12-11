@@ -1,0 +1,50 @@
+{
+  "experiment": {
+    "base_model": "microsoft/Phi-4-mini-instruct",
+    "adapter": "loctran5105/phi4-mini-clinc150-qlora",
+    "dataset": "clinc/clinc_oos",
+    "dataset_config": "plus",
+    "test_protocol": "full_5500_IND_plus_OOS",
+    "test_total": 5500,
+    "test_ind": 4500,
+    "test_oos": 1000,
+    "num_known_classes": 150,
+    "num_total_classes": 151,
+    "generation_mode": "constrained_decoding_151_labels",
+    "validation_selected_oos_threshold": -0.13229861855506897,
+    "seed": 42
+  },
+  "classification": {
+    "overall_accuracy": 0.9370909090909091,
+    "macro_f1_151": 0.9527677087089433,
+    "weighted_f1_151": 0.9367820155770542,
+    "known_accuracy": 0.9751111111111112,
+    "known_macro_f1_150": 0.97620502754083,
+    "oos_precision": 0.9858429858429858,
+    "oos_recall": 0.766,
+    "oos_f1": 0.8621271806415307,
+    "ind_false_rejection_rate": 0.0024444444444444444,
+    "oos_false_acceptance_rate": 0.234
+  },
+  "output_behavior": {
+    "strict_exact_match": 0.9370909090909091,
+    "normalized_exact_match": 0.9370909090909091,
+    "strict_valid_label_rate": 1.0,
+    "normalized_valid_label_rate": 1.0,
+    "malformed_rate": 0.0,
+    "malformed_count": 0,
+    "extra_text_rate": 0.0,
+    "extra_text_count": 0
+  },
+  "efficiency": {
+    "generation_seconds": 483.4661843776703,
+    "generation_minutes": 8.057769739627838,
+    "samples_per_second": 11.376183438930143,
+    "peak_generation_vram_allocated_gb": 4.875074863433838,
+    "peak_generation_vram_reserved_gb": 5.892578125,
+    "mean_generated_tokens": 2.2818181818181817,
+    "latency_mean_ms_batch1": 351.229650135017,
+    "latency_p50_ms_batch1": 325.6505055001071,
+    "latency_p95_ms_batch1": 519.1581822002036
+  }
+}

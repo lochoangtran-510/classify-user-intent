@@ -1,0 +1,66 @@
+{
+  "experiment": {
+    "model": "/kaggle/input/notebooks/trnhongxunlc/modernbert-clinc150-10-epoch-20261003/modernbert_base_clinc150_10epoch/best_model",
+    "base_model": "answerdotai/ModernBERT-base",
+    "architecture": "encoder_sequence_classifier",
+    "training": "full_finetuning",
+    "dataset": "clinc/clinc_oos",
+    "dataset_config": "plus",
+    "test_protocol": "full_5500_IND_plus_OOS",
+    "test_total": 5500,
+    "test_ind": 4500,
+    "test_oos": 1000,
+    "num_known_classes": 150,
+    "num_total_classes": 151,
+    "inference_mode": "151_class_argmax",
+    "oos_score": "softmax_probability_of_oos_class",
+    "num_gpus": 2,
+    "batch_size_per_gpu": 16,
+    "max_length": 128,
+    "seed": 42
+  },
+  "classification": {
+    "overall_accuracy": 0.8949090909090909,
+    "macro_f1_151": 0.9224961018234086,
+    "weighted_f1_151": 0.8901236230781495,
+    "known_accuracy": 0.962,
+    "known_macro_f1_150": 0.963150094428897,
+    "oos_precision": 0.9801652892561984,
+    "oos_recall": 0.593,
+    "oos_f1": 0.7389408099688474,
+    "ind_false_rejection_rate": 0.0026666666666666666,
+    "oos_false_acceptance_rate": 0.407
+  },
+  "output_behavior": {
+    "valid_label_rate": 1.0,
+    "invalid_output_rate": 0.0,
+    "invalid_output_count": 0
+  },
+  "ood_score_metrics": {
+    "score_definition": "P(OOS | x)",
+    "auroc": 0.9842886666666667,
+    "auprc": 0.9495612536104993,
+    "fpr_at_95_tpr": 0.06088888888888889,
+    "validation_selected_threshold": 0.10673060268163681,
+    "validation_threshold_oos_f1": 0.835820895521888,
+    "test_threshold_oos_precision": 0.9647887323943662,
+    "test_threshold_oos_recall": 0.685,
+    "test_threshold_oos_f1": 0.8011695906432749,
+    "test_threshold_ind_false_rejection_rate": 0.005555555555555556,
+    "validation_scoring_seconds_2gpu": 15.914565324783325,
+    "test_scoring_seconds_2gpu": 4.401457071304321
+  },
+  "efficiency": {
+    "inference_seconds_2gpu": 4.401457071304321,
+    "inference_minutes_2gpu": 0.07335761785507203,
+    "samples_per_second_2gpu": 1249.5861963206967,
+    "peak_inference_vram_allocated_gb_max_gpu": 0.3043174743652344,
+    "peak_inference_vram_reserved_gb_max_gpu": 0.314453125,
+    "latency_device": "single T4 GPU 0",
+    "latency_mean_ms_batch1": 22.263755570001535,
+    "latency_p50_ms_batch1": 22.097868499940887,
+    "latency_p95_ms_batch1": 23.548118899987003,
+    "latency_sample_count": 200,
+    "model_directory_size_mb": 574.6079320907593
+  }
+}

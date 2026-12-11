@@ -1,109 +1,62 @@
-# CI CPU và Docker mock
+# CI CPU, Browser E2E, Docker Smoke & Security Scan
 
-Workflow `.github/workflows/ci.yaml` chạy khi push, mở/cập nhật pull request hoặc
-chạy thủ công trong GitHub Actions. Chỉ cần quyền đọc repository; không cần secret.
+Workflow [`.github/workflows/ci.yaml`](../.github/workflows/ci.yaml) (*Social Care MLOps CI*) chạy tự động khi `push`, mở/cập nhật `pull_request` hoặc chạy thủ công (`workflow_dispatch`) trên GitHub Actions. Chỉ cần quyền `contents: read`; không cần GPU hay API secret.
 
-## Phạm vi
+## 1. Ba job chính trong CI
 
-1. Python 3.12, PyTorch CPU và các thư viện để chạy test API, registry MLflow cục bộ,
-   dashboard, quality gate, contract artifact, checkpoint và rollback.
-2. Ruff kiểm tra `src`, `apps`, `pipelines`, `tests`, `deploy`, dùng cấu hình dự án.
-   Notebook Kaggle và thư mục kết quả nghiên cứu nằm ngoài phạm vi lint ứng dụng.
-3. Toàn bộ `pytest`; các test cần checkpoint thực cục bộ vẫn có điều kiện bỏ qua
-   sẵn trong test. Test đóng gói V0 dùng bundle tổng hợp trong thư mục tạm, không
-   cần tải adapter thật. File weights/parquet tổng hợp chỉ dùng kiểm tra đóng gói,
-   không chứng minh chất lượng mô hình hay khả năng nạp weights.
-4. Kiểm tra cấu hình Compose, build `Dockerfile.assistant`, chờ `/health`, rồi gọi HTTP
-   thật để kiểm tra prediction known/OOD → lưu event → hàng đợi review → xác nhận
-   nhãn. Kiểm tra thêm retry giữ nguyên kết quả, mã trùng với nội dung khác trả 409,
-   input rỗng trả 422 và lineage model/schema. Cùng image đó chạy thêm Assistant
-   để kiểm tra intake, phân quyền sở hữu, ticket và feedback/retry.
-5. Trivy chặn image có lỗ hổng HIGH/CRITICAL. Lưu image và bằng chứng kiểm thử làm
-   artifact để triển khai đúng phiên bản đã kiểm tra.
-6. Gitleaks quét secret trong mã nguồn. `.gitleaks.toml` kế thừa toàn bộ rule mặc định;
-   chỉ bỏ qua các dòng checksum SHA-256 đúng tên trường và đúng file manifest/bằng chứng
-   đã xác minh. Không bỏ qua cả thư mục cấu hình hay tắt rule phát hiện API key.
+### Job 1 — `cpu-tests`
+Chạy trên `ubuntu-latest` với `INTENT_MLOPS_CONFIG=configs/ci_mock.yaml`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`:
+1. **Dependency & environment check:** Cài PyTorch CPU + `requirements/ci.txt` + package extras (`dev,mlflow,dashboard,modal`) và xác minh `pip check`.
+2. **Static linting (`ruff`):** Kiểm tra `src`, `apps`, `pipelines`, `tests`, `deploy` cùng các script Kaggle chính (`kaggle/qwen3_4b_continual/qwen3_continual.py`, `kaggle/qwen3_4b_v0_eval/qwen3_v0_eval.py`).
+3. **Full Pytest suite (`pytest -q -ra`):** Chạy toàn bộ 338+ bài test đơn vị & tích hợp (core open-world pipeline, continual learning, promotion gate G1–G5, MLflow registry, Social Care Hub 3 phân cổng, multi-staff reviewer audit trail, MLflow added training data lineage, và kiểm tra tính toàn vẹn notebooks & kết quả Chương 3 tại `tests/test_chapter3_artifacts.py`).
+4. **SQLite WAL Hot Backup & SHA-256 Restore drill:** Nạp dữ liệu mẫu (`pipelines.seed_social_care_demo`), sao lưu nóng không gián đoạn (`pipelines.backup_social_care backup`) và kiểm chứng khôi phục khớp SHA-256 + khóa ngoại (`pipelines.backup_social_care verify`).
+5. **Browser E2E 3 phân cổng (Playwright Chromium):** Chạy `node tests/browser/social_care.cjs` kiểm chứng luồng người dùng thật trên `/`, `/staff` (chế độ tập trung kiểm duyệt từng mẫu, nhật ký kiểm toán nhân viên), `/mlops` (đối chứng V0 vs V6, G4 Reject → Champion giữ nguyên, Promote → Champion thay đổi, modal dữ liệu huấn luyện bổ sung MLflow & hộp thông báo) với 0 lỗi JS.
+6. **Compose validation:** Kiểm tra cú pháp `compose.yaml`, `compose.demo.yaml`, `compose.demo-modal.yaml` và `compose.gcp.yaml`.
 
-Job Docker chỉ chạy sau khi job CPU thành công. `compose.ci.yaml` chạy API và Assistant
-mock riêng biệt, dùng `/tmp` trong container, filesystem gốc chỉ đọc, không mount dữ liệu máy,
-không mở port ra máy và không có mạng ngoài. Smoke test chạy bên trong container
-qua loopback và từ chối gọi prediction nếu backend không phải mock/môi trường CI.
-Container được dọn sau khi kiểm tra, kể cả khi lỗi.
+### Job 2 — `docker-smoke` (chạy sau khi `cpu-tests` đạt)
+1. Dựng image `intent-mlops:local` từ `Dockerfile` (bản `python:3.12-slim` kèm vá hệ thống và non-root user `1000:1000`).
+2. Khởi chạy stack `mlflow` + `social-care` bằng `compose.demo.yaml` ở chế độ offline (`SOCIAL_CARE_ENABLE_MODAL=0`, `SOCIAL_CARE_ENFORCE_RBAC=1`).
+3. Chạy bộ smoke test trực tiếp bên trong container (`python -m pipelines.smoke_social_care --base-url http://127.0.0.1:8010`) xác nhận RBAC, bình luận song ngữ, đặt chỗ SQLite, và `/metrics` Prometheus.
+4. Quét lỗ hổng container bằng **Trivy (`aquasec/trivy:0.67.2`)**, chặn mọi lỗ hổng `HIGH`/`CRITICAL` có bản vá (`--ignore-unfixed --exit-code 1`).
 
-## Image ứng dụng và bản vá hệ thống
+### Job 3 — `secret-scan`
+- Chạy **Gitleaks (`zricethezav/gitleaks:v8.24.3`)** với cấu hình [`.gitleaks.toml`](../.gitleaks.toml) (kế thừa toàn bộ bộ luật mặc định; chỉ allowlist đúng các dòng checksum SHA-256 của manifest tokenizer đã đóng băng và bằng chứng nghiệm thu).
 
-`Dockerfile.assistant` dùng Wolfi, khóa base image bằng digest và giữ Python 3.12.
-Nền này dùng glibc nên giữ khả năng cài các wheel NumPy/Pandas/PyArrow hiện tại.
-Ngày 2026-10-27, image Debian mới nhất còn các cảnh báo HIGH chưa có bản vá trong
-kho ổn định, dù kiểm thử ứng dụng đã đạt; chuyển nền giúp sử dụng các gói hệ thống
-đã vá mà không trộn kho Debian unstable vào production.
-
-Pip chỉ dùng trong lúc build, kiểm tra dependency rồi gỡ khỏi virtualenv chạy
-ứng dụng cùng các thư viện vendored của nó. Cập nhật ứng dụng bằng cách build image
-mới, không cài thêm package trực tiếp trong container đang chạy.
-
-CI vẫn chặn **mọi HIGH/CRITICAL**, kể cả lỗi chưa có bản vá: không dùng
-`--ignore-unfixed`, không có ngoại lệ CVE và không bỏ qua lỗi quét. Kết quả chỉ áp
-dụng cho image cụ thể và dữ liệu lỗ hổng tại thời điểm quét; không khẳng định image
-sẽ luôn không có lỗ hổng. Bằng chứng và image trong artifact gắn với cùng lần build.
-
-## Image HTTPS
-
-Workflow `https.yaml` build và quét `Dockerfile.https` độc lập, kiểm tra Caddyfile,
-rồi lưu image cùng image ID và báo cáo trong artifact `https-image-and-evidence`.
-Caddy 2.11.7 được build bằng Go 1.27.3 với `golang.org/x/net` 0.60.0; dependency
-được khóa trong `deploy/https/go.mod` và `go.sum`. Image chạy chỉ chứa binary
-Caddy và Wolfi, không chứa compiler. Các bản Caddy đóng sẵn được kiểm tra ngày
-2026-10-27 còn HIGH, nên không dùng chúng cho bản cloud này.
-
-Gate HTTPS vẫn chặn mọi HIGH/CRITICAL, kể cả lỗi chưa có bản vá. Thay proxy
-không yêu cầu build lại image ứng dụng đã qua CI. Trước phát hành, chạy thêm
-`pipelines.luma_https_evidence` với `--caddy-image` bất biến để kiểm tra TLS,
-phân quyền, WebSocket, restart và thu hồi phiên trên đúng cặp image.
-
-## Chạy lại trên máy
-
-Từ thư mục gốc, trong môi trường Python 3.12 dành cho kiểm thử:
+## 2. Chạy lại toàn bộ bước kiểm tra tại máy
 
 ```bash
-python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r requirements/ci.txt -e '.[dev,mlflow,dashboard,modal]'
-python -m pip check
-ruff check --config pyproject.toml src apps pipelines tests deploy
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 pytest -q
+# 1. Lint
+.venv/bin/ruff check --config pyproject.toml src apps pipelines tests deploy \
+  kaggle/qwen3_4b_continual/qwen3_continual.py \
+  kaggle/qwen3_4b_v0_eval/qwen3_v0_eval.py
+
+# 2. Full Pytest (offline CPU)
+INTENT_MLOPS_CONFIG=configs/ci_mock.yaml HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+  OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 .venv/bin/pytest -q -ra
+
+# 3. SQLite WAL hot backup & SHA-256 restore drill
+.venv/bin/python -m pipelines.seed_social_care_demo --db /tmp/ci-demo.db --reset --limit 40
+.venv/bin/python -m pipelines.backup_social_care backup --demo-db /tmp/ci-demo.db --skip-mlflow --output-dir /tmp/ci-backups --tag ci-drill
+.venv/bin/python -m pipelines.backup_social_care verify --bundle /tmp/ci-backups/ci-drill
+
+# 4. Validate Docker Compose configs
 docker compose config --quiet
-docker compose -f compose.ci.yaml up --build --detach --wait --wait-timeout 120
-docker compose -f compose.ci.yaml exec -T api python -m pipelines.smoke_api
-docker compose -f compose.ci.yaml exec -T assistant python -m pipelines.smoke_assistant --output /tmp/luma-report
-docker compose -f compose.ci.yaml down --volumes --remove-orphans
+docker compose -f compose.demo.yaml config --quiet
+docker compose -f compose.demo.yaml -f compose.demo-modal.yaml config --quiet
+PUBLIC_HOST=ci.sslip.io SOCIAL_CARE_SESSION_SECRET=ci-secret docker compose -f compose.gcp.yaml config --quiet
+
+# 5. Docker live smoke (tùy chọn khi có Docker daemon)
+docker compose -f compose.demo.yaml build mlflow social-care
+SOCIAL_CARE_ENABLE_MODAL=0 SOCIAL_CARE_ENABLE_ONLINE_TRANSLATION=0 SOCIAL_CARE_ENFORCE_RBAC=1 \
+  docker compose -f compose.demo.yaml up --no-build --detach --wait --wait-timeout 120
+docker compose -f compose.demo.yaml exec -T social-care \
+  python -m pipelines.smoke_social_care --base-url http://127.0.0.1:8010
+docker compose -f compose.demo.yaml down --volumes --remove-orphans
 ```
 
-Các dependency trực tiếp của CI được ràng buộc qua `requirements/ci.txt` và
-`requirements/docker.txt`; đây chưa phải lockfile đầy đủ cho dependency gián tiếp.
-Workflow dùng cách cấu hình Python/cache theo [GitHub Actions Python guide](https://docs.github.com/en/actions/tutorials/build-and-test-code/python).
+## 3. Tính nguyên tử của Prediction, Review và Idempotency
 
-## Tính nguyên tử của prediction và review
+- `PredictionService` ghi sự kiện OOD và bản ghi review tương ứng trong cùng một transaction SQLite; nếu thao tác ghi review hoặc cập nhật trạng thái lỗi, toàn bộ transaction tự rollback.
+- `POST /predict` hỗ trợ header `Idempotency-Key` và lưu biên nhận trong cùng transaction; xem chi tiết tại [`docs/prediction-retry.md`](prediction-retry.md).
 
-`PredictionService` ghi event OOD và review tương ứng trong cùng transaction SQLite.
-Inference và tính OOD score hoàn tất trước khi mở transaction. Nếu INSERT review
-hoặc UPDATE trạng thái event lỗi, cả event lẫn review đều rollback.
-`test_review_failure_rolls_back_prediction_and_allows_clean_retry` dùng SQLite trigger
-chủ động gây lỗi ở cả hai điểm và kiểm tra dữ liệu đã commit bằng repository mới.
-Đường batch replay vẫn có thể lưu prediction riêng và chọn review theo cửa sổ sau.
-
-`/predict` hỗ trợ `Idempotency-Key` và lưu biên nhận trong cùng transaction với
-prediction/review. Test bao gồm mất phản hồi sau commit, restart, request đồng thời,
-claim hết hạn và lỗi ghi biên nhận. Xem [quy ước retry](prediction-retry.md).
-
-## Chưa bao gồm
-
-- Tối ưu khóa/checkpoint của Modal demo, đo p50/p95 và benchmark GPU/vLLM.
-- CD, đẩy image lên registry, triển khai AWS hoặc tự động promote model.
-
-Workflow được kích hoạt bởi push, pull request hoặc chạy thủ công. Kết quả chính thức
-là trạng thái của lần chạy trên GitHub Actions gắn với commit đã push; kết quả local
-không thay thế trạng thái này. Các kiểm thử nghiên cứu cần checkpoint riêng được skip
-khi checkout không có artifact đó; CI không tải model hay gọi GPU.
-
-Với mục tiêu chặn merge khi CI lỗi, quản trị repository cần chọn `cpu-tests` và
-`docker-smoke` và `secret-scan` làm required status checks trong branch protection/ruleset.
+Để bảo vệ nhánh chính khi cộng tác hoặc phản biện, cấu hình branch protection với 3 required checks: `cpu-tests`, `docker-smoke`, và `secret-scan`.

@@ -1,8 +1,39 @@
-# Intent Classification MLOps
+# Intent Classification MLOps — Phân loại Ý định Mở & Học Liên tục bằng Qwen3-4B QLoRA
 
-Khung MLOps cho phân loại intent open-world bằng Qwen3-4B QLoRA. Project có mock runtime để demo
-miễn phí tại local, đồng thời có pipeline thật để train V0 và continual-fine-tune candidate từ
-adapter champion trên Kaggle.
+Mã nguồn, notebooks thực nghiệm, dữ liệu kết quả gốc và ứng dụng trình diễn cho đề tài Khóa luận tốt nghiệp (*Xây dựng hệ thống MLOps cho phân loại ý định người dùng trong môi trường mở sử dụng mô hình ngôn ngữ lớn tinh chỉnh bằng QLoRA*) và bài báo hội nghị FIT.IUH SSRC 2026 (*Đánh giá mô hình ngôn ngữ sinh tinh chỉnh hiệu quả cho phân loại và cập nhật ý định mở*).
+
+---
+
+## Hướng dẫn nhanh cho Phản biện (Reviewer Navigation & Reproducibility)
+
+| Hạng mục trong Khóa luận / Bài báo | Thư mục / Tệp đối chiếu trực tiếp | Ghi chú kiểm chứng |
+| :--- | :--- | :--- |
+| **Notebooks Chương 3 (5 LLM, PEFT, Zero-shot, ModernBERT)** | [`notebooks/README.md`](notebooks/README.md) · [`notebooks/chapter3_static_benchmark/`](notebooks/chapter3_static_benchmark/) · [`kaggle/modernbert_10epoch/`](kaggle/modernbert_10epoch/) | 11 notebook Kaggle `2 × Tesla T4` (9 LLM/PEFT + 2 ModernBERT 10-epoch), kèm log chạy gốc cho Phi-4-mini, Zero-shot NF4 & QPiSSA; 0 khóa bí mật |
+| **Kết quả gốc Chương 3 (Bảng 3.1–3.7 & Hình 3.2–3.4)** | [`results/chapter3/README.md`](results/chapter3/README.md) · [`results/chapter3/summary_tables.json`](results/chapter3/summary_tables.json) | Đủ JSON/CSV 5.500 mẫu dự đoán, điểm OOS liên tục 3.100/5.500, `training_log.csv` 10-epoch ModernBERT, quét ngưỡng `τ*`, đối chứng V0 OOD (Bảng 3.7) & biểu đồ 300 DPI |
+| **Kiểm định Bootstrap ghép cặp 95% CI (B = 2.000, seed = 42)** | [`results/chapter3/paired_bootstrap_95ci.json`](results/chapter3/paired_bootstrap_95ci.json) · [`pipelines/analyze_exp_a_bootstrap.py`](pipelines/analyze_exp_a_bootstrap.py) | Chạy lại trực tiếp trên CPU (~5 giây): `.venv/bin/python -m pipelines.analyze_exp_a_bootstrap` |
+| **Luồng 6.000 request, Đa hạt giống & Bằng chứng Chương 4** | [`results/chapter4_continual/`](results/chapter4_continual/) · [`kaggle/`](kaggle/) · [`docs/full-stream-completion.md`](docs/full-stream-completion.md) | Tổng hợp đa hạt giống (`Qwen3-4B` seeds 42–44 & `all-MiniLM-L6-v2` seeds 42–46), 6 ví dụ truy vấn (Bảng V), độ trễ 6.000 request Modal & bằng chứng GCP `e2-medium` |
+| **Ứng dụng Demo 3 phân cổng & Hệ thống MLOps vòng lặp kép** | [`apps/social_care/`](apps/social_care/) · [`src/intent_mlops/`](src/intent_mlops/) · [`pipelines/`](pipelines/) | Chạy hoàn toàn offline/local bằng Docker Compose không cần GPU hoặc nối trực tiếp Modal GPU T4 & Kaggle 2×T4 |
+| **Bộ kiểm thử tự động & CI/CD** | [`tests/`](tests/) · [`.github/workflows/ci.yaml`](.github/workflows/ci.yaml) | 338+ unit/integration tests (Pytest), Ruff lint, Playwright E2E 3 phân cổng, WAL Hot Backup/Restore SHA-256, Docker Smoke, Trivy & Gitleaks |
+
+### Kiểm chứng nhanh bằng lệnh (CPU-only, không cần GPU hay API key)
+
+```bash
+# 1. Cài đặt môi trường phát triển & kiểm thử
+python3 -m venv .venv
+.venv/bin/pip install -e '.[dev,mlflow,dashboard,review]'
+
+# 2. Kiểm tra lint, toàn bộ unit/integration tests và tính toàn vẹn hiện vật Chương 3
+.venv/bin/ruff check --config pyproject.toml src apps pipelines tests deploy kaggle/qwen3_4b_continual/qwen3_continual.py kaggle/qwen3_4b_v0_eval/qwen3_v0_eval.py
+INTENT_MLOPS_CONFIG=configs/ci_mock.yaml HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/pytest -q
+
+# 3. Tái lập kiểm định Bootstrap ghép cặp 95% CI (Chương 3 / Bảng II Bài báo) từ 10 tệp CSV 5.500 mẫu
+.venv/bin/python -m pipelines.analyze_exp_a_bootstrap
+
+# 4. Chạy demo web 3 phân cổng + MLflow hoàn toàn local (không cần Modal token)
+docker compose -f compose.demo.yaml up -d --build --wait
+```
+
+---
 
 ## Ứng dụng Demo chính: Luma Travel & Dining — Social Care & Continual MLOps Hub
 
@@ -12,18 +43,23 @@ phân quyền theo vai trò:
 - **Cổng Khách hàng (`http://127.0.0.1:8010/`):** Cửa hàng Du lịch, Ẩm thực, Thuê xe & Ưu đãi thẻ
   hỗ trợ bình luận công khai song ngữ `EN/VI` (tầng dịch `VI → EN` 3 cấp + fallback offline),
   nhắn tin riêng bảo mật (`DM`), tự động bảo vệ quyền riêng tư (`Privacy Redirect` + ẩn danh PII +
-  `Opt-out`), Rich Cards lưu đặt chỗ thật vào SQLite (`BK-xxxx`).
+  `Opt-out`), lớp bảo vệ near-OOD cho ý định chưa học (như `book_hotel` trên V6 trước khi mở khóa ở V7),
+  và Rich Cards lưu đặt chỗ thật vào SQLite (`BK-xxxx`).
 - **Bàn Nhân viên CSKH (`http://127.0.0.1:8010/staff` — yêu cầu RBAC `staff` / `mlops_admin`):**
   Hộp thư đa kênh hợp nhất, phản hồi tay gửi thẳng tới khách hàng, hàng đợi Ticket SLA (cập nhật
-  trạng thái & ghi chú xử lý), Social Listening & Radar gom cụm OOD (`fastembed_local`) có mở rộng
-  xem/duyệt từng mẫu lẻ hoặc duyệt cụm 1-click.
+  trạng thái & ghi chú xử lý), và tab **Kiểm duyệt Dữ liệu HITL** (chế độ tập trung ẩn KPI, gom cụm OOD
+  bằng `fastembed_local`, duyệt từng mẫu lẻ thay vì duyệt hàng loạt để chống nhiễm nhãn, kèm nhật ký kiểm
+  toán danh tính nhân viên & thời điểm cho từng mẫu đã xác nhận).
 - **Trung tâm MLOps (`http://127.0.0.1:8010/mlops` — yêu cầu RBAC `mlops_admin`):** Biểu đồ
-  thực nghiệm 6.000 request (24 cửa sổ) + bảng 7 vòng G1–G5 nối 1-1 sang MLflow UI, kiểm định
+  thực nghiệm 6.000 request (24 cửa sổ) + bảng 7 vòng G1–G5 nối 1-1 sang MLflow UI, tab **Phiên bản
+  MLflow & Dữ liệu huấn luyện bổ sung** (mở modal xem chi tiết mẫu tăng thêm + danh tính người duyệt
+  nối trực tiếp artifact & MLflow Dataset Input), trung tâm thông báo biến động Champion, kiểm định
   M7 vLLM Parity Gate (`NO-GO`), giám sát Latency P50/P95 & tỷ lệ fallback (`/metrics` chuẩn
   Prometheus), công tắc `Modal GPU ↔ Offline Local Fallback`, đối chứng `Static V0 vs Champion`,
-  bộ kiểm thử 250 câu không rò rỉ dữ liệu (`clinc150_raw_train_unused`, 0% trùng lặp với
-  `validation_pool`/`test_pool`), vòng lặp Live CT (đóng gói Snapshot bất biến trên đĩa + 5 cổng
-  G1–G5 + ghi live MLflow + 1-Click Rollback khôi phục `@champion`/`@rollback`) và Auto-Scheduler.
+  bộ kiểm thử 250 câu không rò rỉ dữ liệu (`data/demo/trigger_policy_250_test.csv` và bản thô không nhãn
+  `data/demo/trigger_policy_250_raw.csv`, 0% trùng lặp với `validation_pool`/`test_pool`), vòng lặp Live CT
+  (đóng gói Snapshot bất biến trên đĩa + 5 cổng G1–G5 + ghi live MLflow + 1-Click Rollback khôi phục
+  `@champion`/`@rollback`) và Auto-Scheduler.
 
 ### Khởi chạy nhanh bằng Docker Compose
 
@@ -48,12 +84,14 @@ docker compose -f compose.demo.yaml --profile airflow --env-file airflow.env up 
 - **Website Demo:** `http://127.0.0.1:8010/` (`/` · `/staff` · `/mlops` · `/metrics`)
 - **MLflow UI (đủ 0 → 6.000 request + Live runs):** `http://127.0.0.1:5001`
 - **Tài khoản RBAC phiên demo** (có nút đăng nhập nhanh trên modal; tắt bằng `SOCIAL_CARE_ENFORCE_RBAC=0`):
-  - CSKH (`staff`): `staff@luma.vn` / `luma-staff`
-  - MLOps Admin (`mlops_admin`): `mlops@luma.vn` / `luma-admin`
-- **Đồng bộ MLflow đầy đủ & nạp/kiểm tra lại dữ liệu demo:**
+  - CSKH #1 (`staff`): `staff@luma.vn` / `luma-staff` (*Nguyễn Minh Anh*)
+  - CSKH #2 (`staff`): `staff2@luma.vn` / `luma-staff` (*Trần Quốc Bảo*)
+  - MLOps Admin (`mlops_admin`): `mlops@luma.vn` / `luma-admin` (*Lê Hoàng Phúc*)
+- **Đồng bộ MLflow đầy đủ, điền bù truy vết dữ liệu huấn luyện & nạp/kiểm tra lại dữ liệu demo:**
 
 ```bash
 .venv/bin/python -m pipelines.sync_mlflow_full_stream
+.venv/bin/python -m pipelines.backfill_mlflow_training_data
 .venv/bin/python -m pipelines.build_trigger_test_pack
 .venv/bin/python -m pipelines.seed_social_care_demo --reset
 .venv/bin/python -m pipelines.smoke_social_care --base-url http://127.0.0.1:8010
@@ -366,40 +404,35 @@ evaluation. `classifier/head.pt` chỉ bắt buộc với serving mode dùng cla
 Chi tiết các field bắt buộc và hai điểm cần tích hợp nằm trong
 [`docs/qlora-integration.md`](docs/qlora-integration.md).
 
-## Phần còn phải chạy bằng dữ liệu thực nghiệm
+## Phạm vi, giới hạn và trạng thái nghiệm thu
 
-- Đã so sánh chọn review theo cụm với OOD ở ngân sách 10/20/40% trên Stage 1;
-  xem [kết quả và cách chạy lại](docs/review-clustering-experiment.md).
-  Cluster 20% là cấu hình thử tiếp, chưa thay policy đang phục vụ.
-- Backend mock vẫn dùng keyword để kiểm thử. Backend Modal đã dùng V0 + frozen prototype
-  cosine distance; confidence là P(known scope), không phải xác suất đúng intent.
-- `predictions.parquet` của fake backend chỉ là placeholder để kiểm thử contract.
-- Monitoring API demo cũ chưa có cursor; retrain policy mới dùng explicit non-overlapping window
-  observations và immutable evidence artifacts.
-- SQLite đang phù hợp demo/single-process; production có concurrency cao cần backend khác.
-- Các grid retrain/training/promotion hiện là giả thuyết Stage-1, chưa phải ngưỡng đã freeze.
-- Cần chạy shortlist replay/n_min/patience trên Kaggle rồi đánh giá promotion đúng một lần/candidate.
-- Dashboard Streamlit và Airflow đã tích hợp; M3/M6 đã nghiệm thu recovery và
-  stop/start trong phạm vi demo theo phiên. DVC chưa được tích hợp. Xem
-  [trạng thái hiện tại](docs/luma-status.md) để phân biệt nghiệm thu pilot với nghiên cứu stream.
+- **Chương 3 (Đối chứng tĩnh CLINC150 OOS+):** Đã hoàn thành đầy đủ trên Kaggle `2 × Tesla T4`
+  (5 LLM nền, 4 kỹ thuật PEFT, Zero-shot NF4, ModernBERT 3 & 10 epoch, loại trừ hàm mất mát,
+  quét độ nhạy ngưỡng `τ*`, đối chứng OOD tâm cụm trên V0 và kiểm định Bootstrap ghép cặp 95% CI).
+  Xem toàn bộ notebooks tại [`notebooks/`](notebooks/README.md) và kết quả gốc tại
+  [`results/chapter3/`](results/chapter3/README.md).
+- **Chương 4 (Luồng 6.000 request & Đa hạt giống):** Đã hoàn thành trọn 6.000 request trên
+  Modal GPU T4 + Kaggle 2×T4 DDP (hạt giống 42 đạt 117/150 lớp với 2 vòng promote và 5 vòng bị chặn
+  tại cổng G4; hạt giống 43–44 khóa chế độ ngưỡng `(b)` từ đầu cùng đối chứng 5 hạt giống
+  `all-MiniLM-L6-v2` khẳng định nút thắt nằm nhất quán ở cổng `G4_ood`). Do tập kiểm tra 5.500 mẫu
+  tham gia kiểm duyệt dọc chuỗi, kết quả Chương 4 được định vị rõ là **đánh giá phát triển**
+  (*development evaluation*). Chi tiết tại [`docs/full-stream-completion.md`](docs/full-stream-completion.md)
+  và [`results/chapter4_continual/`](results/chapter4_continual/).
+- **Hạ tầng & Giới hạn vận hành:** SQLite WAL phù hợp cho triển khai demo đơn nút trên GCP `e2-medium`
+  (kèm sao lưu nóng SHA-256 và diễn tập khôi phục); môi trường sản xuất chịu tải đồng thời cao cần
+  chuyển sang PostgreSQL/cloud object store và bổ sung tầng quản lý phiên bản dữ liệu DVC. Trọng số
+  adapter lớn không lưu trực tiếp trong Git (tránh phình repository), được quản lý qua manifest SHA-256
+  tại `configs/modal_*_manifest.json` và tải qua `pipelines/fetch_demo_assets.py`.
+- **Chiến lược Review & Chẩn đoán G4:** Đã hoàn thành đối chứng gom cụm 10/20/40% tại
+  [`docs/review-clustering-experiment.md`](docs/review-clustering-experiment.md) và chuỗi thực nghiệm
+  chẩn đoán biên OOD Stage 1 (`contrastive_stage1`, `frozen_detector`, `frozen_boundary`,
+  `intent_exclusion`, `unknown_stage1`).
 
-### Triển khai theo đặc tả Luma
+### Triển khai và nghiệm thu Luma
 
-Bản hiện tại có xác nhận thao tác ghi dữ liệu, phân trang, gửi lại an toàn, OIDC/HTTPS,
-phân quyền, readiness, backup/restore và Airflow. Các bước triển khai nằm trong
-[hướng dẫn triển khai](docs/luma-implementation.md); báo cáo
-[nghiệm thu local 24/10](docs/luma-acceptance-20261024.md) là mốc lịch sử.
+Bản hiện tại tích hợp đầy đủ 3 phân cổng Social Care & Continual MLOps Hub, xác thực RBAC HMAC-SHA256,
+Caddy TLS tự động trên GCP `e2-medium`, sao lưu nóng SQLite WAL kèm kiểm chứng SHA-256, MLflow Model
+Registry kèm truy vết dữ liệu huấn luyện bổ sung, và Airflow DAG tùy chọn.
 
-M5 đã bật **tra khoảng cách demo** và **nhắc lại kết quả đã lưu**; catalog có 30
-handler trong 10 domain. Xem [báo cáo M5](docs/luma-m5-20261025.md).
-
-M3/M6 đã hoàn tất nghiệm thu pilot ngày 30/10, gồm CD chọn image đã kiểm thử,
-Airflow trên VM, GCS backup/restore, rollback, stop/start và xác nhận sử dụng từ
-điện thoại khi máy phát triển đã tắt. Xem [bằng chứng nghiệm thu GCP](docs/luma-gcp-pilot.md#completion-of-m3-and-m6-pilot-acceptance--2026-10-30).
-Các tài liệu [chuẩn bị M6](docs/luma-m6-preparation.md) và
-[OIDC/HTTPS](docs/luma-m6-auth.md) giữ vai trò hướng dẫn và lịch sử triển khai.
-
-M7 đã đóng ngày 31/10: cấu hình vLLM được thử không đạt điều kiện thay thế;
-giữ runtime Modal hiện có. Xem [kết luận M7](docs/luma-m7.md#final-repair-result-and-shutdown--october-31).
-Kết quả 72 câu tuần tự chỉ là baseline inference; bằng chứng mới về 4 người dùng
-trình duyệt local và giới hạn phép đo nằm tại [trang bàn giao](docs/luma-status.md).
+- Bằng chứng nghiệm thu trực tuyến GCP `e2-medium` (04/12): [`results/chapter4_continual/gcp_e2_medium_verification.json`](results/chapter4_continual/gcp_e2_medium_verification.json) và [`docs/deploy-gcp-e2-medium.md`](docs/deploy-gcp-e2-medium.md).
+- Các mốc lịch sử triển khai Luma: [hướng dẫn triển khai](docs/luma-implementation.md), [báo cáo M5](docs/luma-m5-20261025.md), [bằng chứng nghiệm thu GCP M3/M6](docs/luma-gcp-pilot.md#completion-of-m3-and-m6-pilot-acceptance--2026-10-30), [kết luận M7 vLLM Parity Gate (`NO-GO`)](docs/luma-m7.md#final-repair-result-and-shutdown--october-31) và [trang bàn giao](docs/luma-status.md).

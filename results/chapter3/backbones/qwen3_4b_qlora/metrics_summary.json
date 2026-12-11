@@ -1,0 +1,91 @@
+{
+  "experiment": {
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "method": "QLoRA NF4 (4-bit double-quant, FP16 compute, r=8, alpha=16, dropout=0.05, 7 linear projections)",
+    "loss_strategy": "completion_only_cross_entropy",
+    "dataset": "clinc/clinc_oos",
+    "dataset_config": "plus",
+    "test_total": 5500,
+    "test_ind": 4500,
+    "test_oos": 1000,
+    "seed": 42,
+    "hardware": "Kaggle 2 x NVIDIA Tesla T4 (16 GB VRAM each)",
+    "notebook": "notebooks/chapter3_static_benchmark/01_qwen3_4b_qlora_nf4_train.ipynb"
+  },
+  "free_generation": {
+    "overall_accuracy": 0.9336,
+    "macro_f1_151": 0.962,
+    "weighted_f1_151": 0.9415,
+    "known_accuracy": 0.9767,
+    "known_macro_f1_150": 0.9792,
+    "oos_precision": 0.988,
+    "oos_recall": 0.74,
+    "oos_f1": 0.8462,
+    "ind_false_rejection_rate": 0.002,
+    "oos_false_acceptance_rate": 0.26,
+    "malformed_count": 109,
+    "malformed_rate": 0.0198,
+    "source_note": "Extracted from official Kaggle evaluation log (qwen_results.docx)"
+  },
+  "constrained_decoding_controlled_table_3_2_to_3_5": {
+    "overall_accuracy": 0.9415,
+    "macro_f1_151": 0.9551,
+    "known_accuracy": 0.9751,
+    "known_macro_f1_150": 0.9765,
+    "oos_precision": 0.9826,
+    "oos_recall": 0.79,
+    "oos_f1": 0.8758,
+    "malformed_count": 0,
+    "malformed_rate": 0.0,
+    "efficiency": {
+      "samples_per_second_2gpu": 19.45,
+      "peak_inference_vram_allocated_gb_max_gpu": 3.02,
+      "latency_mean_ms_batch1": 554.32,
+      "latency_sample_count": 200,
+      "adapter_size_mb": 78.22
+    },
+    "continuous_oos_metrics": {
+      "score_definition": "mean log P(canonical oos response | prompt)",
+      "auroc": 0.9904,
+      "auprc": 0.97,
+      "fpr_at_95_tpr": 0.0371,
+      "validation_selected_threshold": -0.320347,
+      "validation_threshold_oos_f1": 0.9137,
+      "test_threshold_oos_f1": 0.8728
+    }
+  },
+  "constrained_decoding_saved_run1_table_3_6_and_bootstrap": {
+    "predictions_file": "results/chapter3/backbones/qwen3_4b_qlora/test_predictions_5500_constrained.csv",
+    "overall_accuracy": 0.9414545454545454,
+    "macro_f1_151": 0.9562327446749123,
+    "known_accuracy": 0.9776,
+    "known_macro_f1_150": 0.9785,
+    "oos_precision": 0.9886,
+    "oos_recall": 0.779,
+    "oos_f1": 0.8713646532438479,
+    "ind_false_rejection_rate": 0.002,
+    "malformed_count": 0,
+    "continuous_oos_metrics": {
+      "auroc": 0.9895,
+      "auprc": 0.9699,
+      "fpr_at_95_tpr": 0.0369,
+      "validation_selected_threshold": -0.290196,
+      "validation_threshold_oos_f1": 0.8995
+    },
+    "note": "Saved per-sample prediction CSV used for exact paired bootstrap 95% CIs and loss ablation Table 3.6; small difference vs controlled run reflects independent Kaggle evaluation runs."
+  },
+  "saved_continuous_oos_score_csvs": {
+    "validation_csv": "results/chapter3/backbones/qwen3_4b_qlora/validation_oos_scores.csv",
+    "test_csv": "results/chapter3/backbones/qwen3_4b_qlora/test_oos_scores.csv",
+    "validation_selected_threshold": -0.323166,
+    "validation_threshold_oos_f1": 0.913706,
+    "test_auroc": 0.990421,
+    "test_auprc": 0.969995,
+    "test_fpr_at_95_tpr": 0.036889,
+    "test_threshold_oos_f1": 0.874655,
+    "test_tp": 792,
+    "test_fp": 19,
+    "test_fn": 208,
+    "test_tn": 4481
+  }
+}

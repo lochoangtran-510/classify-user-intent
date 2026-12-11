@@ -1,0 +1,54 @@
+{
+  "experiment": {
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "method": "Zero-shot NF4 (no LoRA/QLoRA fine-tuning)",
+    "generation_mode": "constrained_decoding_151_labels",
+    "dataset": "clinc/clinc_oos",
+    "dataset_config": "plus",
+    "validation_instances": 3100,
+    "test_instances": 5500,
+    "seed": 42,
+    "notebook": "notebooks/chapter3_static_benchmark/06_qwen3_4b_zeroshot_nf4_eval.ipynb"
+  },
+  "classification": {
+    "overall_accuracy": 0.3335,
+    "macro_f1_151": 0.3424,
+    "weighted_f1_151": 0.324,
+    "known_accuracy": 0.3529,
+    "known_macro_f1_150": 0.3555,
+    "oos_precision": 0.231,
+    "oos_recall": 0.246,
+    "oos_f1": 0.2383,
+    "ind_false_rejection_rate": 0.182,
+    "oos_false_acceptance_rate": 0.754,
+    "invalid_output_count": 0,
+    "invalid_output_rate": 0.0
+  },
+  "ood_score_metrics": {
+    "score_definition": "mean log P(canonical oos response | prompt)",
+    "validation_selected_threshold": -2.0981e-05,
+    "validation_oos_precision": 0.1111,
+    "validation_oos_recall": 0.11,
+    "validation_oos_f1": 0.1106,
+    "auroc": 0.5493,
+    "auprc": 0.1972,
+    "fpr_at_95_tpr": 0.8718,
+    "test_threshold_oos_precision": 0.2079,
+    "test_threshold_oos_recall": 0.037,
+    "test_threshold_oos_f1": 0.0628,
+    "test_threshold_ind_false_rejection_rate": 0.0313,
+    "test_tp": 37,
+    "test_fp": 141,
+    "test_fn": 963,
+    "test_tn": 4359
+  },
+  "efficiency": {
+    "generation_minutes_2gpu": 3.76,
+    "samples_per_second_2gpu": 24.36,
+    "peak_allocated_vram_gb_per_gpu": 2.86,
+    "peak_reserved_vram_gb_per_gpu": 2.93,
+    "latency_mean_ms_batch1": 241.31,
+    "latency_p50_ms_batch1": 226.91,
+    "latency_p95_ms_batch1": 336.27
+  }
+}

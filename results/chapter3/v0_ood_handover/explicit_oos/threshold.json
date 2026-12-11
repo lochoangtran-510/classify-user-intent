@@ -1,0 +1,22 @@
+{
+  "baseline_known_macro_f1": 0.9782010079886507,
+  "candidate_threshold_count": 1880,
+  "feasible_threshold_count": 200,
+  "known_macro_f1": 0.9774567685629929,
+  "known_macro_f1_drop": 0.0007442394256578222,
+  "locked_at": "2026-09-05T04:21:15.559536+00:00",
+  "max_known_macro_f1_drop": 0.02,
+  "minimum_allowed_known_macro_f1": 0.9582010079886507,
+  "objective": "maximize_validation_ood_f1",
+  "ood_f1": 0.8217821782178217,
+  "ood_false_positive_rate": 0.010555555555555556,
+  "ood_precision": 0.8137254901960784,
+  "ood_recall": 0.83,
+  "selection_future_intent_samples": 0,
+  "selection_known_samples": 1800,
+  "selection_samples": 1900,
+  "selection_split": "official_validation_known_plus_true_oos",
+  "selection_true_oos_samples": 100,
+  "test_accessed_before_lock": false,
+  "threshold": 0.0922553793538927
+}

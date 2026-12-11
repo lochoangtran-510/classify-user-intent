@@ -1,0 +1,302 @@
+{
+  "source": "runtime/modal/full-stream-20260928/checkpoint/app.db",
+  "source_checkpoint_summary": "runtime/modal/full-stream-20260928/checkpoint/summary.json",
+  "scope": "6000 persisted prediction events; includes recovered result at 5876; does not include the unresolved original attempt or separate smoke/parity calls",
+  "definitions": {
+    "latency_ms": "Caller timing around invoking remote Modal inference; not complete browser/API request duration. Includes remote wait, transport and container startup when applicable.",
+    "server_latency_ms": "Prediction processing inside GPU container including input preparation, generation and OOD scoring; excludes model initialization.",
+    "cold_start": "First request in container as flagged by serving runtime",
+    "percentiles": "Linear interpolation, numpy.percentile default; verified against statistics.quantiles inclusive.",
+    "limits": "Sequential replay across different stream segments and model versions. Not a controlled comparison of model speed, concurrent load benchmark, full pipeline wall time, or billed GPU time."
+  },
+  "source_rows_sha256": "06f42ce808b9d045454c577352b41fb1ec69dfd3bef763fdeb6bb75642c507ff",
+  "all": {
+    "request_count": 6000,
+    "warm_count": 5972,
+    "cold_count": 28,
+    "latency": {
+      "latency_ms": {
+        "all": {
+          "n": 6000,
+          "mean_ms": 1088.7865369373333,
+          "p50_ms": 905.8851959998719,
+          "p95_ms": 1322.9265994992602,
+          "p99_ms": 1706.9647489100096,
+          "min_ms": 493.7478180000028,
+          "max_ms": 62475.9109710003,
+          "sum_seconds": 6532.719221624
+        },
+        "warm": {
+          "n": 5972,
+          "mean_ms": 930.1564375495644,
+          "p50_ms": 905.5022755005666,
+          "p95_ms": 1317.970729050046,
+          "p99_ms": 1586.0505288599877,
+          "min_ms": 493.7478180000028,
+          "max_ms": 3391.159187000085,
+          "sum_seconds": 5554.894245045999
+        },
+        "cold": {
+          "n": 28,
+          "mean_ms": 34922.320592071475,
+          "p50_ms": 32929.8978585,
+          "p95_ms": 48589.96444024999,
+          "p99_ms": 59207.47197522022,
+          "min_ms": 26947.341317,
+          "max_ms": 62475.9109710003,
+          "sum_seconds": 977.8249765780013
+        }
+      },
+      "server_latency_ms": {
+        "all": {
+          "n": 6000,
+          "mean_ms": 685.8932118399986,
+          "p50_ms": 647.2645404999967,
+          "p95_ms": 1059.0354703000103,
+          "p99_ms": 1290.2963100199856,
+          "min_ms": 429.860822999899,
+          "max_ms": 2086.5593529999983,
+          "sum_seconds": 4115.359271039991
+        },
+        "warm": {
+          "n": 5972,
+          "mean_ms": 683.7261053176476,
+          "p50_ms": 646.6884920000666,
+          "p95_ms": 1046.1555444000169,
+          "p99_ms": 1276.4860308499476,
+          "min_ms": 429.860822999899,
+          "max_ms": 1803.3011990000034,
+          "sum_seconds": 4083.2123009569914
+        },
+        "cold": {
+          "n": 28,
+          "mean_ms": 1148.1060743928572,
+          "p50_ms": 1116.688840000002,
+          "p95_ms": 1465.271949250001,
+          "p99_ms": 1921.8871624599994,
+          "min_ms": 798.9046969999976,
+          "max_ms": 2086.5593529999983,
+          "sum_seconds": 32.146970083
+        }
+      }
+    }
+  },
+  "models": {
+    "V0": {
+      "model_version": "qwen3-v0-90",
+      "request_count": 2542,
+      "warm_count": 2540,
+      "cold_count": 2,
+      "latency": {
+        "latency_ms": {
+          "all": {
+            "n": 2542,
+            "mean_ms": 1005.9165529232916,
+            "p50_ms": 912.7856125001017,
+            "p95_ms": 1316.034034200021,
+            "p99_ms": 1517.9395949501577,
+            "min_ms": 707.0001980000598,
+            "max_ms": 62475.9109710003,
+            "sum_seconds": 2557.0398775310073
+          },
+          "warm": {
+            "n": 2540,
+            "mean_ms": 967.8252666098452,
+            "p50_ms": 912.769335500343,
+            "p95_ms": 1315.8760244992664,
+            "p99_ms": 1514.5987310698624,
+            "min_ms": 707.0001980000598,
+            "max_ms": 2034.8462089996247,
+            "sum_seconds": 2458.276177189007
+          },
+          "cold": {
+            "n": 2,
+            "mean_ms": 49381.850171000166,
+            "p50_ms": 49381.850171000166,
+            "p95_ms": 61166.50489100029,
+            "p99_ms": 62214.0297550003,
+            "min_ms": 36287.78937100003,
+            "max_ms": 62475.9109710003,
+            "sum_seconds": 98.76370034200033
+          }
+        },
+        "server_latency_ms": {
+          "all": {
+            "n": 2542,
+            "mean_ms": 646.5876556274554,
+            "p50_ms": 596.4024484999868,
+            "p95_ms": 975.0427631499953,
+            "p99_ms": 1181.3191329399983,
+            "min_ms": 429.860822999899,
+            "max_ms": 1699.5041000000128,
+            "sum_seconds": 1643.6258206049915
+          },
+          "warm": {
+            "n": 2540,
+            "mean_ms": 646.3152091515715,
+            "p50_ms": 596.3413365000179,
+            "p95_ms": 975.0289958499018,
+            "p99_ms": 1181.562074259998,
+            "min_ms": 429.860822999899,
+            "max_ms": 1699.5041000000128,
+            "sum_seconds": 1641.6406312449917
+          },
+          "cold": {
+            "n": 2,
+            "mean_ms": 992.5946799999999,
+            "p50_ms": 992.5946799999999,
+            "p95_ms": 1038.6929500000006,
+            "p99_ms": 1042.7905740000006,
+            "min_ms": 941.3743799999992,
+            "max_ms": 1043.8149800000006,
+            "sum_seconds": 1.98518936
+          }
+        }
+      }
+    },
+    "v5": {
+      "model_version": "candidate-20260918T011955-1e8985b1",
+      "request_count": 1006,
+      "warm_count": 998,
+      "cold_count": 8,
+      "latency": {
+        "latency_ms": {
+          "all": {
+            "n": 1006,
+            "mean_ms": 1290.1119607226515,
+            "p50_ms": 1013.4016734991746,
+            "p95_ms": 1544.8985512502702,
+            "p99_ms": 1991.8246320999908,
+            "min_ms": 545.7438010000146,
+            "max_ms": 45283.10445200001,
+            "sum_seconds": 1297.8526324869874
+          },
+          "warm": {
+            "n": 998,
+            "mean_ms": 1020.8653148156178,
+            "p50_ms": 1012.3752310000782,
+            "p95_ms": 1520.456462649929,
+            "p99_ms": 1732.452946529996,
+            "min_ms": 545.7438010000146,
+            "max_ms": 2131.289397000728,
+            "sum_seconds": 1018.8235841859865
+          },
+          "cold": {
+            "n": 8,
+            "mean_ms": 34878.63103762511,
+            "p50_ms": 33766.21239550045,
+            "p95_ms": 42951.0169803,
+            "p99_ms": 44816.68695766001,
+            "min_ms": 29665.329777,
+            "max_ms": 45283.10445200001,
+            "sum_seconds": 279.0290483010009
+          }
+        },
+        "server_latency_ms": {
+          "all": {
+            "n": 1006,
+            "mean_ms": 724.9231027683905,
+            "p50_ms": 651.6471930000093,
+            "p95_ms": 1161.5548505000017,
+            "p99_ms": 1390.2103159000126,
+            "min_ms": 435.1640849999967,
+            "max_ms": 1672.4222940000004,
+            "sum_seconds": 729.272641385001
+          },
+          "warm": {
+            "n": 998,
+            "mean_ms": 721.6743282996001,
+            "p50_ms": 650.4265084999972,
+            "p95_ms": 1144.6377600500425,
+            "p99_ms": 1336.4832524599954,
+            "min_ms": 435.1640849999967,
+            "max_ms": 1672.4222940000004,
+            "sum_seconds": 720.2309796430009
+          },
+          "cold": {
+            "n": 8,
+            "mean_ms": 1130.2077177500005,
+            "p50_ms": 1158.9838835000014,
+            "p95_ms": 1354.7866946000001,
+            "p99_ms": 1420.8503101200006,
+            "min_ms": 798.9046969999976,
+            "max_ms": 1437.3662140000008,
+            "sum_seconds": 9.041661742000002
+          }
+        }
+      }
+    },
+    "v6": {
+      "model_version": "candidate-auto-807e6fe469bb45b3",
+      "request_count": 2452,
+      "warm_count": 2434,
+      "cold_count": 18,
+      "latency": {
+        "latency_ms": {
+          "all": {
+            "n": 2452,
+            "mean_ms": 1092.0989851574247,
+            "p50_ms": 823.238944499991,
+            "p95_ms": 1280.1122465999808,
+            "p99_ms": 1766.446047949964,
+            "min_ms": 493.7478180000028,
+            "max_ms": 50370.581356999995,
+            "sum_seconds": 2677.8267116060056
+          },
+          "warm": {
+            "n": 2434,
+            "mean_ms": 853.6542660932644,
+            "p50_ms": 822.8239485000017,
+            "p95_ms": 1256.0763715001372,
+            "p99_ms": 1524.3599817800284,
+            "min_ms": 493.7478180000028,
+            "max_ms": 3391.159187000085,
+            "sum_seconds": 2077.7944836710058
+          },
+          "cold": {
+            "n": 18,
+            "mean_ms": 33335.12377416667,
+            "p50_ms": 31089.819791500002,
+            "p95_ms": 41776.08310849998,
+            "p99_ms": 48651.68170729998,
+            "min_ms": 26947.341317,
+            "max_ms": 50370.581356999995,
+            "sum_seconds": 600.032227935
+          }
+        },
+        "server_latency_ms": {
+          "all": {
+            "n": 2452,
+            "mean_ms": 710.6283886827074,
+            "p50_ms": 664.2646594999633,
+            "p95_ms": 1082.9795147499992,
+            "p99_ms": 1322.4872888200266,
+            "min_ms": 436.0002919999886,
+            "max_ms": 2086.5593529999983,
+            "sum_seconds": 1742.4608090499987
+          },
+          "warm": {
+            "n": 2434,
+            "mean_ms": 707.2065283767456,
+            "p50_ms": 663.6851040001375,
+            "p95_ms": 1078.3877822500244,
+            "p99_ms": 1302.4879486300138,
+            "min_ms": 436.0002919999886,
+            "max_ms": 1803.3011990000034,
+            "sum_seconds": 1721.3406900689988
+          },
+          "cold": {
+            "n": 18,
+            "mean_ms": 1173.3399433888887,
+            "p50_ms": 1112.8174474999996,
+            "p95_ms": 1568.1469013000003,
+            "p99_ms": 1982.8768626599979,
+            "min_ms": 823.8344779999984,
+            "max_ms": 2086.5593529999983,
+            "sum_seconds": 21.120118980999997
+          }
+        }
+      }
+    }
+  }
+}

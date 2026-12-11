@@ -1,0 +1,21 @@
+{
+  "baseline_known_macro_f1": 0.9782010079886507,
+  "future_unknown_recall": null,
+  "invalid_output_rate": 0.0,
+  "known_accuracy": 0.9727777777777777,
+  "known_count": 1800,
+  "known_macro_f1": 0.9774567685629929,
+  "known_macro_f1_drop": 0.0007442394256578222,
+  "macro_f1": 0.9714852602939097,
+  "ood_auroc": 0.9899944444444444,
+  "ood_count": 100,
+  "ood_f1": 0.8217821782178217,
+  "ood_false_positive_rate": 0.010555555555555556,
+  "ood_fpr95": 0.025555555555555557,
+  "ood_precision": 0.8137254901960784,
+  "ood_recall": 0.83,
+  "overall_accuracy": 0.9652631578947368,
+  "sample_count": 1900,
+  "threshold": 0.0922553793538927,
+  "true_oos_recall": 0.83
+}

@@ -1,0 +1,575 @@
+{
+  "bootstrap": {
+    "method": "paired_class_stratified_percentile",
+    "resamples": 2000,
+    "seed": 42
+  },
+  "reference_model": "Qwen3-4B QLoRA (run1)",
+  "test_samples": 5500,
+  "validation_oos_f1_summary_3100": {
+    "Qwen3-4B QLoRA (Table 3.2/3.3 controlled)": 91.37,
+    "Qwen3-4B QLoRA (run1)": 89.95,
+    "Qwen3-4B QDoRA NF4": 90.72,
+    "Qwen3-4B QPiSSA NF4": 90.26,
+    "Qwen3-4B LoRA FP16": 89.8,
+    "Llama-3.2-3B QLoRA": 89.13,
+    "SmolLM3-3B QLoRA": 88.21,
+    "Qwen2.5-3B QLoRA": 86.91,
+    "Phi-4-mini QLoRA": 85.56,
+    "ModernBERT Full FT (10-epoch)": 83.58,
+    "ModernBERT Full FT (3-epoch)": 77.6,
+    "Qwen3-4B Zero-shot NF4": 11.06
+  },
+  "models": {
+    "Qwen3-4B QLoRA (run1)": {
+      "source_file": "results/chapter3/backbones/qwen3_4b_qlora/test_predictions_5500_constrained.csv",
+      "accuracy": {
+        "point": 94.14545454545454,
+        "ci95": [
+          93.54545454545455,
+          94.7090909090909
+        ],
+        "delta_vs_qwen3_run1": 0.0,
+        "delta_ci95": [
+          0.0,
+          0.0
+        ],
+        "significant_95": false
+      },
+      "macro_f1": {
+        "point": 95.62327446749123,
+        "ci95": [
+          95.1765288372891,
+          96.10536070443659
+        ],
+        "delta_vs_qwen3_run1": 0.0,
+        "delta_ci95": [
+          0.0,
+          0.0
+        ],
+        "significant_95": false
+      },
+      "oos_recall": {
+        "point": 77.9,
+        "ci95": [
+          75.2,
+          80.60249999999999
+        ],
+        "delta_vs_qwen3_run1": 0.0,
+        "delta_ci95": [
+          0.0,
+          0.0
+        ],
+        "significant_95": false
+      },
+      "oos_f1": {
+        "point": 87.13646532438479,
+        "ci95": [
+          85.35716924033565,
+          88.79211441213653
+        ],
+        "delta_vs_qwen3_run1": 0.0,
+        "delta_ci95": [
+          0.0,
+          0.0
+        ],
+        "significant_95": false
+      }
+    },
+    "Phi-4-mini QLoRA": {
+      "source_file": "results/chapter3/backbones/phi4_mini_qlora/test_predictions_5500_constrained.csv",
+      "accuracy": {
+        "point": 93.7090909090909,
+        "ci95": [
+          93.12727272727273,
+          94.30909090909091
+        ],
+        "delta_vs_qwen3_run1": -0.4363636363636374,
+        "delta_ci95": [
+          -0.9272727272727366,
+          0.07272727272726379
+        ],
+        "significant_95": false
+      },
+      "macro_f1": {
+        "point": 95.27677087089435,
+        "ci95": [
+          94.81937089676306,
+          95.76948391991813
+        ],
+        "delta_vs_qwen3_run1": -0.34650359659687524,
+        "delta_ci95": [
+          -0.7677203640298675,
+          0.06938777323782441
+        ],
+        "significant_95": false
+      },
+      "oos_recall": {
+        "point": 76.6,
+        "ci95": [
+          74.1,
+          79.2
+        ],
+        "delta_vs_qwen3_run1": -1.3000000000000114,
+        "delta_ci95": [
+          -3.5,
+          0.9000000000000057
+        ],
+        "significant_95": false
+      },
+      "oos_f1": {
+        "point": 86.21271806415307,
+        "ci95": [
+          84.55840455840456,
+          87.90233074361821
+        ],
+        "delta_vs_qwen3_run1": -0.9237472602317212,
+        "delta_ci95": [
+          -2.3209034086022826,
+          0.5331483248884711
+        ],
+        "significant_95": false
+      }
+    },
+    "Llama-3.2-3B QLoRA": {
+      "source_file": "results/chapter3/backbones/llama32_3b_qlora/test_predictions_5500_constrained.csv",
+      "accuracy": {
+        "point": 93.45454545454545,
+        "ci95": [
+          92.83636363636364,
+          94.05454545454546
+        ],
+        "delta_vs_qwen3_run1": -0.6909090909090878,
+        "delta_ci95": [
+          -1.2181818181818187,
+          -0.18181818181817277
+        ],
+        "significant_95": true
+      },
+      "macro_f1": {
+        "point": 95.12991397355086,
+        "ci95": [
+          94.65808167298847,
+          95.6307216584314
+        ],
+        "delta_vs_qwen3_run1": -0.4933604939403722,
+        "delta_ci95": [
+          -0.9110958708180181,
+          -0.07389852442413036
+        ],
+        "significant_95": true
+      },
+      "oos_recall": {
+        "point": 74.8,
+        "ci95": [
+          72.0,
+          77.4
+        ],
+        "delta_vs_qwen3_run1": -3.1000000000000085,
+        "delta_ci95": [
+          -5.402500000000005,
+          -0.7000000000000028
+        ],
+        "significant_95": true
+      },
+      "oos_f1": {
+        "point": 85.24216524216524,
+        "ci95": [
+          83.409708358064,
+          86.98591549295774
+        ],
+        "delta_vs_qwen3_run1": -1.8943000822195444,
+        "delta_ci95": [
+          -3.4433048947752933,
+          -0.3547511416989682
+        ],
+        "significant_95": true
+      }
+    },
+    "SmolLM3-3B QLoRA": {
+      "source_file": "results/chapter3/backbones/smollm3_3b_qlora/test_predictions_5500_constrained.csv",
+      "accuracy": {
+        "point": 93.4,
+        "ci95": [
+          92.81818181818183,
+          94.01818181818183
+        ],
+        "delta_vs_qwen3_run1": -0.7454545454545354,
+        "delta_ci95": [
+          -1.2545454545454504,
+          -0.21818181818183255
+        ],
+        "significant_95": true
+      },
+      "macro_f1": {
+        "point": 95.0237166711062,
+        "ci95": [
+          94.55848838064577,
+          95.54240558263194
+        ],
+        "delta_vs_qwen3_run1": -0.599557796385028,
+        "delta_ci95": [
+          -1.0095080380744204,
+          -0.1774749760003669
+        ],
+        "significant_95": true
+      },
+      "oos_recall": {
+        "point": 75.2,
+        "ci95": [
+          72.39999999999999,
+          77.8
+        ],
+        "delta_vs_qwen3_run1": -2.700000000000003,
+        "delta_ci95": [
+          -4.900000000000006,
+          -0.3999999999999915
+        ],
+        "significant_95": true
+      },
+      "oos_f1": {
+        "point": 85.5031267765776,
+        "ci95": [
+          83.69942196531792,
+          87.19122477562631
+        ],
+        "delta_vs_qwen3_run1": -1.6333385478071847,
+        "delta_ci95": [
+          -3.0623336771724277,
+          -0.08924567460863041
+        ],
+        "significant_95": true
+      }
+    },
+    "Qwen3-4B LoRA FP16": {
+      "source_file": "results/chapter3/peft_and_baselines/qwen3_4b_lora_fp16/test_predictions_5500.csv",
+      "accuracy": {
+        "point": 94.65454545454546,
+        "ci95": [
+          94.10909090909091,
+          95.20045454545453
+        ],
+        "delta_vs_qwen3_run1": 0.509090909090915,
+        "delta_ci95": [
+          0.12727272727273942,
+          0.8909090909090907
+        ],
+        "significant_95": true
+      },
+      "macro_f1": {
+        "point": 95.89029363475642,
+        "ci95": [
+          95.45897648163732,
+          96.36396093465257
+        ],
+        "delta_vs_qwen3_run1": 0.2670191672651896,
+        "delta_ci95": [
+          -0.066507054581961,
+          0.5739749272814948
+        ],
+        "significant_95": false
+      },
+      "oos_recall": {
+        "point": 80.60000000000001,
+        "ci95": [
+          77.9,
+          83.2
+        ],
+        "delta_vs_qwen3_run1": 2.700000000000003,
+        "delta_ci95": [
+          1.0999999999999943,
+          4.400000000000006
+        ],
+        "significant_95": true
+      },
+      "oos_f1": {
+        "point": 88.62012094557448,
+        "ci95": [
+          86.93232057016648,
+          90.22236064191051
+        ],
+        "delta_vs_qwen3_run1": 1.4836556211896976,
+        "delta_ci95": [
+          0.48431825511680343,
+          2.6230128635327294
+        ],
+        "significant_95": true
+      }
+    },
+    "Qwen3-4B QDoRA NF4": {
+      "source_file": "results/chapter3/peft_and_baselines/qwen3_4b_qdora_nf4/test_predictions_5500.csv",
+      "accuracy": {
+        "point": 94.23636363636363,
+        "ci95": [
+          93.63636363636364,
+          94.81818181818183
+        ],
+        "delta_vs_qwen3_run1": 0.09090909090909349,
+        "delta_ci95": [
+          -0.20000000000000284,
+          0.38181818181818983
+        ],
+        "significant_95": false
+      },
+      "macro_f1": {
+        "point": 95.67202610511929,
+        "ci95": [
+          95.2255342248384,
+          96.15544881932652
+        ],
+        "delta_vs_qwen3_run1": 0.04875163762805812,
+        "delta_ci95": [
+          -0.21324920900151872,
+          0.3072994467202135
+        ],
+        "significant_95": false
+      },
+      "oos_recall": {
+        "point": 78.3,
+        "ci95": [
+          75.7,
+          80.9
+        ],
+        "delta_vs_qwen3_run1": 0.3999999999999915,
+        "delta_ci95": [
+          -0.8999999999999915,
+          1.6024999999999943
+        ],
+        "significant_95": false
+      },
+      "oos_f1": {
+        "point": 87.24233983286908,
+        "ci95": [
+          85.55203329927099,
+          88.91377236267448
+        ],
+        "delta_vs_qwen3_run1": 0.10587450848429114,
+        "delta_ci95": [
+          -0.6912989789664251,
+          0.9071799410897854
+        ],
+        "significant_95": false
+      }
+    },
+    "Qwen3-4B QPiSSA NF4": {
+      "source_file": "results/chapter3/peft_and_baselines/qwen3_4b_qpissa_nf4/test_predictions_5500.csv",
+      "accuracy": {
+        "point": 94.05454545454546,
+        "ci95": [
+          93.45454545454545,
+          94.63636363636364
+        ],
+        "delta_vs_qwen3_run1": -0.09090909090907928,
+        "delta_ci95": [
+          -0.5459090909090918,
+          0.381818181818176
+        ],
+        "significant_95": false
+      },
+      "macro_f1": {
+        "point": 95.44827375564591,
+        "ci95": [
+          95.00074254751124,
+          95.94882561557706
+        ],
+        "delta_vs_qwen3_run1": -0.17500071184531407,
+        "delta_ci95": [
+          -0.5684306632098955,
+          0.23831154751024067
+        ],
+        "significant_95": false
+      },
+      "oos_recall": {
+        "point": 78.3,
+        "ci95": [
+          75.5,
+          80.7
+        ],
+        "delta_vs_qwen3_run1": 0.3999999999999915,
+        "delta_ci95": [
+          -1.5,
+          2.299999999999997
+        ],
+        "significant_95": false
+      },
+      "oos_f1": {
+        "point": 87.33965421081984,
+        "ci95": [
+          85.51920045685974,
+          88.8645090510148
+        ],
+        "delta_vs_qwen3_run1": 0.20318888643505773,
+        "delta_ci95": [
+          -1.0492320567246138,
+          1.407841191964094
+        ],
+        "significant_95": false
+      }
+    },
+    "Qwen3-4B Full-seq ablation": {
+      "source_file": "results/chapter3/ablations/loss_full_sequence/test_predictions_5500.csv",
+      "accuracy": {
+        "point": 93.61818181818182,
+        "ci95": [
+          93.0,
+          94.21818181818182
+        ],
+        "delta_vs_qwen3_run1": -0.5272727272727167,
+        "delta_ci95": [
+          -1.054545454545448,
+          -0.05454545454546178
+        ],
+        "significant_95": true
+      },
+      "macro_f1": {
+        "point": 95.1511491819462,
+        "ci95": [
+          94.65424696671724,
+          95.66260347006595
+        ],
+        "delta_vs_qwen3_run1": -0.4721252855450331,
+        "delta_ci95": [
+          -0.8935976609433699,
+          -0.08093653176994624
+        ],
+        "significant_95": true
+      },
+      "oos_recall": {
+        "point": 76.5,
+        "ci95": [
+          73.9,
+          79.10000000000001
+        ],
+        "delta_vs_qwen3_run1": -1.4000000000000057,
+        "delta_ci95": [
+          -3.6000000000000085,
+          0.6999999999999886
+        ],
+        "significant_95": false
+      },
+      "oos_f1": {
+        "point": 86.10016882386043,
+        "ci95": [
+          84.3607305936073,
+          87.75103747736776
+        ],
+        "delta_vs_qwen3_run1": -1.036296500524358,
+        "delta_ci95": [
+          -2.4652193976844465,
+          0.296283523689033
+        ],
+        "significant_95": false
+      }
+    },
+    "ModernBERT Full FT (3-epoch)": {
+      "source_file": "results/chapter3/peft_and_baselines/modernbert_3epoch/test_predictions_5500.csv",
+      "accuracy": {
+        "point": 88.01818181818182,
+        "ci95": [
+          87.27272727272727,
+          88.74545454545455
+        ],
+        "delta_vs_qwen3_run1": -6.127272727272725,
+        "delta_ci95": [
+          -6.818181818181827,
+          -5.417727272727265
+        ],
+        "significant_95": true
+      },
+      "macro_f1": {
+        "point": 90.95724172521805,
+        "ci95": [
+          90.35584045050581,
+          91.60967632646496
+        ],
+        "delta_vs_qwen3_run1": -4.666032742273174,
+        "delta_ci95": [
+          -5.2625557673381556,
+          -4.062535188098313
+        ],
+        "significant_95": true
+      },
+      "oos_recall": {
+        "point": 56.3,
+        "ci95": [
+          53.1,
+          59.3
+        ],
+        "delta_vs_qwen3_run1": -21.60000000000001,
+        "delta_ci95": [
+          -24.799999999999997,
+          -18.400000000000006
+        ],
+        "significant_95": true
+      },
+      "oos_f1": {
+        "point": 71.08585858585859,
+        "ci95": [
+          68.34292360888107,
+          73.56051434880291
+        ],
+        "delta_vs_qwen3_run1": -16.0506067385262,
+        "delta_ci95": [
+          -18.492481503469662,
+          -13.58616236631763
+        ],
+        "significant_95": true
+      }
+    },
+    "ModernBERT Full FT (10-epoch)": {
+      "source_file": "results/chapter3/peft_and_baselines/modernbert_10epoch/test_predictions_5500.csv",
+      "accuracy": {
+        "point": 89.49090909090908,
+        "ci95": [
+          88.78181818181818,
+          90.16363636363637
+        ],
+        "delta_vs_qwen3_run1": -4.654545454545456,
+        "delta_ci95": [
+          -5.327272727272728,
+          -4.0
+        ],
+        "significant_95": true
+      },
+      "macro_f1": {
+        "point": 92.24961018234086,
+        "ci95": [
+          91.71577702711676,
+          92.86771795290531
+        ],
+        "delta_vs_qwen3_run1": -3.373664285150369,
+        "delta_ci95": [
+          -3.9045795187901637,
+          -2.811865849883121
+        ],
+        "significant_95": true
+      },
+      "oos_recall": {
+        "point": 59.3,
+        "ci95": [
+          56.10000000000001,
+          62.3
+        ],
+        "delta_vs_qwen3_run1": -18.60000000000001,
+        "delta_ci95": [
+          -21.502500000000015,
+          -15.600000000000001
+        ],
+        "significant_95": true
+      },
+      "oos_f1": {
+        "point": 73.89408099688474,
+        "ci95": [
+          71.33735691060532,
+          76.27752842075206
+        ],
+        "delta_vs_qwen3_run1": -13.242384327500048,
+        "delta_ci95": [
+          -15.518845485987349,
+          -10.963877104911965
+        ],
+        "significant_95": true
+      }
+    }
+  }
+}

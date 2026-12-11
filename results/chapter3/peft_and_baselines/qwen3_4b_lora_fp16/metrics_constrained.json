@@ -1,0 +1,67 @@
+{
+  "experiment": {
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "adapter": "/kaggle/input/datasets/trnhongxunlc/lora-qwen4b/qwen3_4b_instruct_2507_lora_fp16_completion_only/best_adapter",
+    "peft": "LoRA",
+    "base_precision": "FP16",
+    "quantization": "none",
+    "loss_strategy": "completion_only",
+    "decoding": "constrained_151_label_trie",
+    "dataset": "clinc/clinc_oos",
+    "dataset_config": "plus",
+    "test_total": 5500,
+    "test_ind": 4500,
+    "test_oos": 1000,
+    "generation_batch_per_gpu": 16,
+    "oos_score_batch_per_gpu": 4,
+    "world_size": 2,
+    "seed": 42
+  },
+  "classification": {
+    "overall_accuracy": 0.9465454545454546,
+    "macro_f1_151": 0.958902936347564,
+    "weighted_f1_151": 0.9460809954230069,
+    "known_accuracy": 0.9777777777777777,
+    "known_macro_f1_150": 0.9789517038529266,
+    "oos_precision": 0.9841269841269841,
+    "oos_recall": 0.806,
+    "oos_f1": 0.8862012094557449,
+    "ind_false_rejection_rate": 0.0028888888888888888,
+    "oos_false_acceptance_rate": 0.194
+  },
+  "output_behavior": {
+    "strict_exact_rate": 0.9465454545454546,
+    "normalized_exact_rate": 0.9465454545454546,
+    "valid_label_rate": 1.0,
+    "malformed_count": 0,
+    "invalid_output_rate": 0.0
+  },
+  "ood_score_metrics": {
+    "score_definition": "mean log probability of canonical assistant response 'oos'",
+    "auroc": 0.9893232222222221,
+    "auprc": 0.968976068950175,
+    "fpr_at_95_tpr": 0.035333333333333335,
+    "validation_selected_threshold": -0.2837553024291992,
+    "validation_threshold_oos_f1": 0.8979591836729696,
+    "test_threshold_oos_precision": 0.9810126582278481,
+    "test_threshold_oos_recall": 0.775,
+    "test_threshold_oos_f1": 0.8659217877094972,
+    "test_threshold_ind_false_rejection_rate": 0.0033333333333333335,
+    "validation_scoring_seconds": 276.5917499065399,
+    "test_scoring_seconds": 499.7029604911804
+  },
+  "efficiency": {
+    "generation_seconds_2gpu": 283.69346928596497,
+    "generation_minutes_2gpu": 4.728224488099416,
+    "samples_per_second_2gpu": 19.387122353725957,
+    "peak_inference_vram_allocated_gb_max_gpu": 8.041987895965576,
+    "peak_inference_vram_reserved_gb_max_gpu": 8.09375,
+    "allocated_after_load_gb": 7.553972244262695,
+    "reserved_after_load_gb": 7.625,
+    "mean_generated_tokens": 3.2227272727272727,
+    "latency_mean_ms_batch1": 347.19964903500795,
+    "latency_p50_ms_batch1": 326.4825080000264,
+    "latency_p95_ms_batch1": 525.7651345001021,
+    "latency_samples": 200
+  }
+}

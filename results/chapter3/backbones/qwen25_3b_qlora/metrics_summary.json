@@ -1,0 +1,76 @@
+{
+  "experiment": {
+    "base_model": "Qwen/Qwen2.5-3B-Instruct",
+    "method": "QLoRA NF4 (4-bit double-quant, FP16 compute, r=8, alpha=16, dropout=0.05)",
+    "loss_strategy": "completion_only_cross_entropy",
+    "dataset": "clinc/clinc_oos",
+    "dataset_config": "plus",
+    "test_total": 5500,
+    "test_ind": 4500,
+    "test_oos": 1000,
+    "seed": 42,
+    "source_note": "Extracted verbatim from official Kaggle evaluation log (qwen_results.docx); per-sample CSV was not archived."
+  },
+  "free_generation": {
+    "overall_accuracy": 0.9193,
+    "macro_f1_151": 0.9555,
+    "weighted_f1_151": 0.9306,
+    "known_accuracy": 0.9698,
+    "known_macro_f1_150": 0.9725,
+    "oos_precision": 0.99,
+    "oos_recall": 0.692,
+    "oos_f1": 0.8146,
+    "ind_false_rejection_rate": 0.0016,
+    "oos_false_acceptance_rate": 0.308,
+    "malformed_count": 162,
+    "malformed_rate": 0.0295,
+    "efficiency": {
+      "inference_minutes_2gpu": 3.93,
+      "samples_per_second_2gpu": 23.34,
+      "peak_allocated_vram_gb": 8.83,
+      "peak_reserved_vram_gb": 10.2,
+      "mean_generated_tokens": 2.23,
+      "adapter_size_mb": 72.31,
+      "latency_mean_ms_batch1": 494.35,
+      "latency_p50_ms_batch1": 463.98,
+      "latency_p95_ms_batch1": 754.77
+    }
+  },
+  "constrained_decoding": {
+    "overall_accuracy": 0.9304,
+    "macro_f1_151": 0.9465,
+    "weighted_f1_151": 0.9299,
+    "known_accuracy": 0.9709,
+    "known_macro_f1_150": 0.9716,
+    "oos_precision": 0.9907,
+    "oos_recall": 0.748,
+    "oos_f1": 0.8524,
+    "ind_false_rejection_rate": 0.0016,
+    "oos_false_acceptance_rate": 0.252,
+    "malformed_count": 0,
+    "malformed_rate": 0.0,
+    "efficiency": {
+      "inference_minutes_2gpu": 3.83,
+      "samples_per_second_2gpu": 23.94,
+      "peak_allocated_vram_gb": 2.42,
+      "peak_reserved_vram_gb": 3.19,
+      "mean_generated_tokens": 2.23,
+      "adapter_size_mb": 72.31,
+      "latency_mean_ms_batch1": 488.65,
+      "latency_p50_ms_batch1": 456.06,
+      "latency_p95_ms_batch1": 744.9
+    }
+  },
+  "continuous_oos_metrics": {
+    "score_definition": "mean log P(canonical oos response | prompt)",
+    "auroc": 0.9862,
+    "auprc": 0.9642,
+    "fpr_at_95_tpr": 0.0516,
+    "validation_selected_threshold": -0.2221110761165619,
+    "validation_threshold_oos_f1": 0.86910994764348,
+    "test_threshold_oos_precision": 0.9913,
+    "test_threshold_oos_recall": 0.682,
+    "test_threshold_oos_f1": 0.8081,
+    "test_threshold_ind_false_rejection_rate": 0.0013
+  }
+}
